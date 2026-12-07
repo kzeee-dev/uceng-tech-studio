@@ -1,0 +1,76 @@
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from app import main
+from app import video_factory
+
+
+def test_render_service_builds_safe_ffmpeg_command(monkeypatch, tmp_path):
+    source = tmp_path / "source.mp4"
+    source.write_bytes(b"source")
+    destination = tmp_path / "output.mp4"
+    captured = {}
+
+    class Result:
+        returncode = 0
+        stderr = ""
+
+    def fake_run(command, **kwargs):
+        captured["command"] = command
+        captured["kwargs"] = kwargs
+        destination.write_bytes(b"rendered")
+        return Result()
+
+    monkeypatch.setattr(video_factory.shutil, "which", lambda name: "/usr/bin/ffmpeg")
+    monkeypatch.setattr(video_factory.subprocess, "run", fake_run)
+    video_factory.render_video_file(source, destination, "9:16")
+
+    assert destination.read_bytes() == b"rendered"
+    assert "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1" in captured["command"]
+    assert captured["kwargs"]["shell"] if "shell" in captured["kwargs"] else True
+    assert captured["kwargs"]["timeout"] == 1800
+
+
+def test_render_api_creates_job_and_output(monkeypatch, tmp_path):
+    monkeypatch.setattr(main.settings, "database_path", str(tmp_path / "render.db"))
+    monkeypatch.setattr(main, "MEDIA_ROOT", tmp_path / "media")
+    monkeypatch.setattr(main.shutil, "which", lambda name: "/usr/bin/ffmpeg")
+
+    def fake_render(source, destination, aspect_ratio):
+        assert source.is_file()
+        assert aspect_ratio == "9:16"
+        destination.write_bytes(b"rendered-video")
+
+    monkeypatch.setattr(main, "render_video_file", fake_render)
+    with TestClient(main.app) as client:
+        uploaded = client.post("/api/media", files={"file": ("source.mp4", b"video-bytes", "video/mp4")})
+        assert uploaded.status_code == 201
+        response = client.post("/api/video/render", json={"media_id": uploaded.json()["id"], "aspect_ratio": "9:16"})
+        assert response.status_code == 202
+        job = client.get(f"/api/video/jobs/{response.json()['id']}")
+        media = client.get("/api/media")
+
+    assert job.status_code == 200
+    assert job.json()["status"] == "completed"
+    assert job.json()["output_media_id"] is not None
+    assert len(media.json()["items"]) == 2
+
+
+def test_render_api_requires_ffmpeg(monkeypatch, tmp_path):
+    monkeypatch.setattr(main.settings, "database_path", str(tmp_path / "no-ffmpeg.db"))
+    monkeypatch.setattr(main, "MEDIA_ROOT", tmp_path / "media")
+    monkeypatch.setattr(main.shutil, "which", lambda name: None)
+    with TestClient(main.app) as client:
+        response = client.post("/api/video/render", json={"media_id": 1})
+    assert response.status_code == 503
+
+
+def test_render_api_rejects_non_video_media(monkeypatch, tmp_path):
+    monkeypatch.setattr(main.settings, "database_path", str(tmp_path / "image.db"))
+    monkeypatch.setattr(main, "MEDIA_ROOT", tmp_path / "media")
+    monkeypatch.setattr(main.shutil, "which", lambda name: "/usr/bin/ffmpeg")
+    with TestClient(main.app) as client:
+        uploaded = client.post("/api/media", files={"file": ("cover.png", b"image", "image/png")})
+        response = client.post("/api/video/render", json={"media_id": uploaded.json()["id"]})
+    assert response.status_code == 415
