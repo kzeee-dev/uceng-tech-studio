@@ -7,7 +7,7 @@ Implement a first renderable FFmpeg workflow from one local video asset to an MP
 - Safe FFmpeg command construction using subprocess argument arrays (no shell interpolation).
 - 9:16 output at 1080x1920 for Shorts/Reels.
 - 16:9 output at 1920x1080 for YouTube.
-- Optional source audio mapping; H.264 video and AAC audio output.
+- Optional source audio mapping or replacement with a generated Voice Studio MP3; H.264 video and AAC audio output.
 - Background render job API with queued/processing/completed/failed status.
 - Rendered output registered in the Local Media Library and downloadable through its media endpoint.
 - Frontend Video Factory screen with source selection, ratio selection, job status, and output link.
