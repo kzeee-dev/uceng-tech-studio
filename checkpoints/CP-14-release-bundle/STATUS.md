@@ -6,6 +6,7 @@
 - Bundle includes backend source/tests/requirements, frontend source/public assets/production dist, scripts, checkpoints, README, and .gitignore.
 - Bundle excludes virtual environments, node_modules, runtime databases, media files, and local secrets.
 - Includes `scripts/generate-icons.py` and generated PNG icons in the production build.
+- Includes the npm lockfile generated during the reproducible package build.
 - Artifact upload explicitly includes hidden safe files such as `.env.example` and `.gitignore`; no real `.env` is copied.
 - GitHub Actions uploads the ZIP as a 30-day artifact named `uceng-tech-studio-v0.5.0`.
 
