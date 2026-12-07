@@ -15,7 +15,7 @@ Trend Radar, source-backed research, storyboard, media library, FFmpeg video fac
 ## Configuration
 Set `GEMINI_API_KEY` in the backend process environment or in a local `backend/.env` file. Never commit `.env` or expose the key in frontend code. GitHub Actions repository secrets are not automatically injected into a local backend process.
 
-Optional model setting: `GEMINI_MODEL` (default: `gemini-2.5-flash`).
+Optional model setting: `GEMINI_MODEL` (default: `gemini-3.8-flash`).
 
 ## Run backend
 ```bash
@@ -37,6 +37,6 @@ Open the Vite URL shown in the terminal (normally http://localhost:5173). The Vi
 
 ## Checkpoints
 - CP-01: foundation — CI verified; real device/browser verification outstanding.
-- CP-02: Gemini AI Script Studio — UI/API integration CI verified; live Gemini runtime verification and local script persistence outstanding.
+- CP-02: Gemini AI Script Studio — UI/API integration CI verified; live Gemini runtime verification outstanding; generated scripts are stored in local SQLite.
 
 See `checkpoints/` for status and recovery notes.
