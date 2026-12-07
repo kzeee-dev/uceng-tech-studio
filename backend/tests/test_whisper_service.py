@@ -1,8 +1,6 @@
-from pathlib import Path
-
 import pytest
 
-from backend.app import whisper_service
+from app import whisper_service
 
 
 def test_explicit_vulkan_requires_vulkan_build(monkeypatch, tmp_path):
