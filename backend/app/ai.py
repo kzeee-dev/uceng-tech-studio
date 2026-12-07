@@ -1,6 +1,17 @@
+import logging
+
 from google import genai
 
 from .config import settings
+
+
+def _gemini_failure(exc: Exception) -> RuntimeError:
+    detail = str(exc).strip() or "provider tidak memberikan detail"
+    if settings.gemini_api_key:
+        detail = detail.replace(settings.gemini_api_key, "[REDACTED]")
+    detail = " ".join(detail.split())[:400]
+    logging.getLogger(__name__).error("Gemini API error [%s]: %s", type(exc).__name__, detail)
+    return RuntimeError(f"Gemini gagal ({type(exc).__name__}): {detail}")
 
 
 def generate_script(topic: str, content_format: str, duration_seconds: int, tone: str) -> str:
@@ -33,7 +44,7 @@ Tulis dalam bahasa Indonesia yang natural."""
             contents=prompt,
         )
     except Exception as exc:
-        raise RuntimeError("Gemini request failed") from exc
+        raise _gemini_failure(exc) from exc
 
     text = (getattr(response, "text", None) or "").strip()
     if not text:
