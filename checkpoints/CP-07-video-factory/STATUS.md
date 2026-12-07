@@ -21,7 +21,7 @@ Implement a first renderable FFmpeg workflow from one local video asset to an MP
 - Rendering can consume significant CPU, storage, and time. Keep sufficient free storage.
 
 ## Verification
-<badge>PASS — CI VERIFIED</badge>
+**PASS — CI VERIFIED**
 - Backend tests cover safe FFmpeg argument construction, job creation, completed output registration, missing FFmpeg, and non-video rejection.
 - Frontend production build passed in GitHub Actions run 47855446911.
 - Backend and frontend passed in GitHub Actions runs 47855438751 and 47855446911.
