@@ -1,6 +1,6 @@
 # CP-05 — Gemini Storyboard Workspace
 
-Status: IMPLEMENTED — CI VERIFICATION PENDING
+Status: PASS — CI VERIFIED
 Version: 0.7.0
 Base: CP-04 Research Source Library (CI verified)
 
@@ -13,7 +13,7 @@ Base: CP-04 Research Source Library (CI verified)
 
 ## Verification
 - Backend tests cover missing Gemini key and storyboard save/list behavior.
-- GitHub Actions verification pending for this checkpoint.
+- GitHub Actions runs 47847415708 (database), 47847454792 (AI service), 47847484758 (API), 47847518545 (tests), 47847574537 (frontend), 47847606720 (styles), 47847644685 (README), and 47847655186 (checkpoint) completed successfully; backend and frontend jobs passed.
 - Live Gemini API and Android browser validation remain outstanding.
 
 ## Recovery
