@@ -1,6 +1,6 @@
 # CP-06 — Local Media Library
 
-Status: IMPLEMENTED — CI VERIFICATION PENDING
+Status: PASS — CI VERIFIED
 Version: 0.8.0
 Base: CP-05 Storyboard (CI verified)
 
@@ -14,7 +14,7 @@ Base: CP-05 Storyboard (CI verified)
 
 ## Verification
 - Automated tests cover successful upload/list/download and unsupported extension rejection.
-- GitHub Actions verification pending.
+- GitHub Actions runs 47847853472 (database), 47847872797 (dependency), 47847915300 (API), 47847944088 (tests), 47847995719 (frontend), 47848026432 (styles), 47848060403 (README), and 47848069584 (checkpoint) completed successfully; backend and frontend jobs passed.
 - No FFmpeg editing/render pipeline is claimed in this checkpoint.
 
 ## Recovery
