@@ -1,19 +1,38 @@
 import sqlite3
 from contextlib import contextmanager
+
 from .config import settings
+
 
 def initialize_database():
     settings.db_path.parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(settings.db_path) as conn:
-        conn.execute("CREATE TABLE IF NOT EXISTS projects (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, topic TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'draft', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")
-        conn.execute("CREATE TABLE IF NOT EXISTS checkpoint_events (id INTEGER PRIMARY KEY AUTOINCREMENT, checkpoint TEXT NOT NULL, status TEXT NOT NULL, details TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS projects (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, topic TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'draft', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"
+        )
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS checkpoint_events (id INTEGER PRIMARY KEY AUTOINCREMENT, checkpoint TEXT NOT NULL, status TEXT NOT NULL, details TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"
+        )
+        conn.execute(
+            """CREATE TABLE IF NOT EXISTS generated_scripts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                topic TEXT NOT NULL,
+                content_format TEXT NOT NULL,
+                duration_seconds INTEGER NOT NULL,
+                tone TEXT NOT NULL,
+                script_text TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )"""
+        )
         conn.commit()
+
 
 @contextmanager
 def database_connection():
     settings.db_path.parent.mkdir(parents=True, exist_ok=True)
-    conn=sqlite3.connect(settings.db_path)
-    conn.row_factory=sqlite3.Row
+    conn = sqlite3.connect(settings.db_path)
+    conn.row_factory = sqlite3.Row
     try:
         yield conn
         conn.commit()
