@@ -2,7 +2,7 @@ from typing import Literal
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, HttpUrl
 
 from .ai import generate_script, generate_ideas
 from .config import settings
@@ -147,4 +147,28 @@ def create_ideas(payload: TrendIdeaRequest):
 def list_ideas():
     with database_connection() as conn:
         rows = conn.execute("SELECT * FROM trend_ideas ORDER BY id DESC LIMIT 100").fetchall()
+    return {"items": [dict(row) for row in rows]}
+
+
+class ResearchSourceRequest(BaseModel):
+    title: str = Field(min_length=3, max_length=180)
+    source_url: HttpUrl
+    notes: str = Field(default="", max_length=3000)
+
+
+@app.post("/api/research/sources", status_code=201)
+def add_research_source(payload: ResearchSourceRequest):
+    with database_connection() as conn:
+        cursor = conn.execute(
+            "INSERT INTO research_sources (title, source_url, notes) VALUES (?, ?, ?)",
+            (payload.title.strip(), str(payload.source_url), payload.notes.strip()),
+        )
+        row = conn.execute("SELECT * FROM research_sources WHERE id = ?", (cursor.lastrowid,)).fetchone()
+    return dict(row)
+
+
+@app.get("/api/research/sources")
+def list_research_sources():
+    with database_connection() as conn:
+        rows = conn.execute("SELECT * FROM research_sources ORDER BY id DESC LIMIT 200").fetchall()
     return {"items": [dict(row) for row in rows]}
