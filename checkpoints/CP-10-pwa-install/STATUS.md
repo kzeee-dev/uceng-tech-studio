@@ -8,7 +8,7 @@
 
 ## Verification
 **PASS — CI VERIFIED**
-- PWA manifest, icon, and HTML references passed frontend production build in GitHub Actions run 47856399700.
+- Manifest, generated 192px/512px PNG icons, service worker, registration, and frontend build passed in GitHub Actions run 47858696315.
 - Android installation itself remains pending on the target phone.
 
 ## Install
