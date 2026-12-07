@@ -5,6 +5,7 @@ from app import main
 
 def _seed_script(tmp_path, monkeypatch):
     monkeypatch.setattr(main.settings, "database_path", str(tmp_path / "packs.db"))
+    main.initialize_database()
     with main.database_connection() as conn:
         conn.execute(
             """INSERT INTO generated_scripts
