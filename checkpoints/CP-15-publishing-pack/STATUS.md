@@ -8,6 +8,7 @@
 - User must review the metadata; nothing is automatically posted.
 
 ## Verification
+**PASS — CI VERIFIED**
 - API tests cover missing key, missing script, persistence/listing, and mocked Gemini metadata parsing.
-- GitHub Actions backend tests and frontend production build must pass.
+- Backend tests and frontend production build passed in GitHub Actions run 47859240492.
 - Live Gemini response and device UI checks remain pending.
