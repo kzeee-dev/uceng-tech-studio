@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+if ! command -v apt-get >/dev/null 2>&1; then
+  echo "Script ini untuk Ubuntu/Debian PRoot. Install Python 3, Node.js/npm, dan FFmpeg secara manual pada distro lain."
+  exit 1
+fi
+export DEBIAN_FRONTEND=noninteractive
+apt-get update
+apt-get install -y python3 python3-venv python3-pip nodejs npm ffmpeg git
+python3 -m venv "$ROOT/backend/.venv"
+"$ROOT/backend/.venv/bin/python" -m pip install --upgrade pip
+"$ROOT/backend/.venv/bin/pip" install -r "$ROOT/backend/requirements.txt"
+(cd "$ROOT/frontend" && npm install)
+echo
+echo "Setup selesai."
+echo "Opsional: buat backend/.env dan isi GEMINI_API_KEY milikmu di perangkat ini."
+echo "Jalankan: bash $ROOT/scripts/start-local.sh"
