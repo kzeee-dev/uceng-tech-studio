@@ -15,6 +15,7 @@ from .ai import generate_script, generate_ideas, generate_storyboard
 from .config import settings
 from .database import initialize_database, database_connection
 from .video_factory import render_video_file
+from .tts import synthesize_voice
 
 app = FastAPI(title=settings.app_name, version="0.3.0")
 app.add_middleware(
@@ -445,3 +446,30 @@ def system_status():
         "media_root": str(MEDIA_ROOT),
         "free_storage_bytes": disk.free,
     }
+
+
+class TTSRequest(BaseModel):
+    text: str = Field(min_length=20, max_length=12000)
+    voice: Literal["id-ID-GadisNeural", "id-ID-ArdiNeural"] = "id-ID-GadisNeural"
+
+
+@app.post("/api/tts/generate", status_code=201)
+async def create_voiceover(payload: TTSRequest):
+    text_value = payload.text.strip()
+    if len(text_value) < 20:
+        raise HTTPException(status_code=422, detail="Naskah suara minimal 20 karakter.")
+    stored_name = f"voice-{uuid4().hex}.mp3"
+    destination = MEDIA_ROOT / stored_name
+    try:
+        await synthesize_voice(text_value, payload.voice, destination)
+    except Exception as exc:
+        destination.unlink(missing_ok=True)
+        raise HTTPException(status_code=502, detail=f"TTS gagal: {str(exc)[:300]}") from exc
+    size_bytes = destination.stat().st_size
+    with database_connection() as conn:
+        cursor = conn.execute(
+            "INSERT INTO media_assets (original_name, stored_name, media_type, mime_type, size_bytes) VALUES (?, ?, 'audio', 'audio/mpeg', ?)",
+            (f"voiceover-{payload.voice}.mp3", stored_name, size_bytes),
+        )
+        row = conn.execute("SELECT * FROM media_assets WHERE id = ?", (cursor.lastrowid,)).fetchone()
+    return dict(row)
