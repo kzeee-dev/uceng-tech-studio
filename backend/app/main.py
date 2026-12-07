@@ -8,7 +8,7 @@ from .ai import generate_script
 from .config import settings
 from .database import initialize_database, database_connection
 
-app = FastAPI(title=settings.app_name, version="0.2.0")
+app = FastAPI(title=settings.app_name, version="0.3.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
@@ -25,6 +25,14 @@ class ScriptRequest(BaseModel):
     tone: str = Field(default="informatif, santai, dan mudah dipahami", min_length=3, max_length=120)
 
 
+class SaveScriptRequest(BaseModel):
+    topic: str = Field(min_length=5, max_length=300)
+    content_format: Literal["youtube_short", "facebook_reel", "youtube_long"]
+    duration_seconds: int = Field(ge=15, le=1800)
+    tone: str = Field(min_length=3, max_length=120)
+    script: str = Field(min_length=1, max_length=50000)
+
+
 @app.on_event("startup")
 def startup():
     initialize_database()
@@ -38,7 +46,7 @@ def health():
     return {
         "status": "ok",
         "app": settings.app_name,
-        "version": "0.2.0",
+        "version": "0.3.0",
         "database": "ok",
         "ai_configured": bool(settings.gemini_api_key),
     }
@@ -48,8 +56,10 @@ def health():
 def dashboard():
     with database_connection() as conn:
         count = conn.execute("SELECT COUNT(*) AS total FROM projects").fetchone()["total"]
+        scripts = conn.execute("SELECT COUNT(*) AS total FROM generated_scripts").fetchone()["total"]
     return {
         "projects": count,
+        "saved_scripts": scripts,
         "pipeline": "foundation",
         "ai_configured": bool(settings.gemini_api_key),
     }
@@ -69,3 +79,36 @@ def create_script(payload: ScriptRequest):
     except RuntimeError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     return {"script": script, "model": settings.gemini_model}
+
+
+@app.post("/api/scripts", status_code=201)
+def save_script(payload: SaveScriptRequest):
+    title = payload.topic.strip()[:120]
+    with database_connection() as conn:
+        cursor = conn.execute(
+            """INSERT INTO generated_scripts
+            (title, topic, content_format, duration_seconds, tone, script_text)
+            VALUES (?, ?, ?, ?, ?, ?)""",
+            (
+                title,
+                payload.topic.strip(),
+                payload.content_format,
+                payload.duration_seconds,
+                payload.tone.strip(),
+                payload.script.strip(),
+            ),
+        )
+        row = conn.execute(
+            "SELECT id, title, topic, content_format, duration_seconds, tone, script_text, created_at FROM generated_scripts WHERE id = ?",
+            (cursor.lastrowid,),
+        ).fetchone()
+    return dict(row)
+
+
+@app.get("/api/scripts")
+def list_scripts():
+    with database_connection() as conn:
+        rows = conn.execute(
+            "SELECT id, title, topic, content_format, duration_seconds, tone, script_text, created_at FROM generated_scripts ORDER BY id DESC LIMIT 100"
+        ).fetchall()
+    return {"items": [dict(row) for row in rows]}
