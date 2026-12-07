@@ -4,6 +4,7 @@ from pathlib import Path
 from datetime import datetime
 import shutil
 import subprocess
+import json
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, UploadFile, File, BackgroundTasks
@@ -11,7 +12,7 @@ from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, HttpUrl
 
-from .ai import generate_script, generate_ideas, generate_storyboard
+from .ai import generate_script, generate_ideas, generate_storyboard, generate_publishing_pack
 from .config import settings
 from .database import initialize_database, database_connection
 from .video_factory import render_video_file
@@ -380,6 +381,50 @@ def get_render_job(job_id: int):
     if row is None:
         raise HTTPException(status_code=404, detail="Render job tidak ditemukan.")
     return dict(row)
+
+
+class PublishingPackRequest(BaseModel):
+    script_id: int = Field(ge=1)
+    platform: Literal["youtube", "facebook"] = "youtube"
+
+
+@app.post("/api/ai/publishing-pack", status_code=201)
+def create_publishing_pack(payload: PublishingPackRequest):
+    if not settings.gemini_api_key:
+        raise HTTPException(status_code=503, detail="Gemini belum dikonfigurasi di server.")
+    with database_connection() as conn:
+        script = conn.execute("SELECT * FROM generated_scripts WHERE id = ?", (payload.script_id,)).fetchone()
+    if script is None:
+        raise HTTPException(status_code=404, detail="Draft naskah tidak ditemukan.")
+    if payload.platform == "youtube":
+        content_format = "youtube_long" if script["content_format"] == "youtube_long" else "youtube_short"
+    else:
+        content_format = "facebook_reel"
+    try:
+        pack = generate_publishing_pack(script["script_text"], payload.platform, content_format)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    with database_connection() as conn:
+        cursor = conn.execute(
+            "INSERT INTO publishing_packs (script_id, platform, pack_json) VALUES (?, ?, ?)",
+            (payload.script_id, payload.platform, json.dumps(pack, ensure_ascii=False)),
+        )
+        row = conn.execute("SELECT id, script_id, platform, pack_json, created_at FROM publishing_packs WHERE id = ?", (cursor.lastrowid,)).fetchone()
+    result = dict(row)
+    result["pack"] = json.loads(result.pop("pack_json"))
+    return result
+
+
+@app.get("/api/publishing/packs")
+def list_publishing_packs():
+    with database_connection() as conn:
+        rows = conn.execute("SELECT id, script_id, platform, pack_json, created_at FROM publishing_packs ORDER BY id DESC LIMIT 100").fetchall()
+    items = []
+    for row in rows:
+        item = dict(row)
+        item["pack"] = json.loads(item.pop("pack_json"))
+        items.append(item)
+    return {"items": items}
 
 
 class PublishingItemRequest(BaseModel):
