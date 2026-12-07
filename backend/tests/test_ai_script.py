@@ -77,3 +77,24 @@ def test_generate_and_list_ai_ideas(monkeypatch, tmp_path):
     assert response.json()["kind"] == "ai_ideas_not_live_trends"
     assert response.json()["items"][0]["title"] == "AI di Android"
     assert listed.json()["items"][0]["title"] == "AI di Android"
+
+
+def test_research_sources_can_be_saved_and_listed(monkeypatch, tmp_path):
+    monkeypatch.setattr(main.settings, "database_path", str(tmp_path / "research.db"))
+    with TestClient(main.app) as client:
+        saved = client.post("/api/research/sources", json={
+            "title": "Dokumentasi Android", "source_url": "https://developer.android.com/",
+            "notes": "Periksa versi API dan tanggal rilis."
+        })
+        listed = client.get("/api/research/sources")
+    assert saved.status_code == 201
+    assert saved.json()["verification_status"] == "unverified"
+    assert listed.json()["items"][0]["title"] == "Dokumentasi Android"
+
+
+def test_research_source_rejects_invalid_url():
+    with TestClient(main.app) as client:
+        response = client.post("/api/research/sources", json={
+            "title": "Sumber tidak valid", "source_url": "not-a-url"
+        })
+    assert response.status_code == 422
