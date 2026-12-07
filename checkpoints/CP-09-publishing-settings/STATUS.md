@@ -14,6 +14,7 @@
 - No automatic posting, OAuth, or external platform action is implemented.
 
 ## Verification
+**PASS — CI VERIFIED**
 - Backend tests cover calendar create/list/status update, timezone validation, missing item, and secret-safe diagnostics.
-- Frontend TypeScript production build is checked by GitHub Actions.
+- Backend and frontend checks passed in GitHub Actions run 47856227697 after the TypeScript compatibility fix.
 - Phone runtime verification remains outstanding.
