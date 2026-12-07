@@ -1,0 +1,13 @@
+# CP-15 — Gemini Publishing Pack
+
+## Delivered
+- Generate platform-specific metadata from a saved script for YouTube or Facebook.
+- Output includes title, description, caption, hashtags, tags, thumbnail visual prompt, pinned comment, and CTA.
+- Output is persisted locally in SQLite and can be applied to a Publishing Planner draft.
+- Gemini is instructed to use only script facts and avoid fabricated claims or sources.
+- User must review the metadata; nothing is automatically posted.
+
+## Verification
+- API tests cover missing key, missing script, persistence/listing, and mocked Gemini metadata parsing.
+- GitHub Actions backend tests and frontend production build must pass.
+- Live Gemini response and device UI checks remain pending.
