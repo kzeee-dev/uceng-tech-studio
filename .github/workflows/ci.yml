@@ -57,3 +57,4 @@ jobs:
           path: bundle/
           if-no-files-found: error
           retention-days: 30
+          include-hidden-files: true
