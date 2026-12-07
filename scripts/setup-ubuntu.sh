@@ -14,5 +14,5 @@ python3 -m venv "$ROOT/backend/.venv"
 (cd "$ROOT/frontend" && npm install)
 echo
 echo "Setup selesai."
-echo "Opsional: buat backend/.env dan isi GEMINI_API_KEY milikmu di perangkat ini."
+echo "Opsional: jalankan bash scripts/configure-gemini.sh untuk memasukkan key secara tersembunyi."
 echo "Jalankan: bash $ROOT/scripts/start-local.sh"
