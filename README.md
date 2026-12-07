@@ -7,6 +7,7 @@ Local-first AI content production studio for Indonesian technology, apps, and AI
 - Python + FastAPI backend and SQLite metadata.
 - Gemini-powered Indonesian AI Script Studio: topic, format, duration, tone, hook, voice-over, scene directions, on-screen text, and CTA.
 - Script generation is a draft workflow; review facts before production.
+- Gemini idea brainstorming with persistent SQLite Trend Radar library; suggestions are labeled as editorial ideas, not verified live trends.
 - Publishing remains approval-gated. No public post is sent automatically.
 
 ## Planned production modules
