@@ -5,6 +5,11 @@
 - HTML metadata links the manifest, icon, and description.
 - Vite serves the manifest and icon from the public directory.
 
+## Verification
+**PASS — CI VERIFIED**
+- PWA manifest, icon, and HTML references passed frontend production build in GitHub Actions run 47856399700.
+- Android installation itself remains pending on the target phone.
+
 ## Install
 With the local app running, open http://127.0.0.1:5173 in Android Chrome and choose Install app / Add to Home screen when offered.
 
