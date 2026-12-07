@@ -31,3 +31,11 @@ Base: CP-01 foundation
 
 ## Recovery
 Restore the repository to commit 6c0cc42a1b7855f40d8963f1272579fe3f7bb1c4 to return to the CP-01 baseline. Never overwrite local secrets or media.
+
+
+## CP-03 — Trend Radar (implementation in progress)
+- Added Gemini-powered editorial idea generation with niche, audience, and count inputs.
+- Ideas are validated as structured data and persisted to SQLite.
+- GET /api/ideas lists saved suggestions; POST /api/ai/ideas creates and stores suggestions.
+- UI distinguishes AI editorial suggestions from verified real-time trends; no live popularity or trend claims are fabricated.
+- Automated tests cover missing-key handling and save/list behavior. CI verification pending.
