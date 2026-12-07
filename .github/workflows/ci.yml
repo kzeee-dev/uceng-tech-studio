@@ -31,6 +31,7 @@ jobs:
         with:
           node-version: '20'
       - run: npm install
+      - run: python3 ../scripts/generate-icons.py
       - run: npm run build
   package:
     needs: [backend, frontend]
@@ -44,6 +45,7 @@ jobs:
         working-directory: frontend
         run: |
           npm install
+          python3 ../scripts/generate-icons.py
           npm run build
       - name: Assemble clean source package
         run: |
