@@ -7,6 +7,7 @@ Provide a repeatable way to install dependencies and open the creator dashboard 
 - `scripts/setup-ubuntu.sh`: installs Python, venv/pip, Node.js/npm, FFmpeg, and project dependencies.
 - `scripts/start-local.sh`: starts FastAPI on 127.0.0.1:8765 and Vite on 0.0.0.0:5173; Ctrl+C stops the backend process.
 - `backend/.env.example`: local Gemini environment template.
+- `scripts/configure-gemini.sh`: hidden interactive key prompt writes a permission-restricted local `.env` without echoing the key.
 - Root `.gitignore` excludes `.env` while allowing the example template.
 
 ## Use
