@@ -21,9 +21,12 @@ Implement a first renderable FFmpeg workflow from one local video asset to an MP
 - Rendering can consume significant CPU, storage, and time. Keep sufficient free storage.
 
 ## Verification
-- Backend tests cover job creation, completed output registration, missing FFmpeg, and non-video rejection.
-- Frontend production build is covered by GitHub Actions.
-- Mark PASS only after the workflow run for the final checkpoint commit has both backend and frontend jobs successful.
+<badge>PASS — CI VERIFIED</badge>
+- Backend tests cover safe FFmpeg argument construction, job creation, completed output registration, missing FFmpeg, and non-video rejection.
+- Frontend production build passed in GitHub Actions run 47855446911.
+- Backend and frontend passed in GitHub Actions runs 47855438751 and 47855446911.
+- Final CP-07 implementation and checkpoint commits are present on main.
+- Device-level FFmpeg execution remains pending; CI uses a mocked FFmpeg process.
 
 ## Recovery
 - Revert the CP-07 feature commits in reverse order if required.
