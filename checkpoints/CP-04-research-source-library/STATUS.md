@@ -1,6 +1,6 @@
 # CP-04 — Research Source Library
 
-Status: IMPLEMENTED — CI VERIFICATION PENDING
+Status: PASS — CI VERIFIED
 Version: 0.6.0
 Base: CP-03 Trend Radar
 
@@ -13,7 +13,7 @@ Base: CP-03 Trend Radar
 
 ## Verification
 - Automated tests cover save/list behavior and invalid URL rejection.
-- GitHub Actions runs 47845098331, 47845105917, 47845116297, 47845121952, and 47845148281 are pending/in progress at checkpoint creation.
+- GitHub Actions runs 47845098331, 47845105917, 47845116297, 47845121952, 47845148281, 47845187725, and 47845196908 completed successfully; backend and frontend jobs passed on all seven runs.
 - No automated page scraping or source-content verification is claimed.
 
 ## Recovery
