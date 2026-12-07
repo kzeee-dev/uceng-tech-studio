@@ -5,19 +5,22 @@ Local-first AI content production studio for Indonesian technology, apps, and AI
 ## Current implementation
 - Responsive React + TypeScript + Vite creator dashboard.
 - Python + FastAPI backend and SQLite metadata.
-- Gemini-powered Indonesian AI Script Studio: topic, format, duration, tone, hook, voice-over, scene directions, on-screen text, and CTA.
-- Script generation is a draft workflow; review facts before production.
-- Gemini idea brainstorming with persistent SQLite Trend Radar library; suggestions are labeled as editorial ideas, not verified live trends.
-- Research source library stores reference URLs and fact-check notes with an explicit unverified status.\n- Gemini storyboard generator converts a saved script into scene plans with narration, visual direction, on-screen text, duration, and asset prompts; results persist in SQLite.\n- Local media library accepts common image, video, and audio formats up to 100 MB per file, stores assets under backend local data storage, and supports listing and preview/download.
-- Publishing remains approval-gated. No public post is sent automatically.
+- Gemini-powered Indonesian AI Script Studio with draft saving.
+- Gemini Trend Radar brainstorming; ideas are editorial suggestions, not verified live trends.
+- Research Source Library stores reference URLs and notes with an explicit unverified status.
+- Gemini Storyboard generator creates scene plans with narration, visual direction, screen text, duration, and asset prompts.
+- Local Media Library stores common image, video, and audio assets (maximum 100 MB per upload).
+- Video Factory renders one uploaded video into 9:16 (1080x1920) or 16:9 (1920x1080) MP4 using FFmpeg; audio is retained when present. Output is saved back into Media Library.
+- Publishing is not automated. External posting must remain approval-gated.
 
-## Planned production modules
-Automated source-content verification, FFmpeg video factory, publishing planner, and analytics.
+## Requirements
+- Python 3.11+ and Node.js/npm.
+- FFmpeg installed and available on the backend process PATH for video rendering.
+- A Gemini API key configured locally for AI generation.
 
 ## Configuration
 Set `GEMINI_API_KEY` in the backend process environment or in a local `backend/.env` file. Never commit `.env` or expose the key in frontend code. GitHub Actions repository secrets are not automatically injected into a local backend process.
-
-Optional model setting: `GEMINI_MODEL` (default: `gemini-3.8-flash`).
+Optional model setting: `GEMINI_MODEL`.
 
 ## Run backend
 ```bash
@@ -35,10 +38,15 @@ cd frontend
 npm install
 npm run dev
 ```
-Open the Vite URL shown in the terminal (normally http://localhost:5173). The Vite development server proxies `/api` requests to the backend on port 8765.
+Open the Vite URL shown in the terminal (normally http://localhost:5173). The frontend development server must proxy `/api` to the backend at port 8765.
 
 ## Checkpoints
-- CP-01: foundation — CI verified; real device/browser verification outstanding.
-- CP-02: Gemini AI Script Studio — UI/API integration CI verified; live Gemini runtime verification outstanding; generated scripts are stored in local SQLite.
+- CP-01: project foundation — CI verified.
+- CP-02: Gemini AI Script Studio — CI verified; live Gemini runtime verification pending.
+- CP-03: Trend Radar — CI verified; editorial ideas are not live trend measurements.
+- CP-04: Research Source Library — CI verified; sources are stored but not automatically verified.
+- CP-05: Gemini Storyboard — CI verified.
+- CP-06: Local Media Library — CI verified.
+- CP-07: FFmpeg Video Factory — see `checkpoints/CP-07-video-factory/STATUS.md`.
 
-See `checkpoints/` for status and recovery notes.
+See `checkpoints/` for stage status and recovery notes.
