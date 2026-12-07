@@ -13,6 +13,7 @@ Local-first AI content production studio for Indonesian technology, apps, and AI
 - Local Media Library stores common image, video, and audio assets (maximum 100 MB per upload).
 - Video Factory renders one uploaded video into 9:16 (1080x1920) or 16:9 (1920x1080) MP4 using FFmpeg; it can retain source audio or replace it with a generated Voice Studio MP3. Output is saved back into Media Library.
 - Publishing Planner stores Facebook/YouTube content plans, local schedule timestamps, captions, and draft/review states. It does not publish automatically.
+- Overview dashboard shows live SQLite counts for scripts, editorial ideas, video assets, completed renders, and publishing plans.
 - System Settings reports backend/database, Gemini configuration (boolean only), FFmpeg availability/version, and free storage without exposing API keys.
 - Installable PWA manifest and studio icon allow adding the local dashboard to the Android home screen; the local backend must still be running.
 
