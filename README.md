@@ -2,19 +2,41 @@
 
 Local-first AI content production studio for Indonesian technology, apps, and AI creators.
 
-## Foundation
-- React + TypeScript + Vite dashboard
-- Python + FastAPI backend
-- SQLite project metadata
-- Gemini API adapter planned; configure GEMINI_API_KEY server-side
-- Local media and FFmpeg pipeline planned
+## Current implementation
+- Responsive React + TypeScript + Vite creator dashboard.
+- Python + FastAPI backend and SQLite metadata.
+- Gemini-powered Indonesian AI Script Studio: topic, format, duration, tone, hook, voice-over, scene directions, on-screen text, and CTA.
+- Script generation is a draft workflow; review facts before production.
+- Publishing remains approval-gated. No public post is sent automatically.
 
-Research and Gemini require internet access. Public publishing remains approval-gated. Never commit API keys.
+## Planned production modules
+Trend Radar, source-backed research, storyboard, media library, FFmpeg video factory, publishing planner, and analytics.
+
+## Configuration
+Set `GEMINI_API_KEY` in the backend process environment or in a local `backend/.env` file. Never commit `.env` or expose the key in frontend code. GitHub Actions repository secrets are not automatically injected into a local backend process.
+
+Optional model setting: `GEMINI_MODEL` (default: `gemini-2.5-flash`).
 
 ## Run backend
-cd backend && python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt && uvicorn app.main:app --reload --host 127.0.0.1 --port 8765
+```bash
+cd backend
+python -m venv .venv
+. .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8765
+```
 
 ## Run frontend
-cd frontend && npm install && npm run dev
+In a second terminal:
+```bash
+cd frontend
+npm install
+npm run dev
+```
+Open the Vite URL shown in the terminal (normally http://localhost:5173). The Vite development server proxies `/api` requests to the backend on port 8765.
 
-See checkpoints/CP-01-foundation/STATUS.md.
+## Checkpoints
+- CP-01: foundation — CI verified; real device/browser verification outstanding.
+- CP-02: Gemini AI Script Studio — UI/API integration CI verified; live Gemini runtime verification and local script persistence outstanding.
+
+See `checkpoints/` for status and recovery notes.
