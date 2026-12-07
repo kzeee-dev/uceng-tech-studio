@@ -33,3 +33,24 @@ def test_script_endpoint_validates_topic_length():
     with TestClient(main.app) as client:
         response = client.post("/api/ai/script", json={"topic": "AI"})
     assert response.status_code == 422
+
+
+def test_save_and_list_generated_scripts(monkeypatch, tmp_path):
+    database_path = tmp_path / "scripts-test.db"
+    monkeypatch.setattr(main.settings, "database_path", str(database_path))
+    payload = {
+        "topic": "Fitur AI Android",
+        "content_format": "youtube_short",
+        "duration_seconds": 60,
+        "tone": "santai",
+        "script": "Hook\\nNarasi\\nCTA",
+    }
+    with TestClient(main.app) as client:
+        saved = client.post("/api/scripts", json=payload)
+        listed = client.get("/api/scripts")
+    assert saved.status_code == 201
+    assert saved.json()["topic"] == payload["topic"]
+    assert saved.json()["script_text"] == payload["script"]
+    assert listed.status_code == 200
+    assert len(listed.json()["items"]) == 1
+    assert listed.json()["items"][0]["id"] == saved.json()["id"]
