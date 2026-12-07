@@ -67,7 +67,7 @@ Keluarkan HANYA JSON array valid. Setiap item memiliki keys:
         client = genai.Client(api_key=settings.gemini_api_key)
         response = client.models.generate_content(model=settings.gemini_model, contents=prompt)
     except Exception as exc:
-        raise RuntimeError("Gemini request failed") from exc
+        raise _gemini_failure(exc) from exc
     raw = (getattr(response, "text", None) or "").strip()
     if not raw:
         raise RuntimeError("Gemini returned an empty response")
@@ -113,7 +113,7 @@ NASKAH:
         client = genai.Client(api_key=settings.gemini_api_key)
         response = client.models.generate_content(model=settings.gemini_model, contents=prompt)
     except Exception as exc:
-        raise RuntimeError("Gemini request failed") from exc
+        raise _gemini_failure(exc) from exc
     raw = (getattr(response, "text", None) or "").strip()
     if not raw:
         raise RuntimeError("Gemini returned an empty storyboard")
@@ -170,7 +170,7 @@ NASKAH:
         client = genai.Client(api_key=settings.gemini_api_key)
         response = client.models.generate_content(model=settings.gemini_model, contents=prompt)
     except Exception as exc:
-        raise RuntimeError("Gemini request failed") from exc
+        raise _gemini_failure(exc) from exc
     raw = (getattr(response, "text", None) or "").strip()
     if not raw:
         raise RuntimeError("Gemini returned an empty publishing pack")
