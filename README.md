@@ -11,7 +11,7 @@ Local-first AI content production studio for Indonesian technology, apps, and AI
 - Gemini Storyboard generator creates scene plans with narration, visual direction, screen text, duration, and asset prompts.
 - Voice Studio generates Indonesian neural voice-over MP3 files with Gadis or Ardi voices and saves them to Media Library; this requires internet access from the backend.
 - Local Media Library stores common image, video, and audio assets (maximum 100 MB per upload).
-- Video Factory renders one uploaded video into 9:16 (1080x1920) or 16:9 (1920x1080) MP4 using FFmpeg; audio is retained when present. Output is saved back into Media Library.
+- Video Factory renders one uploaded video into 9:16 (1080x1920) or 16:9 (1920x1080) MP4 using FFmpeg; it can retain source audio or replace it with a generated Voice Studio MP3. Output is saved back into Media Library.
 - Publishing Planner stores Facebook/YouTube content plans, local schedule timestamps, captions, and draft/review states. It does not publish automatically.
 - System Settings reports backend/database, Gemini configuration (boolean only), FFmpeg availability/version, and free storage without exposing API keys.
 - Installable PWA manifest and studio icon allow adding the local dashboard to the Android home screen; the local backend must still be running.
