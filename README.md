@@ -9,6 +9,7 @@ Local-first AI content production studio for Indonesian technology, apps, and AI
 - Gemini Trend Radar brainstorming; ideas are editorial suggestions, not verified live trends.
 - Research Source Library stores reference URLs and notes with an explicit unverified status.
 - Gemini Storyboard generator creates scene plans with narration, visual direction, screen text, duration, and asset prompts.
+- Voice Studio generates Indonesian neural voice-over MP3 files with Gadis or Ardi voices and saves them to Media Library; this requires internet access from the backend.
 - Local Media Library stores common image, video, and audio assets (maximum 100 MB per upload).
 - Video Factory renders one uploaded video into 9:16 (1080x1920) or 16:9 (1920x1080) MP4 using FFmpeg; audio is retained when present. Output is saved back into Media Library.
 - Publishing Planner stores Facebook/YouTube content plans, local schedule timestamps, captions, and draft/review states. It does not publish automatically.
@@ -69,5 +70,6 @@ Open the Vite URL shown in the terminal (normally http://localhost:5173). The fr
 - CP-08: local Ubuntu / PRoot setup and launcher — see `checkpoints/CP-08-local-launcher/STATUS.md`.
 - CP-09: Publishing Planner and system diagnostics — see `checkpoints/CP-09-publishing-settings/STATUS.md`.
 - CP-10: installable PWA shell — see `checkpoints/CP-10-pwa-install/STATUS.md`.
+- CP-11: Indonesian Voice Studio — see `checkpoints/CP-11-voice-studio/STATUS.md`.
 
 See `checkpoints/` for stage status and recovery notes.
