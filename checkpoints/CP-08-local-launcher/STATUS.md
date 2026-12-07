@@ -17,6 +17,7 @@ From the repository root:
 4. Open `http://127.0.0.1:5173` on the same device.
 
 ## Verification and limitations
-- GitHub Actions verifies Python tests and frontend production compilation.
-- This launcher has not yet been executed on the user's phone. Android/PRoot runtime, FFmpeg codec availability, and live Gemini requests still require device verification.
+**PASS — CI VERIFIED**
+- Backend tests and frontend production build passed in GitHub Actions run 47856227697.
+- Launcher scripts were reviewed but have not yet been executed on the user's phone. Android/PRoot runtime, FFmpeg codec availability, and live Gemini requests still require device verification.
 - GitHub Actions secrets are not automatically available to this local process.
