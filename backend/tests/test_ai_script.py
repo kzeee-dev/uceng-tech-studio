@@ -54,3 +54,26 @@ def test_save_and_list_generated_scripts(monkeypatch, tmp_path):
     assert listed.status_code == 200
     assert len(listed.json()["items"]) == 1
     assert listed.json()["items"][0]["id"] == saved.json()["id"]
+
+
+def test_ai_ideas_requires_key(monkeypatch):
+    monkeypatch.setattr(main.settings, "gemini_api_key", "")
+    with TestClient(main.app) as client:
+        response = client.post("/api/ai/ideas", json={"niche": "aplikasi AI"})
+    assert response.status_code == 503
+
+
+def test_generate_and_list_ai_ideas(monkeypatch, tmp_path):
+    monkeypatch.setattr(main.settings, "gemini_api_key", "test-key")
+    monkeypatch.setattr(main.settings, "gemini_model", "test-model")
+    monkeypatch.setattr(main.settings, "database_path", str(tmp_path / "ideas.db"))
+    sample = [{"title": "AI di Android", "angle": "Fitur tersembunyi", "audience": "Pengguna Android",
+               "format": "youtube_short", "hook": "Coba fitur ini", "validation_note": "Cek versi OS"}]
+    monkeypatch.setattr(main, "generate_ideas", lambda *args: sample)
+    with TestClient(main.app) as client:
+        response = client.post("/api/ai/ideas", json={"niche": "aplikasi AI"})
+        listed = client.get("/api/ideas")
+    assert response.status_code == 200
+    assert response.json()["kind"] == "ai_ideas_not_live_trends"
+    assert response.json()["items"][0]["title"] == "AI di Android"
+    assert listed.json()["items"][0]["title"] == "AI di Android"
