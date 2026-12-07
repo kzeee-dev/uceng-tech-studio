@@ -1,6 +1,10 @@
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException
+from pathlib import Path
+from uuid import uuid4
+
+from fastapi import FastAPI, HTTPException, UploadFile, File
+from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, HttpUrl
 
@@ -213,3 +217,59 @@ def list_storyboards():
         item["scenes"] = json.loads(item.pop("storyboard_json"))
         items.append(item)
     return {"items": items}
+
+
+
+MEDIA_ROOT = Path(__file__).resolve().parents[1] / "data" / "media"
+MAX_MEDIA_BYTES = 100 * 1024 * 1024
+ALLOWED_MEDIA_EXTENSIONS = {
+    ".jpg", ".jpeg", ".png", ".webp", ".gif",
+    ".mp4", ".mov", ".m4v", ".webm",
+    ".mp3", ".wav", ".m4a", ".ogg", ".aac",
+}
+
+
+@app.post("/api/media", status_code=201)
+async def upload_media(file: UploadFile = File(...)):
+    original_name = Path(file.filename or "upload").name[:240]
+    suffix = Path(original_name).suffix.lower()
+    if suffix not in ALLOWED_MEDIA_EXTENSIONS:
+        raise HTTPException(status_code=415, detail="Format media belum didukung.")
+    media_type = "image" if suffix in {".jpg", ".jpeg", ".png", ".webp", ".gif"} else (
+        "video" if suffix in {".mp4", ".mov", ".m4v", ".webm"} else "audio"
+    )
+    content = await file.read(MAX_MEDIA_BYTES + 1)
+    if not content:
+        raise HTTPException(status_code=400, detail="File kosong.")
+    if len(content) > MAX_MEDIA_BYTES:
+        raise HTTPException(status_code=413, detail="Ukuran file maksimal 100 MB.")
+    MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
+    stored_name = f"{uuid4().hex}{suffix}"
+    destination = MEDIA_ROOT / stored_name
+    destination.write_bytes(content)
+    with database_connection() as conn:
+        cursor = conn.execute(
+            "INSERT INTO media_assets (original_name, stored_name, media_type, mime_type, size_bytes) VALUES (?, ?, ?, ?, ?)",
+            (original_name, stored_name, media_type, file.content_type or "application/octet-stream", len(content)),
+        )
+        row = conn.execute("SELECT * FROM media_assets WHERE id = ?", (cursor.lastrowid,)).fetchone()
+    return dict(row)
+
+
+@app.get("/api/media")
+def list_media():
+    with database_connection() as conn:
+        rows = conn.execute("SELECT * FROM media_assets ORDER BY id DESC LIMIT 200").fetchall()
+    return {"items": [dict(row) for row in rows]}
+
+
+@app.get("/api/media/{media_id}/file")
+def get_media_file(media_id: int):
+    with database_connection() as conn:
+        row = conn.execute("SELECT * FROM media_assets WHERE id = ?", (media_id,)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Media tidak ditemukan.")
+    path = MEDIA_ROOT / row["stored_name"]
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="File media tidak ditemukan.")
+    return FileResponse(path, media_type=row["mime_type"], filename=row["original_name"])
