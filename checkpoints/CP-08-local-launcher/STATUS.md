@@ -5,7 +5,8 @@ Provide a repeatable way to install dependencies and open the creator dashboard 
 
 ## Delivered
 - `scripts/setup-ubuntu.sh`: installs Python, venv/pip, Node.js/npm, FFmpeg, and project dependencies.
-- `scripts/start-local.sh`: starts FastAPI on 127.0.0.1:8765 and Vite on 0.0.0.0:5173; Ctrl+C stops the backend process.
+- `scripts/start-local.sh`: starts FastAPI on 127.0.0.1:8765 and serves the production Vite preview on 0.0.0.0:5173 with `/api` proxy; Ctrl+C stops the backend process.
+- Setup generates Android PWA icons, installs frontend dependencies, and builds the production PWA.
 - `backend/.env.example`: local Gemini environment template.
 - `scripts/configure-gemini.sh`: hidden interactive key prompt writes a permission-restricted local `.env` without echoing the key.
 - Root `.gitignore` excludes `.env` while allowing the example template.
@@ -19,6 +20,6 @@ From the repository root:
 
 ## Verification and limitations
 **PASS — CI VERIFIED**
-- Backend tests and frontend production build passed in GitHub Actions run 47856227697.
+- Backend tests, PWA icon generation, and frontend production build passed in GitHub Actions run 47859609577.
 - Launcher scripts were reviewed but have not yet been executed on the user's phone. Android/PRoot runtime, FFmpeg codec availability, and live Gemini requests still require device verification.
 - GitHub Actions secrets are not automatically available to this local process.
