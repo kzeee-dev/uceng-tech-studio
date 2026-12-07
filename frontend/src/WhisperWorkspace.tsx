@@ -1,5 +1,5 @@
 import {useEffect,useState} from "react";
-import {AudioLines,CheckCircle2,Copy,FileAudio,LoaderCircle,RefreshCw,Upload,Workflow} from "lucide-react";
+import {AudioLines,CheckCircle2,Copy,LoaderCircle,RefreshCw,Upload} from "lucide-react";
 
 type WhisperStatus={available:boolean;compiled_backend:string;binary:string|null;model_configured:boolean;model_path:string|null;preferred_backend:string;supported_backends:string[]};
 type TranscriptResult={text:string;backend:string;language:string};
