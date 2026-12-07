@@ -44,7 +44,7 @@ To configure Gemini without showing the key on screen, run `bash scripts/configu
 bash scripts/start-local.sh
 ```
 
-Open `http://127.0.0.1:5173` in the same device browser. In Android Chrome, open the menu and choose **Install app** or **Add to Home screen** if offered. This installs a PWA shortcut, not a native APK; both local servers must remain running. Press Ctrl+C in the terminal to stop. The API health check is `http://127.0.0.1:8765/api/health`.
+The launcher serves the production Vite preview (not the development server) at `http://127.0.0.1:5173`, with `/api` proxied to FastAPI so the PWA service worker and installable manifest work together. Open this address in the same device browser. In Android Chrome, open the menu and choose **Install app** or **Add to Home screen** if offered. This installs a PWA shortcut, not a native APK; both local servers must remain running. Press Ctrl+C in the terminal to stop. The API health check is `http://127.0.0.1:8765/api/health`.
 
 ## Run backend
 ```bash
