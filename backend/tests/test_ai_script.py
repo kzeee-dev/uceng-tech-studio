@@ -130,3 +130,26 @@ def test_storyboard_generation_is_saved_and_listed(monkeypatch, tmp_path):
     assert len(response.json()["scenes"]) == 3
     assert listed.status_code == 200
     assert listed.json()["items"][0]["title"] == "Fitur AI Android"
+
+
+
+def test_media_upload_list_and_download(monkeypatch, tmp_path):
+    monkeypatch.setattr(main.settings, "database_path", str(tmp_path / "media.db"))
+    monkeypatch.setattr(main, "MEDIA_ROOT", tmp_path / "media")
+    with TestClient(main.app) as client:
+        uploaded = client.post("/api/media", files={"file": ("cover.png", b"fake-image-bytes", "image/png")})
+        listed = client.get("/api/media")
+        downloaded = client.get(f"/api/media/{uploaded.json()['id']}/file")
+    assert uploaded.status_code == 201
+    assert uploaded.json()["media_type"] == "image"
+    assert listed.status_code == 200
+    assert listed.json()["items"][0]["original_name"] == "cover.png"
+    assert downloaded.status_code == 200
+    assert downloaded.content == b"fake-image-bytes"
+
+
+def test_media_upload_rejects_unsupported_extension(monkeypatch, tmp_path):
+    monkeypatch.setattr(main.settings, "database_path", str(tmp_path / "media-invalid.db"))
+    with TestClient(main.app) as client:
+        response = client.post("/api/media", files={"file": ("payload.exe", b"not-safe", "application/octet-stream")})
+    assert response.status_code == 415
