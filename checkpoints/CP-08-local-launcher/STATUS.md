@@ -13,9 +13,9 @@ Provide a repeatable way to install dependencies and open the creator dashboard 
 ## Use
 From the repository root:
 1. `bash scripts/setup-ubuntu.sh`
-2. Optionally create `backend/.env` and add GEMINI_API_KEY locally.
+2. Run `bash scripts/configure-gemini.sh` and enter the key at the hidden prompt if Gemini features are needed.
 3. `bash scripts/start-local.sh`
-4. Open `http://127.0.0.1:5173` on the same device.
+4. Open `http://127.0.0.1:5173` on the same device. In Android Chrome, install/add to home screen if offered.
 
 ## Verification and limitations
 **PASS — CI VERIFIED**
