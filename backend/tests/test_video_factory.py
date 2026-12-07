@@ -37,16 +37,19 @@ def test_render_api_creates_job_and_output(monkeypatch, tmp_path):
     monkeypatch.setattr(main, "MEDIA_ROOT", tmp_path / "media")
     monkeypatch.setattr(main.shutil, "which", lambda name: "/usr/bin/ffmpeg")
 
-    def fake_render(source, destination, aspect_ratio):
+    def fake_render(source, destination, aspect_ratio, voiceover=None):
         assert source.is_file()
         assert aspect_ratio == "9:16"
+        if voiceover is not None:
+            assert voiceover.is_file()
         destination.write_bytes(b"rendered-video")
 
     monkeypatch.setattr(main, "render_video_file", fake_render)
     with TestClient(main.app) as client:
         uploaded = client.post("/api/media", files={"file": ("source.mp4", b"video-bytes", "video/mp4")})
         assert uploaded.status_code == 201
-        response = client.post("/api/video/render", json={"media_id": uploaded.json()["id"], "aspect_ratio": "9:16"})
+        audio = client.post("/api/media", files={"file": ("voice.mp3", b"audio-bytes", "audio/mpeg")})
+        response = client.post("/api/video/render", json={"media_id": uploaded.json()["id"], "aspect_ratio": "9:16", "audio_media_id": audio.json()["id"]})
         assert response.status_code == 202
         job = client.get(f"/api/video/jobs/{response.json()['id']}")
         media = client.get("/api/media")
@@ -54,7 +57,7 @@ def test_render_api_creates_job_and_output(monkeypatch, tmp_path):
     assert job.status_code == 200
     assert job.json()["status"] == "completed"
     assert job.json()["output_media_id"] is not None
-    assert len(media.json()["items"]) == 2
+    assert len(media.json()["items"]) == 3
 
 
 def test_render_api_requires_ffmpeg(monkeypatch, tmp_path):
