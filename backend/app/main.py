@@ -283,11 +283,13 @@ def get_media_file(media_id: int):
 class RenderRequest(BaseModel):
     media_id: int = Field(ge=1)
     aspect_ratio: Literal["9:16", "16:9"] = "9:16"
+    audio_media_id: int | None = Field(default=None, ge=1)
 
 
-def process_render_job(job_id: int, media_id: int, aspect_ratio: str):
+def process_render_job(job_id: int, media_id: int, aspect_ratio: str, audio_media_id: int | None = None):
     with database_connection() as conn:
         row = conn.execute("SELECT * FROM media_assets WHERE id = ?", (media_id,)).fetchone()
+        audio_row = conn.execute("SELECT * FROM media_assets WHERE id = ?", (audio_media_id,)).fetchone() if audio_media_id else None
         conn.execute("UPDATE render_jobs SET status = 'processing', updated_at = CURRENT_TIMESTAMP WHERE id = ?", (job_id,))
     if row is None or row["media_type"] != "video":
         with database_connection() as conn:
@@ -297,7 +299,8 @@ def process_render_job(job_id: int, media_id: int, aspect_ratio: str):
     output_name = f"render-{uuid4().hex}.mp4"
     destination = MEDIA_ROOT / output_name
     try:
-        render_video_file(source, destination, aspect_ratio)
+        voiceover = MEDIA_ROOT / audio_row["stored_name"] if audio_row else None
+        render_video_file(source, destination, aspect_ratio, voiceover)
         size_bytes = destination.stat().st_size
         with database_connection() as conn:
             cursor = conn.execute(
@@ -332,7 +335,14 @@ def create_render(payload: RenderRequest, background_tasks: BackgroundTasks):
             (payload.media_id, payload.aspect_ratio),
         )
         job_id = cursor.lastrowid
-    background_tasks.add_task(process_render_job, job_id, payload.media_id, payload.aspect_ratio)
+    if payload.audio_media_id is not None:
+        with database_connection() as conn:
+            audio = conn.execute("SELECT * FROM media_assets WHERE id = ?", (payload.audio_media_id,)).fetchone()
+        if audio is None:
+            raise HTTPException(status_code=404, detail="File voice-over tidak ditemukan.")
+        if audio["media_type"] != "audio":
+            raise HTTPException(status_code=415, detail="Pilih file audio dari Media Library sebagai voice-over.")
+    background_tasks.add_task(process_render_job, job_id, payload.media_id, payload.aspect_ratio, payload.audio_media_id)
     return {"id": job_id, "status": "queued", "aspect_ratio": payload.aspect_ratio}
 
 
