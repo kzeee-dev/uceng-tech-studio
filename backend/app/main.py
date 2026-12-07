@@ -324,6 +324,13 @@ def process_render_job(job_id: int, media_id: int, aspect_ratio: str, audio_medi
 def create_render(payload: RenderRequest, background_tasks: BackgroundTasks):
     if not shutil.which("ffmpeg"):
         raise HTTPException(status_code=503, detail="FFmpeg belum terpasang pada server ini.")
+    if payload.audio_media_id is not None:
+        with database_connection() as conn:
+            audio = conn.execute("SELECT * FROM media_assets WHERE id = ?", (payload.audio_media_id,)).fetchone()
+        if audio is None:
+            raise HTTPException(status_code=404, detail="File voice-over tidak ditemukan.")
+        if audio["media_type"] != "audio":
+            raise HTTPException(status_code=415, detail="Pilih file audio dari Media Library sebagai voice-over.")
     with database_connection() as conn:
         source = conn.execute("SELECT * FROM media_assets WHERE id = ?", (payload.media_id,)).fetchone()
         if source is None:
@@ -335,13 +342,6 @@ def create_render(payload: RenderRequest, background_tasks: BackgroundTasks):
             (payload.media_id, payload.aspect_ratio),
         )
         job_id = cursor.lastrowid
-    if payload.audio_media_id is not None:
-        with database_connection() as conn:
-            audio = conn.execute("SELECT * FROM media_assets WHERE id = ?", (payload.audio_media_id,)).fetchone()
-        if audio is None:
-            raise HTTPException(status_code=404, detail="File voice-over tidak ditemukan.")
-        if audio["media_type"] != "audio":
-            raise HTTPException(status_code=415, detail="Pilih file audio dari Media Library sebagai voice-over.")
     background_tasks.add_task(process_render_job, job_id, payload.media_id, payload.aspect_ratio, payload.audio_media_id)
     return {"id": job_id, "status": "queued", "aspect_ratio": payload.aspect_ratio}
 
