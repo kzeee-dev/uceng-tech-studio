@@ -1,0 +1,19 @@
+# CP-09 — Publishing Planner and System Settings
+
+## Delivered
+- SQLite persistence for planned publishing items.
+- Create/list calendar items for YouTube and Facebook with title, format, caption, and timezone-aware scheduled timestamp.
+- Local review states: draft, scheduled, ready.
+- Update state endpoint; no external posting or platform API credentials are used.
+- System diagnostics report database, Gemini configured boolean/model, FFmpeg availability/version, media path, and free disk storage.
+- Diagnostics never return the Gemini API key.
+- Frontend Publishing and Settings navigation now have working screens.
+
+## Safety
+- A "ready" state means ready for the creator's review only; it does not trigger publishing.
+- No automatic posting, OAuth, or external platform action is implemented.
+
+## Verification
+- Backend tests cover calendar create/list/status update, timezone validation, missing item, and secret-safe diagnostics.
+- Frontend TypeScript production build is checked by GitHub Actions.
+- Phone runtime verification remains outstanding.
