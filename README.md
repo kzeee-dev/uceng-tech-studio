@@ -77,5 +77,7 @@ Open the Vite URL shown in the terminal (normally http://localhost:5173). The fr
 - CP-10: installable PWA shell — see `checkpoints/CP-10-pwa-install/STATUS.md`.
 - CP-11: Indonesian Voice Studio — see `checkpoints/CP-11-voice-studio/STATUS.md`.
 - CP-12: frontend dependency security baseline — npm audit reports zero vulnerabilities; see `checkpoints/CP-12-security-baseline/STATUS.md`.
+- CP-13: live dashboard metrics — see `checkpoints/CP-13-live-dashboard/STATUS.md`.
+- CP-14: downloadable build bundle — see `checkpoints/CP-14-release-bundle/STATUS.md`.
 
 See `checkpoints/` for stage status and recovery notes.
