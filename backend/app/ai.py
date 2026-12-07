@@ -133,3 +133,61 @@ NASKAH:
             "asset_prompt": str(scene["asset_prompt"]).strip()[:1200],
         })
     return result
+
+
+def generate_publishing_pack(script_text: str, platform: str, content_format: str) -> dict:
+    """Generate platform-specific publishing metadata based only on the supplied script."""
+    if not settings.gemini_api_key:
+        raise RuntimeError("Gemini API key is not configured")
+    platform_name = "YouTube" if platform == "youtube" else "Facebook"
+    prompt = f"""Kamu adalah editor distribusi konten teknologi UCENG TECH STUDIO.
+Buat paket metadata publikasi untuk platform {platform_name}, format {content_format}.
+Gunakan HANYA informasi yang ada di naskah. Jangan menambah klaim, angka, tautan, atau sumber yang tidak disebutkan.
+Bahasa Indonesia natural, tidak clickbait menyesatkan, judul jelas dan menarik.
+Keluarkan HANYA satu JSON object valid dengan keys:
+"title" (maksimal 100 karakter),
+"description" (deskripsi platform maksimal 3000 karakter),
+"caption" (caption pendek maksimal 1500 karakter),
+"hashtags" (array 3-8 hashtag tanpa spasi),
+"tags" (array 5-15 kata kunci),
+"thumbnail_prompt" (arahan visual thumbnail faceless tanpa teks kecil),
+"pinned_comment" (komentar pin yang mengajak diskusi tanpa klaim baru),
+"cta" (ajakan bertindak singkat).
+NASKAH:
+{script_text}"""
+    try:
+        client = genai.Client(api_key=settings.gemini_api_key)
+        response = client.models.generate_content(model=settings.gemini_model, contents=prompt)
+    except Exception as exc:
+        raise RuntimeError("Gemini request failed") from exc
+    raw = (getattr(response, "text", None) or "").strip()
+    if not raw:
+        raise RuntimeError("Gemini returned an empty publishing pack")
+    import json
+    import re
+    cleaned = re.sub(r"^\x60{3}(?:json)?\s*|\s*\x60{3}$", "", raw, flags=re.IGNORECASE).strip()
+    try:
+        pack = json.loads(cleaned)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError("Gemini returned invalid publishing metadata") from exc
+    required = {"title", "description", "caption", "hashtags", "tags", "thumbnail_prompt", "pinned_comment", "cta"}
+    if not isinstance(pack, dict) or not required.issubset(pack):
+        raise RuntimeError("Gemini publishing metadata fields were incomplete")
+    if not isinstance(pack["hashtags"], list) or not isinstance(pack["tags"], list):
+        raise RuntimeError("Gemini hashtags or tags were invalid")
+    hashtags = [str(value).strip().replace(" ", "")[:60] for value in pack["hashtags"][:8] if str(value).strip()]
+    tags = [str(value).strip()[:80] for value in pack["tags"][:15] if str(value).strip()]
+    if len(hashtags) < 3 or len(tags) < 5:
+        raise RuntimeError("Gemini returned too few hashtags or tags")
+    return {
+        "title": str(pack["title"]).strip()[:100],
+        "description": str(pack["description"]).strip()[:3000],
+        "caption": str(pack["caption"]).strip()[:1500],
+        "hashtags": hashtags,
+        "tags": tags,
+        "thumbnail_prompt": str(pack["thumbnail_prompt"]).strip()[:1200],
+        "pinned_comment": str(pack["pinned_comment"]).strip()[:600],
+        "cta": str(pack["cta"]).strip()[:300],
+        "platform": platform,
+        "content_format": content_format,
+    }
