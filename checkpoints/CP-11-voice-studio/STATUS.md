@@ -14,5 +14,7 @@
 - Generated voice files remain in local media storage.
 
 ## Verification
+**PASS — CI VERIFIED**
 - Tests mock the TTS provider and cover successful storage, short-text rejection, and provider failure.
-- GitHub Actions backend tests and frontend production build must both pass.
+- Backend tests and frontend production build passed in GitHub Actions run 47857169521.
+- Voice-over MP3 can be selected as the replacement audio track in Video Factory; the integrated render tests passed in the same run.
