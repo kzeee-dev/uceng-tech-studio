@@ -6,6 +6,7 @@
 - Production pipeline labels reflect the current capabilities instead of claiming analytics or posting are active.
 
 ## Verification
+**PASS — CI VERIFIED**
 - Backend test covers the dashboard metric response.
-- Frontend TypeScript and Vite production build are checked by GitHub Actions.
+- Backend tests and frontend production build passed in GitHub Actions run 47857584325.
 - Device runtime verification remains pending.
