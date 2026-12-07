@@ -24,7 +24,23 @@ Local-first AI content production studio for Indonesian technology, apps, and AI
 Set `GEMINI_API_KEY` in the backend process environment or in a local `backend/.env` file. Never commit `.env` or expose the key in frontend code. GitHub Actions repository secrets are not automatically injected into a local backend process.
 Optional model setting: `GEMINI_MODEL`.
 
-## Quick start on Ubuntu / Debian / Termux PRoot\n\nFrom the repository root, run the installer once:\n\n```bash\nbash scripts/setup-ubuntu.sh\n```\n\nOptionally create `backend/.env` from `backend/.env.example` and enter your Gemini key locally (never paste it into GitHub source files). Then start both servers:\n\n```bash\nbash scripts/start-local.sh\n```\n\nOpen `http://127.0.0.1:5173` in the same device browser. Press Ctrl+C in the terminal to stop. The API health check is `http://127.0.0.1:8765/api/health`.\n\n## Run backend
+## Quick start on Ubuntu / Debian / Termux PRoot
+
+From the repository root, run the installer once:
+
+```bash
+bash scripts/setup-ubuntu.sh
+```
+
+To configure Gemini without showing the key on screen, run `bash scripts/configure-gemini.sh` and enter it at the hidden prompt. This writes only to the ignored local `backend/.env`; it does not modify GitHub Secrets. Then start both servers:
+
+```bash
+bash scripts/start-local.sh
+```
+
+Open `http://127.0.0.1:5173` in the same device browser. Press Ctrl+C in the terminal to stop. The API health check is `http://127.0.0.1:8765/api/health`.
+
+## Run backend
 ```bash
 cd backend
 python -m venv .venv
@@ -49,7 +65,8 @@ Open the Vite URL shown in the terminal (normally http://localhost:5173). The fr
 - CP-04: Research Source Library — CI verified; sources are stored but not automatically verified.
 - CP-05: Gemini Storyboard — CI verified.
 - CP-06: Local Media Library — CI verified.
-- CP-07: FFmpeg Video Factory — see `checkpoints/CP-07-video-factory/STATUS.md`.\n- CP-08: local Ubuntu / PRoot setup and launcher — see `checkpoints/CP-08-local-launcher/STATUS.md`.
+- CP-07: FFmpeg Video Factory — see `checkpoints/CP-07-video-factory/STATUS.md`.
+- CP-08: local Ubuntu / PRoot setup and launcher — see `checkpoints/CP-08-local-launcher/STATUS.md`.
 - CP-09: Publishing Planner and system diagnostics — see `checkpoints/CP-09-publishing-settings/STATUS.md`.
 - CP-10: installable PWA shell — see `checkpoints/CP-10-pwa-install/STATUS.md`.
 
