@@ -98,3 +98,35 @@ def test_research_source_rejects_invalid_url():
             "title": "Sumber tidak valid", "source_url": "not-a-url"
         })
     assert response.status_code == 422
+
+
+
+def test_storyboard_requires_gemini_key(monkeypatch):
+    monkeypatch.setattr(main.settings, "gemini_api_key", "")
+    with TestClient(main.app) as client:
+        response = client.post("/api/ai/storyboard", json={
+            "title": "Fitur AI Android", "script_text": "Naskah video yang cukup panjang untuk diuji."
+        })
+    assert response.status_code == 503
+
+
+def test_storyboard_generation_is_saved_and_listed(monkeypatch, tmp_path):
+    monkeypatch.setattr(main.settings, "gemini_api_key", "test-key")
+    monkeypatch.setattr(main.settings, "database_path", str(tmp_path / "storyboard.db"))
+    scenes = [
+        {"scene_number": i, "duration_seconds": 6, "narration": f"Narasi {i}",
+         "visual_direction": f"Visual {i}", "on_screen_text": f"Teks {i}",
+         "asset_prompt": f"Aset {i}"}
+        for i in range(1, 4)
+    ]
+    monkeypatch.setattr(main, "generate_storyboard", lambda script_text, scene_count: scenes)
+    with TestClient(main.app) as client:
+        response = client.post("/api/ai/storyboard", json={
+            "title": "Fitur AI Android", "script_text": "Naskah video yang cukup panjang untuk dibuat storyboard.",
+            "scene_count": 3
+        })
+        listed = client.get("/api/storyboards")
+    assert response.status_code == 201
+    assert len(response.json()["scenes"]) == 3
+    assert listed.status_code == 200
+    assert listed.json()["items"][0]["title"] == "Fitur AI Android"
