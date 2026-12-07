@@ -8,7 +8,7 @@
 
 ## Verification
 **PASS — CI VERIFIED**
-- Manifest, generated 192px/512px PNG icons, service worker, registration, and frontend build passed in GitHub Actions run 47858696315.
+- Manifest, generated 192px/512px PNG icons, service worker, registration, and frontend build passed in GitHub Actions runs 47858696315 and 47859609577, including the production preview configuration and API proxy.
 - Android installation itself remains pending on the target phone.
 
 ## Install
