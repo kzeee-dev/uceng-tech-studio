@@ -66,10 +66,18 @@ def dashboard():
     with database_connection() as conn:
         count = conn.execute("SELECT COUNT(*) AS total FROM projects").fetchone()["total"]
         scripts = conn.execute("SELECT COUNT(*) AS total FROM generated_scripts").fetchone()["total"]
+        ideas = conn.execute("SELECT COUNT(*) AS total FROM trend_ideas").fetchone()["total"]
+        videos = conn.execute("SELECT COUNT(*) AS total FROM media_assets WHERE media_type = 'video'").fetchone()["total"]
+        planned = conn.execute("SELECT COUNT(*) AS total FROM publishing_items").fetchone()["total"]
+        completed_renders = conn.execute("SELECT COUNT(*) AS total FROM render_jobs WHERE status = 'completed'").fetchone()["total"]
     return {
         "projects": count,
         "saved_scripts": scripts,
-        "pipeline": "foundation",
+        "trend_ideas": ideas,
+        "video_assets": videos,
+        "completed_renders": completed_renders,
+        "publishing_items": planned,
+        "pipeline": "active",
         "ai_configured": bool(settings.gemini_api_key),
     }
 
