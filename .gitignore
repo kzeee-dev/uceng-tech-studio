@@ -12,4 +12,6 @@ dist/
 *.db
 *.sqlite3
 storage/
+backend/data/
+backend/logs/
 .DS_Store
