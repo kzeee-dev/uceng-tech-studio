@@ -4,7 +4,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from .ai import generate_script
+from .ai import generate_script, generate_ideas
 from .config import settings
 from .database import initialize_database, database_connection
 
@@ -111,4 +111,40 @@ def list_scripts():
         rows = conn.execute(
             "SELECT id, title, topic, content_format, duration_seconds, tone, script_text, created_at FROM generated_scripts ORDER BY id DESC LIMIT 100"
         ).fetchall()
+    return {"items": [dict(row) for row in rows]}
+
+
+class TrendIdeaRequest(BaseModel):
+    niche: str = Field(min_length=3, max_length=160)
+    audience: str = Field(default="pengguna teknologi Indonesia", min_length=3, max_length=160)
+    count: int = Field(default=6, ge=3, le=10)
+
+
+@app.post("/api/ai/ideas")
+def create_ideas(payload: TrendIdeaRequest):
+    if not settings.gemini_api_key:
+        raise HTTPException(status_code=503, detail="Gemini belum dikonfigurasi di server.")
+    try:
+        ideas = generate_ideas(payload.niche, payload.audience, payload.count)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    saved = []
+    with database_connection() as conn:
+        for idea in ideas:
+            cursor = conn.execute(
+                """INSERT INTO trend_ideas
+                (title, angle, audience, content_format, hook, validation_note, niche, source_type)
+                VALUES (?, ?, ?, ?, ?, ?, ?, 'ai_idea')""",
+                (idea["title"], idea["angle"], idea["audience"], idea["format"],
+                 idea["hook"], idea["validation_note"], payload.niche.strip()),
+            )
+            row = conn.execute("SELECT * FROM trend_ideas WHERE id = ?", (cursor.lastrowid,)).fetchone()
+            saved.append(dict(row))
+    return {"items": saved, "kind": "ai_ideas_not_live_trends", "model": settings.gemini_model}
+
+
+@app.get("/api/ideas")
+def list_ideas():
+    with database_connection() as conn:
+        rows = conn.execute("SELECT * FROM trend_ideas ORDER BY id DESC LIMIT 100").fetchall()
     return {"items": [dict(row) for row in rows]}
