@@ -12,7 +12,7 @@
 - Android installation itself remains pending on the target phone.
 
 ## Install
-With the local app running, open http://127.0.0.1:5173 in Android Chrome and choose Install app / Add to Home screen when offered.
+Run `bash scripts/setup-ubuntu.sh` then `bash scripts/start-local.sh` so the production build is served with the API proxy. Open http://127.0.0.1:5173 in Android Chrome and choose Install app / Add to Home screen when offered.
 
 ## Limitations
 - This is an installable web app shortcut, not a native APK.
