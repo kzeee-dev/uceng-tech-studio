@@ -1,8 +1,17 @@
-const CACHE_NAME = "uceng-tech-studio-shell-v1";
+const CACHE_NAME = "uceng-tech-studio-shell-v2";
 const SHELL = ["/", "/manifest.webmanifest", "/uceng-icon-192.png", "/uceng-icon-512.png"];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL)));
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const page = await fetch("/");
+    const html = await page.clone().text();
+    const assets = Array.from(html.matchAll(/(?:src|href)="([^"]+)"/g))
+      .map((match) => match[1])
+      .filter((path) => path.startsWith("/assets/"));
+    await cache.put("/", page);
+    await cache.addAll(SHELL.filter((path) => path !== "/").concat(assets));
+  })());
   self.skipWaiting();
 });
 
