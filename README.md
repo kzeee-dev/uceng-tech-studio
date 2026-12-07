@@ -82,3 +82,26 @@ Open the Vite URL shown in the terminal (normally http://localhost:5173). The fr
 - CP-15: Gemini Publishing Pack — see `checkpoints/CP-15-publishing-pack/STATUS.md`.
 
 See `checkpoints/` for stage status and recovery notes.
+
+
+## Local Whisper transcription (CPU + Vulkan)
+
+The backend exposes `GET /api/whisper/status` and `POST /api/whisper/transcribe`. The transcription endpoint accepts audio/video multipart uploads up to 100 MB and normalizes media to 16 kHz mono WAV through FFmpeg before calling whisper.cpp.
+
+Build the optional Vulkan-enabled CLI on Ubuntu/Debian:
+
+```bash
+bash scripts/build-whisper.sh
+```
+
+Download a multilingual whisper.cpp model (for example, a quantized `small` model) into a persistent local model directory. Configure the local, ignored `backend/.env`:
+
+```dotenv
+WHISPER_CLI=/absolute/path/to/uceng-tech-studio/.local/whisper/bin/whisper-cli
+WHISPER_MODEL_PATH=/absolute/path/to/ggml-small-q5_1.bin
+WHISPER_BACKEND=auto
+```
+
+Supported request backends are `auto`, `cpu`, and `vulkan`. Explicit Vulkan requests are rejected unless the selected binary was built by the Vulkan build script. Auto mode attempts Vulkan for a Vulkan build and retries on CPU if GPU execution fails. CPU mode always passes whisper.cpp's no-GPU flag. The actual active backend is returned with the transcript.
+
+**Hardware caveat:** Vulkan compilation is not proof that a device driver is available. Mali-G78 Vulkan access from Android Ubuntu PRoot must be verified on the target phone; if the Vulkan loader/driver cannot be reached, use CPU mode. No CUDA or NVIDIA packages are required. The current web UI does not yet expose a transcription workspace; this change establishes the backend API and build path first.
