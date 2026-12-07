@@ -15,7 +15,7 @@ Local-first AI content production studio for Indonesian technology, apps, and AI
 - Publishing Planner stores Facebook/YouTube content plans, local schedule timestamps, captions, and draft/review states. It does not publish automatically.
 - Overview dashboard shows live SQLite counts for scripts, editorial ideas, video assets, completed renders, and publishing plans.
 - System Settings reports backend/database, Gemini configuration (boolean only), FFmpeg availability/version, and free storage without exposing API keys.
-- Installable PWA manifest and studio icon allow adding the local dashboard to the Android home screen; the local backend must still be running.
+- Installable PWA manifest with 192px/512px icons and an offline app-shell service worker allows adding the dashboard to the Android home screen. The static shell can reopen offline, but API-backed features still require the local backend.
 
 ## Requirements
 - Python 3.11+ and Node.js/npm.
