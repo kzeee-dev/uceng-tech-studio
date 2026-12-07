@@ -11,7 +11,9 @@
 - GitHub Actions uploads the ZIP as a 30-day artifact named `uceng-tech-studio-v0.5.0`.
 
 ## Verification
-- CI must show backend, frontend, and package jobs successful.
-- Artifact ZIP was downloaded and inspected: backend/frontend sources, production `dist`, scripts, and CP-01–CP-14 were present; no real `.env` was present.
-- Hidden-file upload is enabled so `.env.example` and `.gitignore` are preserved in the final artifact.
-- Artifact should be downloaded from the Actions run by an authenticated repository collaborator.
+**PASS — CI VERIFIED**
+- Backend tests, frontend production build, and package job all passed in GitHub Actions run 47859802845.
+- Artifact `uceng-tech-studio-v0.5.0` was downloaded and inspected: 61 entries, frontend production `dist`, backend source/tests, scripts, npm lockfile, `.env.example`, `.gitignore`, and CP-01–CP-15 are present.
+- Verified that no real `.env` or API secret is present. Generated PNG icons have exact 192×192 and 512×512 dimensions.
+- Artifact SHA-256: `7f873f8dbec015b84b2e086a1f1479927521a562ecbd53473c2769e963a8e8f5`.
+- Artifact is available for 30 days from the Actions run.
