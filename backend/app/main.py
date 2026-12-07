@@ -1,9 +1,10 @@
 from typing import Literal
 
 from pathlib import Path
+import shutil
 from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException, UploadFile, File
+from fastapi import FastAPI, HTTPException, UploadFile, File, BackgroundTasks
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, HttpUrl
@@ -11,6 +12,7 @@ from pydantic import BaseModel, Field, HttpUrl
 from .ai import generate_script, generate_ideas, generate_storyboard
 from .config import settings
 from .database import initialize_database, database_connection
+from .video_factory import render_video_file
 
 app = FastAPI(title=settings.app_name, version="0.3.0")
 app.add_middleware(
@@ -273,3 +275,87 @@ def get_media_file(media_id: int):
     if not path.is_file():
         raise HTTPException(status_code=404, detail="File media tidak ditemukan.")
     return FileResponse(path, media_type=row["mime_type"], filename=row["original_name"])
+
+
+class RenderRequest(BaseModel):
+    media_id: int = Field(ge=1)
+    aspect_ratio: Literal["9:16", "16:9"] = "9:16"
+
+
+def process_render_job(job_id: int, media_id: int, aspect_ratio: str):
+    with database_connection() as conn:
+        row = conn.execute("SELECT * FROM media_assets WHERE id = ?", (media_id,)).fetchone()
+        conn.execute("UPDATE render_jobs SET status = 'processing', updated_at = CURRENT_TIMESTAMP WHERE id = ?", (job_id,))
+    if row is None or row["media_type"] != "video":
+        with database_connection() as conn:
+            conn.execute("UPDATE render_jobs SET status = 'failed', error_message = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", ("Sumber bukan video yang valid.", job_id))
+        return
+    source = MEDIA_ROOT / row["stored_name"]
+    output_name = f"render-{uuid4().hex}.mp4"
+    destination = MEDIA_ROOT / output_name
+    try:
+        render_video_file(source, destination, aspect_ratio)
+        size_bytes = destination.stat().st_size
+        with database_connection() as conn:
+            cursor = conn.execute(
+                "INSERT INTO media_assets (original_name, stored_name, media_type, mime_type, size_bytes) VALUES (?, ?, 'video', 'video/mp4', ?)",
+                (f"uceng-render-{job_id}.mp4", output_name, size_bytes),
+            )
+            conn.execute(
+                "UPDATE render_jobs SET status = 'completed', output_media_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+                (cursor.lastrowid, job_id),
+            )
+    except Exception as exc:
+        destination.unlink(missing_ok=True)
+        with database_connection() as conn:
+            conn.execute(
+                "UPDATE render_jobs SET status = 'failed', error_message = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+                (str(exc)[:500], job_id),
+            )
+
+
+@app.post("/api/video/render", status_code=202)
+def create_render(payload: RenderRequest, background_tasks: BackgroundTasks):
+    if not shutil.which("ffmpeg"):
+        raise HTTPException(status_code=503, detail="FFmpeg belum terpasang pada server ini.")
+    with database_connection() as conn:
+        source = conn.execute("SELECT * FROM media_assets WHERE id = ?", (payload.media_id,)).fetchone()
+        if source is None:
+            raise HTTPException(status_code=404, detail="Media sumber tidak ditemukan.")
+        if source["media_type"] != "video":
+            raise HTTPException(status_code=415, detail="Pilih file video dari Media Library.")
+        cursor = conn.execute(
+            "INSERT INTO render_jobs (source_media_id, status, aspect_ratio) VALUES (?, 'queued', ?)",
+            (payload.media_id, payload.aspect_ratio),
+        )
+        job_id = cursor.lastrowid
+    background_tasks.add_task(process_render_job, job_id, payload.media_id, payload.aspect_ratio)
+    return {"id": job_id, "status": "queued", "aspect_ratio": payload.aspect_ratio}
+
+
+@app.get("/api/video/jobs")
+def list_render_jobs():
+    with database_connection() as conn:
+        rows = conn.execute(
+            """SELECT j.*, m.original_name AS source_name, o.original_name AS output_name
+            FROM render_jobs j
+            LEFT JOIN media_assets m ON m.id = j.source_media_id
+            LEFT JOIN media_assets o ON o.id = j.output_media_id
+            ORDER BY j.id DESC LIMIT 100"""
+        ).fetchall()
+    return {"items": [dict(row) for row in rows]}
+
+
+@app.get("/api/video/jobs/{job_id}")
+def get_render_job(job_id: int):
+    with database_connection() as conn:
+        row = conn.execute(
+            """SELECT j.*, m.original_name AS source_name, o.original_name AS output_name
+            FROM render_jobs j
+            LEFT JOIN media_assets m ON m.id = j.source_media_id
+            LEFT JOIN media_assets o ON o.id = j.output_media_id
+            WHERE j.id = ?""", (job_id,)
+        ).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Render job tidak ditemukan.")
+    return dict(row)
