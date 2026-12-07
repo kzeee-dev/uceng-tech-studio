@@ -26,6 +26,10 @@ Local-first AI content production studio for Indonesian technology, apps, and AI
 Set `GEMINI_API_KEY` in the backend process environment or in a local `backend/.env` file. Never commit `.env` or expose the key in frontend code. GitHub Actions repository secrets are not automatically injected into a local backend process.
 Optional model setting: `GEMINI_MODEL`.
 
+## Downloadable build bundle
+
+Each successful GitHub Actions run publishes a clean ZIP artifact named `uceng-tech-studio-v0.5.0` (frontend production build plus backend source, tests, scripts, and checkpoints; no `.env` secrets). Open the latest successful run in **Actions → CI**, download the artifact, and extract it before running the setup script below.
+
 ## Quick start on Ubuntu / Debian / Termux PRoot
 
 From the repository root, run the installer once:
