@@ -8,11 +8,11 @@ Local-first AI content production studio for Indonesian technology, apps, and AI
 - Gemini-powered Indonesian AI Script Studio: topic, format, duration, tone, hook, voice-over, scene directions, on-screen text, and CTA.
 - Script generation is a draft workflow; review facts before production.
 - Gemini idea brainstorming with persistent SQLite Trend Radar library; suggestions are labeled as editorial ideas, not verified live trends.
-- Research source library stores reference URLs and fact-check notes with an explicit unverified status.
+- Research source library stores reference URLs and fact-check notes with an explicit unverified status.\n- Gemini storyboard generator converts a saved script into editable scene plans with narration, visual direction, on-screen text, duration, and asset prompts; results persist in SQLite.
 - Publishing remains approval-gated. No public post is sent automatically.
 
 ## Planned production modules
-Trend Radar, source-backed research, storyboard, media library, FFmpeg video factory, publishing planner, and analytics.
+Automated source-content verification, media library, FFmpeg video factory, publishing planner, and analytics.
 
 ## Configuration
 Set `GEMINI_API_KEY` in the backend process environment or in a local `backend/.env` file. Never commit `.env` or expose the key in frontend code. GitHub Actions repository secrets are not automatically injected into a local backend process.
