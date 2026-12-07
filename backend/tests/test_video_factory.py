@@ -28,7 +28,7 @@ def test_render_service_builds_safe_ffmpeg_command(monkeypatch, tmp_path):
 
     assert destination.read_bytes() == b"rendered"
     assert "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1" in captured["command"]
-    assert captured["kwargs"]["shell"] if "shell" in captured["kwargs"] else True
+    assert "shell" not in captured["kwargs"]
     assert captured["kwargs"]["timeout"] == 1800
 
 
