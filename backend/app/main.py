@@ -1,7 +1,9 @@
 from typing import Literal
 
 from pathlib import Path
+from datetime import datetime
 import shutil
+import subprocess
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, UploadFile, File, BackgroundTasks
@@ -359,3 +361,87 @@ def get_render_job(job_id: int):
     if row is None:
         raise HTTPException(status_code=404, detail="Render job tidak ditemukan.")
     return dict(row)
+
+
+class PublishingItemRequest(BaseModel):
+    title: str = Field(min_length=3, max_length=180)
+    platform: Literal["youtube", "facebook"] 
+    content_format: Literal["youtube_short", "facebook_reel", "youtube_long", "facebook_post"]
+    caption: str = Field(default="", max_length=5000)
+    scheduled_at: str = Field(min_length=10, max_length=40)
+    status: Literal["draft", "scheduled", "ready"] = "draft"
+
+
+class PublishingStatusRequest(BaseModel):
+    status: Literal["draft", "scheduled", "ready"]
+
+
+def validate_schedule(value: str):
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail="scheduled_at harus berupa ISO datetime.") from exc
+    if parsed.tzinfo is None:
+        raise HTTPException(status_code=422, detail="scheduled_at wajib menyertakan zona waktu.")
+    return parsed.isoformat()
+
+
+@app.post("/api/publishing/items", status_code=201)
+def create_publishing_item(payload: PublishingItemRequest):
+    scheduled_at = validate_schedule(payload.scheduled_at)
+    with database_connection() as conn:
+        cursor = conn.execute(
+            """INSERT INTO publishing_items
+            (title, platform, content_format, caption, scheduled_at, status)
+            VALUES (?, ?, ?, ?, ?, ?)""",
+            (payload.title.strip(), payload.platform, payload.content_format,
+             payload.caption.strip(), scheduled_at, payload.status),
+        )
+        row = conn.execute("SELECT * FROM publishing_items WHERE id = ?", (cursor.lastrowid,)).fetchone()
+    return dict(row)
+
+
+@app.get("/api/publishing/items")
+def list_publishing_items():
+    with database_connection() as conn:
+        rows = conn.execute("SELECT * FROM publishing_items ORDER BY scheduled_at ASC, id DESC LIMIT 300").fetchall()
+    return {"items": [dict(row) for row in rows]}
+
+
+@app.patch("/api/publishing/items/{item_id}")
+def update_publishing_item(item_id: int, payload: PublishingStatusRequest):
+    with database_connection() as conn:
+        cursor = conn.execute(
+            "UPDATE publishing_items SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+            (payload.status, item_id),
+        )
+        if cursor.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Jadwal publikasi tidak ditemukan.")
+        row = conn.execute("SELECT * FROM publishing_items WHERE id = ?", (item_id,)).fetchone()
+    return dict(row)
+
+
+@app.get("/api/system/status")
+def system_status():
+    ffmpeg_path = shutil.which("ffmpeg")
+    ffmpeg_version = None
+    if ffmpeg_path:
+        try:
+            result = subprocess.run(
+                [ffmpeg_path, "-version"], capture_output=True, text=True, timeout=5, check=False
+            )
+            if result.returncode == 0 and result.stdout:
+                ffmpeg_version = result.stdout.splitlines()[0][:180]
+        except Exception:
+            ffmpeg_version = "Terpasang, versi tidak dapat dibaca"
+    disk = shutil.disk_usage(MEDIA_ROOT.parent)
+    return {
+        "app": settings.app_name,
+        "database": "ok",
+        "ai_configured": bool(settings.gemini_api_key),
+        "gemini_model": settings.gemini_model,
+        "ffmpeg_available": bool(ffmpeg_path),
+        "ffmpeg_version": ffmpeg_version,
+        "media_root": str(MEDIA_ROOT),
+        "free_storage_bytes": disk.free,
+    }
