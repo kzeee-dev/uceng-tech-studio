@@ -7,7 +7,7 @@ if ! command -v apt-get >/dev/null 2>&1; then
 fi
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
-apt-get install -y python3 python3-venv python3-pip nodejs npm ffmpeg git
+apt-get install -y python3 python3-venv python3-pip nodejs npm ffmpeg git unzip
 python3 -m venv "$ROOT/backend/.venv"
 "$ROOT/backend/.venv/bin/python" -m pip install --upgrade pip
 "$ROOT/backend/.venv/bin/pip" install -r "$ROOT/backend/requirements.txt"
