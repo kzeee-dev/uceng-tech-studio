@@ -12,7 +12,7 @@ python3 "$ROOT/scripts/generate-icons.py"
 python3 -m venv "$ROOT/backend/.venv"
 "$ROOT/backend/.venv/bin/python" -m pip install --upgrade pip
 "$ROOT/backend/.venv/bin/pip" install -r "$ROOT/backend/requirements.txt"
-(cd "$ROOT/frontend" && if [ -f package-lock.json ]; then npm ci; else npm install; fi)
+(cd "$ROOT/frontend" && if [ -f package-lock.json ]; then npm ci; else npm install; fi && npm run build)
 echo
 echo "Setup selesai."
 echo "Opsional: jalankan bash scripts/configure-gemini.sh untuk memasukkan key secara tersembunyi."
