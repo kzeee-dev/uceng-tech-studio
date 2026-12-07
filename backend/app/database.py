@@ -50,6 +50,15 @@ def initialize_database():
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )"""
         )
+        conn.execute(
+            """CREATE TABLE IF NOT EXISTS storyboards (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                script_id INTEGER,
+                title TEXT NOT NULL,
+                storyboard_json TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )"""
+        )
         conn.commit()
 
 
