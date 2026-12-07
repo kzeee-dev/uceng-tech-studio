@@ -27,6 +27,7 @@ Implement a first renderable FFmpeg workflow from one local video asset to an MP
 - Backend and frontend passed in GitHub Actions runs 47855438751 and 47855446911.
 - Final CP-07 implementation and checkpoint commits are present on main.
 - Device-level FFmpeg execution remains pending; CI uses a mocked FFmpeg process.
+- Voice Studio MP3 can be selected as the replacement audio track for render jobs; integrated tests passed in run 47857326602.
 
 ## Recovery
 - Revert the CP-07 feature commits in reverse order if required.
