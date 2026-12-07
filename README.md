@@ -12,7 +12,7 @@ Local-first AI content production studio for Indonesian technology, apps, and AI
 - Voice Studio generates Indonesian neural voice-over MP3 files with Gadis or Ardi voices and saves them to Media Library; this requires internet access from the backend.
 - Local Media Library stores common image, video, and audio assets (maximum 100 MB per upload).
 - Video Factory renders one uploaded video into 9:16 (1080x1920) or 16:9 (1920x1080) MP4 using FFmpeg; it can retain source audio or replace it with a generated Voice Studio MP3. Output is saved back into Media Library.
-- Publishing Planner stores Facebook/YouTube content plans, local schedule timestamps, captions, and draft/review states. It does not publish automatically.
+- Gemini Publishing Pack generates platform-specific titles, descriptions, captions, hashtags, tags, pinned comments, and thumbnail prompts from saved scripts. Publishing Planner stores the reviewed output as Facebook/YouTube plans and schedule timestamps; it does not publish automatically.
 - Overview dashboard shows live SQLite counts for scripts, editorial ideas, video assets, completed renders, and publishing plans.
 - System Settings reports backend/database, Gemini configuration (boolean only), FFmpeg availability/version, and free storage without exposing API keys.
 - Installable PWA manifest with 192px/512px icons and an offline app-shell service worker allows adding the dashboard to the Android home screen. The static shell can reopen offline, but API-backed features still require the local backend.
@@ -79,5 +79,6 @@ Open the Vite URL shown in the terminal (normally http://localhost:5173). The fr
 - CP-12: frontend dependency security baseline — npm audit reports zero vulnerabilities; see `checkpoints/CP-12-security-baseline/STATUS.md`.
 - CP-13: live dashboard metrics — see `checkpoints/CP-13-live-dashboard/STATUS.md`.
 - CP-14: downloadable build bundle — see `checkpoints/CP-14-release-bundle/STATUS.md`.
+- CP-15: Gemini Publishing Pack — see `checkpoints/CP-15-publishing-pack/STATUS.md`.
 
 See `checkpoints/` for stage status and recovery notes.
