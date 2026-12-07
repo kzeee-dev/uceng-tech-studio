@@ -4,7 +4,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, HttpUrl
 
-from .ai import generate_script, generate_ideas
+from .ai import generate_script, generate_ideas, generate_storyboard
 from .config import settings
 from .database import initialize_database, database_connection
 
@@ -172,3 +172,44 @@ def list_research_sources():
     with database_connection() as conn:
         rows = conn.execute("SELECT * FROM research_sources ORDER BY id DESC LIMIT 200").fetchall()
     return {"items": [dict(row) for row in rows]}
+
+
+
+class StoryboardRequest(BaseModel):
+    script_id: int | None = Field(default=None, ge=1)
+    title: str = Field(min_length=3, max_length=180)
+    script_text: str = Field(min_length=20, max_length=50000)
+    scene_count: int = Field(default=6, ge=3, le=12)
+
+
+@app.post("/api/ai/storyboard", status_code=201)
+def create_storyboard(payload: StoryboardRequest):
+    if not settings.gemini_api_key:
+        raise HTTPException(status_code=503, detail="Gemini belum dikonfigurasi di server.")
+    try:
+        scenes = generate_storyboard(payload.script_text, payload.scene_count)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    import json
+    with database_connection() as conn:
+        cursor = conn.execute(
+            "INSERT INTO storyboards (script_id, title, storyboard_json) VALUES (?, ?, ?)",
+            (payload.script_id, payload.title.strip(), json.dumps(scenes, ensure_ascii=False)),
+        )
+        row = conn.execute("SELECT * FROM storyboards WHERE id = ?", (cursor.lastrowid,)).fetchone()
+    result = dict(row)
+    result["scenes"] = scenes
+    return result
+
+
+@app.get("/api/storyboards")
+def list_storyboards():
+    import json
+    with database_connection() as conn:
+        rows = conn.execute("SELECT * FROM storyboards ORDER BY id DESC LIMIT 100").fetchall()
+    items = []
+    for row in rows:
+        item = dict(row)
+        item["scenes"] = json.loads(item.pop("storyboard_json"))
+        items.append(item)
+    return {"items": items}
