@@ -16,5 +16,5 @@
 ## Verification
 **PASS — CI VERIFIED**
 - Tests mock the TTS provider and cover successful storage, short-text rejection, and provider failure.
-- Backend tests and frontend production build passed in GitHub Actions run 47857169521.
+- Backend tests and frontend production build passed in GitHub Actions runs 47857169521 and 47857326602; final dependency set includes edge-tts 7.4.2.
 - Voice-over MP3 can be selected as the replacement audio track in Video Factory; the integrated render tests passed in the same run.
