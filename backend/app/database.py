@@ -14,6 +14,21 @@ def initialize_database():
             "CREATE TABLE IF NOT EXISTS checkpoint_events (id INTEGER PRIMARY KEY AUTOINCREMENT, checkpoint TEXT NOT NULL, status TEXT NOT NULL, details TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"
         )
         conn.execute(
+            """CREATE TABLE IF NOT EXISTS trend_ideas (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                angle TEXT NOT NULL,
+                audience TEXT NOT NULL,
+                content_format TEXT NOT NULL,
+                hook TEXT NOT NULL,
+                validation_note TEXT NOT NULL,
+                niche TEXT NOT NULL,
+                source_type TEXT NOT NULL DEFAULT 'ai_idea',
+                status TEXT NOT NULL DEFAULT 'new',
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )"""
+        )
+        conn.execute(
             """CREATE TABLE IF NOT EXISTS generated_scripts (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 title TEXT NOT NULL,
