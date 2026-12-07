@@ -13,6 +13,7 @@ Local-first AI content production studio for Indonesian technology, apps, and AI
 - Video Factory renders one uploaded video into 9:16 (1080x1920) or 16:9 (1920x1080) MP4 using FFmpeg; audio is retained when present. Output is saved back into Media Library.
 - Publishing Planner stores Facebook/YouTube content plans, local schedule timestamps, captions, and draft/review states. It does not publish automatically.
 - System Settings reports backend/database, Gemini configuration (boolean only), FFmpeg availability/version, and free storage without exposing API keys.
+- Installable PWA manifest and studio icon allow adding the local dashboard to the Android home screen; the local backend must still be running.
 
 ## Requirements
 - Python 3.11+ and Node.js/npm.
@@ -50,5 +51,6 @@ Open the Vite URL shown in the terminal (normally http://localhost:5173). The fr
 - CP-06: Local Media Library — CI verified.
 - CP-07: FFmpeg Video Factory — see `checkpoints/CP-07-video-factory/STATUS.md`.\n- CP-08: local Ubuntu / PRoot setup and launcher — see `checkpoints/CP-08-local-launcher/STATUS.md`.
 - CP-09: Publishing Planner and system diagnostics — see `checkpoints/CP-09-publishing-settings/STATUS.md`.
+- CP-10: installable PWA shell — see `checkpoints/CP-10-pwa-install/STATUS.md`.
 
 See `checkpoints/` for stage status and recovery notes.
