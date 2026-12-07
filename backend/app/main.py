@@ -17,7 +17,7 @@ from .database import initialize_database, database_connection
 from .video_factory import render_video_file
 from .tts import synthesize_voice
 
-app = FastAPI(title=settings.app_name, version="0.3.0")
+app = FastAPI(title=settings.app_name, version="0.5.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
@@ -55,7 +55,7 @@ def health():
     return {
         "status": "ok",
         "app": settings.app_name,
-        "version": "0.3.0",
+        "version": "0.5.0",
         "database": "ok",
         "ai_configured": bool(settings.gemini_api_key),
     }
