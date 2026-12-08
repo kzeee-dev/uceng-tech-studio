@@ -60,8 +60,7 @@ Susun dengan bagian:
 Jika ada klaim yang perlu diverifikasi, tandai [PERLU VERIFIKASI]. Jangan membuat sumber atau angka palsu.
 Tulis dalam bahasa Indonesia yang natural."""
 
-    try:
-        response = _generate_content(prompt)
+    response = _generate_content(prompt)
 
     text = (getattr(response, "text", None) or "").strip()
     if not text:
@@ -123,7 +122,6 @@ visual_direction (string), on_screen_text (string), asset_prompt (string).
 Durasi tiap adegan 2 sampai 20 detik. Semua teks bahasa Indonesia.
 NASKAH:
 {script_text}"""
-    try:
     response = _generate_content(prompt)
     raw = (getattr(response, "text", None) or "").strip()
     if not raw:
@@ -177,7 +175,6 @@ Keluarkan HANYA satu JSON object valid dengan keys:
 "cta" (ajakan bertindak singkat).
 NASKAH:
 {script_text}"""
-    try:
     response = _generate_content(prompt)
     raw = (getattr(response, "text", None) or "").strip()
     if not raw:
