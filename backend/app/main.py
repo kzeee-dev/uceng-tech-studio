@@ -5,6 +5,7 @@ from datetime import datetime
 import shutil
 import subprocess
 import json
+import tempfile
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, UploadFile, File, BackgroundTasks
@@ -17,6 +18,7 @@ from .config import settings
 from .database import initialize_database, database_connection
 from .video_factory import render_video_file
 from .tts import synthesize_voice
+from .whisper_service import whisper_status, transcribe_file
 
 app = FastAPI(title=settings.app_name, version="0.5.0")
 app.add_middleware(
@@ -60,6 +62,31 @@ def health():
         "database": "ok",
         "ai_configured": bool(settings.gemini_api_key),
     }
+
+
+@app.get("/api/whisper/status")
+def get_whisper_status():
+    return whisper_status()
+
+
+@app.post("/api/whisper/transcribe")
+async def transcribe_media(file: UploadFile = File(...), language: str = "auto", backend: str = "auto"):
+    suffix = Path(file.filename or "media.wav").suffix.lower()
+    if suffix not in {".wav", ".mp3", ".m4a", ".aac", ".ogg", ".flac", ".mp4", ".mov", ".mkv", ".webm"}:
+        raise HTTPException(status_code=415, detail="Format audio/video tidak didukung.")
+    content = await file.read(100 * 1024 * 1024 + 1)
+    if not content:
+        raise HTTPException(status_code=400, detail="File kosong.")
+    if len(content) > 100 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Ukuran file maksimal 100 MB.")
+    try:
+        with tempfile.NamedTemporaryFile(prefix="uceng-whisper-", suffix=suffix) as temp:
+            temp.write(content)
+            temp.flush()
+            result = transcribe_file(Path(temp.name), language=language, backend=backend)
+        return result
+    except (RuntimeError, ValueError) as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 @app.get("/api/dashboard")

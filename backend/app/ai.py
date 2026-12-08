@@ -1,6 +1,40 @@
+import logging
+import time
+
 from google import genai
 
 from .config import settings
+
+
+def _gemini_failure(exc: Exception) -> RuntimeError:
+    detail = str(exc).strip() or "provider tidak memberikan detail"
+    if settings.gemini_api_key:
+        detail = detail.replace(settings.gemini_api_key, "[REDACTED]")
+    detail = " ".join(detail.split())[:400]
+    logging.getLogger(__name__).error("Gemini API error [%s]: %s", type(exc).__name__, detail)
+    return RuntimeError(f"Gemini gagal ({type(exc).__name__}): {detail}")
+
+
+def _generate_content(prompt: str):
+    """Call Gemini with bounded retries for temporary provider failures."""
+    for attempt in range(3):
+        try:
+            client = genai.Client(api_key=settings.gemini_api_key)
+            return client.models.generate_content(model=settings.gemini_model, contents=prompt)
+        except Exception as exc:
+            raw_status = getattr(exc, "code", None) or getattr(exc, "status_code", None)
+            try:
+                status = int(raw_status) if raw_status is not None else None
+            except (TypeError, ValueError):
+                status = None
+            if status not in {429, 500, 502, 503, 504}:
+                raise _gemini_failure(exc) from exc
+            if attempt == 2:
+                raise _gemini_failure(exc) from exc
+            logging.getLogger(__name__).warning(
+                "Gemini temporary error HTTP %s; retry %s/2", status, attempt + 1
+            )
+            time.sleep(1.5 * (2 ** attempt))
 
 
 def generate_script(topic: str, content_format: str, duration_seconds: int, tone: str) -> str:
@@ -26,14 +60,7 @@ Susun dengan bagian:
 Jika ada klaim yang perlu diverifikasi, tandai [PERLU VERIFIKASI]. Jangan membuat sumber atau angka palsu.
 Tulis dalam bahasa Indonesia yang natural."""
 
-    try:
-        client = genai.Client(api_key=settings.gemini_api_key)
-        response = client.models.generate_content(
-            model=settings.gemini_model,
-            contents=prompt,
-        )
-    except Exception as exc:
-        raise RuntimeError("Gemini request failed") from exc
+    response = _generate_content(prompt)
 
     text = (getattr(response, "text", None) or "").strip()
     if not text:
@@ -52,11 +79,7 @@ PENTING: Ini ide editorial, BUKAN data tren real-time. Jangan mengklaim viral/tr
 Keluarkan HANYA JSON array valid. Setiap item memiliki keys:
 "title", "angle", "audience", "format" (youtube_short/facebook_reel/youtube_long),
 "hook", "validation_note". Gunakan bahasa Indonesia natural."""
-    try:
-        client = genai.Client(api_key=settings.gemini_api_key)
-        response = client.models.generate_content(model=settings.gemini_model, contents=prompt)
-    except Exception as exc:
-        raise RuntimeError("Gemini request failed") from exc
+    response = _generate_content(prompt)
     raw = (getattr(response, "text", None) or "").strip()
     if not raw:
         raise RuntimeError("Gemini returned an empty response")
@@ -98,11 +121,7 @@ visual_direction (string), on_screen_text (string), asset_prompt (string).
 Durasi tiap adegan 2 sampai 20 detik. Semua teks bahasa Indonesia.
 NASKAH:
 {script_text}"""
-    try:
-        client = genai.Client(api_key=settings.gemini_api_key)
-        response = client.models.generate_content(model=settings.gemini_model, contents=prompt)
-    except Exception as exc:
-        raise RuntimeError("Gemini request failed") from exc
+    response = _generate_content(prompt)
     raw = (getattr(response, "text", None) or "").strip()
     if not raw:
         raise RuntimeError("Gemini returned an empty storyboard")
@@ -155,11 +174,7 @@ Keluarkan HANYA satu JSON object valid dengan keys:
 "cta" (ajakan bertindak singkat).
 NASKAH:
 {script_text}"""
-    try:
-        client = genai.Client(api_key=settings.gemini_api_key)
-        response = client.models.generate_content(model=settings.gemini_model, contents=prompt)
-    except Exception as exc:
-        raise RuntimeError("Gemini request failed") from exc
+    response = _generate_content(prompt)
     raw = (getattr(response, "text", None) or "").strip()
     if not raw:
         raise RuntimeError("Gemini returned an empty publishing pack")
