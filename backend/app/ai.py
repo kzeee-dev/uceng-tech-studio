@@ -79,7 +79,6 @@ PENTING: Ini ide editorial, BUKAN data tren real-time. Jangan mengklaim viral/tr
 Keluarkan HANYA JSON array valid. Setiap item memiliki keys:
 "title", "angle", "audience", "format" (youtube_short/facebook_reel/youtube_long),
 "hook", "validation_note". Gunakan bahasa Indonesia natural."""
-    try:
     response = _generate_content(prompt)
     raw = (getattr(response, "text", None) or "").strip()
     if not raw:
