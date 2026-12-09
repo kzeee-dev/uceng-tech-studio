@@ -74,6 +74,83 @@ class MusePackRequest(BaseModel):
     channel_identity: dict[str, Any] | None = None
 
 
+
+# CP-20: deterministic scene-level direction; no external image/video generation.
+def _direct_scene(scene: dict[str, Any], profile: dict[str, Any], index: int, total: int) -> dict[str, Any]:
+    source = f"{scene.get('narration', '')} {scene.get('visual_direction', '')}".lower()
+    if any(term in source for term in ("kode", "coding", "python", "program", "terminal", "aplikasi", "klik", "menu", "pengaturan", "layar")):
+        visual_kind = "screen_recording_or_authentic_software_ui"
+        shot = "screen_capture_closeup"
+        composition = "UI utama memenuhi frame; sorot hanya kontrol yang sedang dijelaskan; sembunyikan data pribadi."
+        movement = "cursor-led focus; gentle digital zoom only on the relevant control"
+    elif any(term in source for term in ("data", "angka", "persen", "grafik", "statistik", "perbandingan")):
+        visual_kind = "evidence_based_chart_or_infographic"
+        shot = "graphic_full_frame"
+        composition = "Satu grafik atau angka utama; label ringkas, sumber dan periode terlihat bila tersedia."
+        movement = "progressive chart reveal; no decorative camera shake"
+    elif any(term in source for term in ("sejarah", "dulu", "tahun", "masa", "penemuan", "perjalanan")):
+        visual_kind = "period_appropriate_archive_or_reconstruction"
+        shot = "establishing_then_detail"
+        composition = "Mulai dengan konteks tempat/periode, lanjut detail artefak; jangan tampilkan rekonstruksi sebagai arsip asli."
+        movement = "slow documentary pan or restrained push-in"
+    elif any(term in source for term in ("bahaya", "risiko", "ancaman", "penipuan", "privasi", "keamanan", "bukti")):
+        visual_kind = "verifiable_evidence_and_contextual_b_roll"
+        shot = "detail_insert_then_context"
+        composition = "Fokus pada bukti atau objek relevan; hindari visual sensasional yang tidak didukung fakta."
+        movement = "measured dolly-in; hold on evidence long enough to read"
+    else:
+        visual_kind = "contextual_realistic_b_roll_or_explanatory_graphic"
+        shot = "medium_contextual_shot"
+        composition = "Satu subjek utama, latar relevan, ruang negatif untuk subtitle; hindari elemen dekoratif yang tidak terkait."
+        movement = "subtle push-in or slow lateral movement"
+
+    camera_pool = profile.get("motion", {}).get("camera", ["slow", "push", "in"])
+    camera = scene.get("camera_motion") or "controlled_motion"
+    if camera == "controlled_motion":
+        camera = ", ".join(str(item) for item in camera_pool[:3])
+    transitions = profile.get("motion", {}).get("transitions", ["clean_cut"])
+    transition = scene.get("transition_out") or "clean_cut"
+    if transition == "clean_cut" and index < total - 1 and len(transitions) > 1:
+        transition = "clean_cut"
+    environment = profile.get("background", {}).get("environment", "contextual_environment")
+    lighting = profile.get("background", {}).get("lighting", "natural_context_matched")
+    density = profile.get("background", {}).get("density", "medium")
+    return {
+        **scene,
+        "visual_kind": visual_kind,
+        "shot_type": shot,
+        "composition": composition,
+        "camera_direction": movement,
+        "camera_profile": camera,
+        "environment": environment,
+        "lighting": lighting,
+        "visual_density": density,
+        "transition_out": transition,
+        "subtitle_safe_area": profile.get("subtitle", {}).get("position", "lower_safe"),
+        "continuity": "Pertahankan identitas subjek, properti, lokasi, arah cahaya, dan palet dari adegan sebelumnya.",
+        "generation_note": "Arahan produksi tekstual; bukan aset visual yang sudah dibuat. Verifikasi UI, arsip, angka, dan hak penggunaan aset.",
+    }
+
+
+def _scene_prompt_block(scene: dict[str, Any]) -> str:
+    return (
+        f"SCENE {scene['scene_number']} ({scene['duration_seconds']}s)\\n"
+        f"NARASI (jangan diubah): {scene['narration']}\\n"
+        f"VISUAL AWAL: {scene['visual_direction']}\\n"
+        f"JENIS VISUAL: {scene['visual_kind']}\\n"
+        f"SHOT: {scene['shot_type']}\\n"
+        f"KOMPOSISI: {scene['composition']}\\n"
+        f"KAMERA: {scene['camera_direction']} | profil: {scene['camera_profile']}\\n"
+        f"LINGKUNGAN: {scene['environment']} | cahaya: {scene['lighting']} | kepadatan: {scene['visual_density']}\\n"
+        f"TEKS LAYAR: {scene['on_screen_text'] or 'Tidak perlu teks tambahan'}\\n"
+        f"AREA SUBTITLE: {scene['subtitle_safe_area']}\\n"
+        f"KESINAMBUNGAN: {scene['continuity']}\\n"
+        f"TRANSISI KELUAR: {scene['transition_out']}\\n"
+        f"AUDIO: {scene['audio_notes']}\\n"
+        f"CATATAN: {scene['generation_note']}"
+    )
+
+
 @router.post("/api/production/muse-pack")
 def create_muse_pack(payload: MusePackRequest):
     narratives = _load_catalog("narrative_styles.id.json")["styles"]
@@ -128,17 +205,11 @@ def create_muse_pack(payload: MusePackRequest):
         f"Gerak kamera: {', '.join(effective_visual['motion']['camera'])}. "
         "Jaga konsistensi objek, lokasi, pencahayaan, dan palet antarscene."
     )
-    scene_blocks = []
-    for scene in ordered_scenes:
-        scene_blocks.append(
-            f"SCENE {scene.scene_number} ({scene.duration_seconds}s)\n"
-            f"NARASI: {scene.narration}\n"
-            f"VISUAL: {scene.visual_direction}\n"
-            f"TEKS LAYAR: {scene.on_screen_text or 'Tidak perlu teks tambahan'}\n"
-            f"KAMERA: {scene.camera_motion}\n"
-            f"TRANSISI: {scene.transition_out}\n"
-            f"AUDIO: {scene.audio_notes}"
-        )
+    directed_scenes = [
+        _direct_scene(scene.model_dump(), effective_visual, index, len(ordered_scenes))
+        for index, scene in enumerate(ordered_scenes)
+    ]
+    scene_blocks = [_scene_prompt_block(scene) for scene in directed_scenes]
     muse_prompt = (
         "Buat video faceless berdasarkan narasi dan arahan adegan berikut. "
         "Jangan mengubah kata-kata narasi, jangan menambah fakta, dan jangan menghilangkan bagian narasi. "
@@ -165,7 +236,7 @@ def create_muse_pack(payload: MusePackRequest):
         "subtitle_spec": subtitle,
         "color_spec": effective_visual.get("color", {}),
         "branding_spec": effective_visual.get("branding", {}),
-        "scene_directions": [scene.model_dump() for scene in ordered_scenes],
+        "scene_directions": directed_scenes,
         "muse_prompt": muse_prompt,
         "limitations": [
             "Muse dipakai secara manual; endpoint ini hanya menyiapkan production pack, bukan mengirim job ke Muse.",
