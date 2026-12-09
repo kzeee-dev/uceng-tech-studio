@@ -1,0 +1,848 @@
+{
+  "schema_version": 1,
+  "catalog_id": "uceng.visual_profiles.id",
+  "count": 15,
+  "profiles": [
+    {
+      "id": "visual.ai_tech_cinematic",
+      "name": "AI Tech Cinematic",
+      "category": "technology",
+      "canvas": {
+        "aspect_ratio": "9:16",
+        "safe_zone": "platform_safe",
+        "composition": "subject_priority_text_safe"
+      },
+      "background": {
+        "environment": "futuristic_technology_lab",
+        "lighting": "context_matched",
+        "texture": "restrained",
+        "realism": "realistic_unless_concept_requires_graphic",
+        "density": "medium"
+      },
+      "subtitle": {
+        "mode": "phrase_highlight",
+        "font": "modern_readable",
+        "weight": "bold",
+        "color": "white",
+        "highlight": "electric_blue",
+        "position": "lower_safe",
+        "max_lines": 2,
+        "outline": "dark_contrast",
+        "animation": "subtle_and_readable"
+      },
+      "color": {
+        "grading": "cool_teal_blue",
+        "contrast": "high",
+        "palette": "adapt_to_channel_identity"
+      },
+      "motion": {
+        "camera": [
+          "slow",
+          "push",
+          "in"
+        ],
+        "cut_rhythm": "moderate",
+        "transitions": [
+          "clean_cut",
+          "short_dissolve"
+        ]
+      },
+      "audio": {
+        "music_mood": "ambient_electronic",
+        "voice_priority": "very_high",
+        "music_level_note": "duck music under narration; never mask speech",
+        "sfx": "selective"
+      },
+      "branding": {
+        "watermark": "respect_channel_identity",
+        "intro_outro": "minimal"
+      },
+      "compatibility_note": "These are production directions. Muse may not expose every control; confirm output manually."
+    },
+    {
+      "id": "visual.viral_tech",
+      "name": "Viral Tech Explainer",
+      "category": "technology",
+      "canvas": {
+        "aspect_ratio": "9:16",
+        "safe_zone": "platform_safe",
+        "composition": "subject_priority_text_safe"
+      },
+      "background": {
+        "environment": "clean_tech_workspace",
+        "lighting": "context_matched",
+        "texture": "restrained",
+        "realism": "realistic_unless_concept_requires_graphic",
+        "density": "medium"
+      },
+      "subtitle": {
+        "mode": "kinetic_word_highlight",
+        "font": "modern_readable",
+        "weight": "bold",
+        "color": "white",
+        "highlight": "yellow_or_cyan",
+        "position": "lower_safe",
+        "max_lines": 2,
+        "outline": "dark_contrast",
+        "animation": "subtle_and_readable"
+      },
+      "color": {
+        "grading": "vibrant_high_contrast",
+        "contrast": "high",
+        "palette": "adapt_to_channel_identity"
+      },
+      "motion": {
+        "camera": [
+          "quick",
+          "push",
+          "snap",
+          "zoom"
+        ],
+        "cut_rhythm": "fast",
+        "transitions": [
+          "clean_cut",
+          "short_dissolve"
+        ]
+      },
+      "audio": {
+        "music_mood": "upbeat_electronic",
+        "voice_priority": "very_high",
+        "music_level_note": "duck music under narration; never mask speech",
+        "sfx": "selective"
+      },
+      "branding": {
+        "watermark": "respect_channel_identity",
+        "intro_outro": "minimal"
+      },
+      "compatibility_note": "These are production directions. Muse may not expose every control; confirm output manually."
+    },
+    {
+      "id": "visual.code_tutorial",
+      "name": "Clean Code Tutorial",
+      "category": "technology",
+      "canvas": {
+        "aspect_ratio": "16:9",
+        "safe_zone": "platform_safe",
+        "composition": "subject_priority_text_safe"
+      },
+      "background": {
+        "environment": "actual_software_screen",
+        "lighting": "context_matched",
+        "texture": "restrained",
+        "realism": "realistic_unless_concept_requires_graphic",
+        "density": "medium"
+      },
+      "subtitle": {
+        "mode": "accurate_sentence_captions",
+        "font": "modern_readable",
+        "weight": "bold",
+        "color": "white",
+        "highlight": "syntax_accent",
+        "position": "lower_safe",
+        "max_lines": 2,
+        "outline": "dark_contrast",
+        "animation": "subtle_and_readable"
+      },
+      "color": {
+        "grading": "neutral_cool",
+        "contrast": "high",
+        "palette": "adapt_to_channel_identity"
+      },
+      "motion": {
+        "camera": [
+          "cursor",
+          "focus",
+          "code",
+          "zoom"
+        ],
+        "cut_rhythm": "step_based",
+        "transitions": [
+          "clean_cut",
+          "short_dissolve"
+        ]
+      },
+      "audio": {
+        "music_mood": "minimal_ambient",
+        "voice_priority": "very_high",
+        "music_level_note": "duck music under narration; never mask speech",
+        "sfx": "selective"
+      },
+      "branding": {
+        "watermark": "respect_channel_identity",
+        "intro_outro": "minimal"
+      },
+      "compatibility_note": "These are production directions. Muse may not expose every control; confirm output manually."
+    },
+    {
+      "id": "visual.dark_investigation",
+      "name": "Dark Tech Investigation",
+      "category": "general",
+      "canvas": {
+        "aspect_ratio": "9:16",
+        "safe_zone": "platform_safe",
+        "composition": "subject_priority_text_safe"
+      },
+      "background": {
+        "environment": "dark_control_room",
+        "lighting": "context_matched",
+        "texture": "restrained",
+        "realism": "realistic_unless_concept_requires_graphic",
+        "density": "medium"
+      },
+      "subtitle": {
+        "mode": "cinematic_phrase",
+        "font": "modern_readable",
+        "weight": "bold",
+        "color": "white",
+        "highlight": "muted_cyan",
+        "position": "lower_safe",
+        "max_lines": 2,
+        "outline": "dark_contrast",
+        "animation": "subtle_and_readable"
+      },
+      "color": {
+        "grading": "cool_low_key",
+        "contrast": "high",
+        "palette": "adapt_to_channel_identity"
+      },
+      "motion": {
+        "camera": [
+          "slow",
+          "dolly"
+        ],
+        "cut_rhythm": "measured_reveal",
+        "transitions": [
+          "clean_cut",
+          "short_dissolve"
+        ]
+      },
+      "audio": {
+        "music_mood": "investigative_ambient",
+        "voice_priority": "very_high",
+        "music_level_note": "duck music under narration; never mask speech",
+        "sfx": "selective"
+      },
+      "branding": {
+        "watermark": "respect_channel_identity",
+        "intro_outro": "minimal"
+      },
+      "compatibility_note": "These are production directions. Muse may not expose every control; confirm output manually."
+    },
+    {
+      "id": "visual.historical_archive",
+      "name": "Historical Archive",
+      "category": "general",
+      "canvas": {
+        "aspect_ratio": "16:9",
+        "safe_zone": "platform_safe",
+        "composition": "subject_priority_text_safe"
+      },
+      "background": {
+        "environment": "period_appropriate_location",
+        "lighting": "context_matched",
+        "texture": "restrained",
+        "realism": "realistic_unless_concept_requires_graphic",
+        "density": "medium"
+      },
+      "subtitle": {
+        "mode": "documentary_sentence",
+        "font": "modern_readable",
+        "weight": "bold",
+        "color": "white",
+        "highlight": "muted_gold",
+        "position": "lower_safe",
+        "max_lines": 2,
+        "outline": "dark_contrast",
+        "animation": "subtle_and_readable"
+      },
+      "color": {
+        "grading": "warm_faded_archive",
+        "contrast": "high",
+        "palette": "adapt_to_channel_identity"
+      },
+      "motion": {
+        "camera": [
+          "slow",
+          "pan",
+          "gentle",
+          "zoom"
+        ],
+        "cut_rhythm": "measured",
+        "transitions": [
+          "clean_cut",
+          "short_dissolve"
+        ]
+      },
+      "audio": {
+        "music_mood": "period_instrumental",
+        "voice_priority": "very_high",
+        "music_level_note": "duck music under narration; never mask speech",
+        "sfx": "selective"
+      },
+      "branding": {
+        "watermark": "respect_channel_identity",
+        "intro_outro": "minimal"
+      },
+      "compatibility_note": "These are production directions. Muse may not expose every control; confirm output manually."
+    },
+    {
+      "id": "visual.science_infographic",
+      "name": "Science Infographic",
+      "category": "general",
+      "canvas": {
+        "aspect_ratio": "16:9",
+        "safe_zone": "platform_safe",
+        "composition": "subject_priority_text_safe"
+      },
+      "background": {
+        "environment": "clean_science_visual",
+        "lighting": "context_matched",
+        "texture": "restrained",
+        "realism": "realistic_unless_concept_requires_graphic",
+        "density": "medium"
+      },
+      "subtitle": {
+        "mode": "sentence_caption",
+        "font": "modern_readable",
+        "weight": "bold",
+        "color": "white",
+        "highlight": "science_blue",
+        "position": "lower_safe",
+        "max_lines": 2,
+        "outline": "dark_contrast",
+        "animation": "subtle_and_readable"
+      },
+      "color": {
+        "grading": "clean_neutral",
+        "contrast": "high",
+        "palette": "adapt_to_channel_identity"
+      },
+      "motion": {
+        "camera": [
+          "diagram",
+          "pan",
+          "label",
+          "reveal"
+        ],
+        "cut_rhythm": "concept_by_concept",
+        "transitions": [
+          "clean_cut",
+          "short_dissolve"
+        ]
+      },
+      "audio": {
+        "music_mood": "light_ambient",
+        "voice_priority": "very_high",
+        "music_level_note": "duck music under narration; never mask speech",
+        "sfx": "selective"
+      },
+      "branding": {
+        "watermark": "respect_channel_identity",
+        "intro_outro": "minimal"
+      },
+      "compatibility_note": "These are production directions. Muse may not expose every control; confirm output manually."
+    },
+    {
+      "id": "visual.warm_emotional",
+      "name": "Warm Emotional Story",
+      "category": "general",
+      "canvas": {
+        "aspect_ratio": "9:16",
+        "safe_zone": "platform_safe",
+        "composition": "subject_priority_text_safe"
+      },
+      "background": {
+        "environment": "warm_real_world_setting",
+        "lighting": "context_matched",
+        "texture": "restrained",
+        "realism": "realistic_unless_concept_requires_graphic",
+        "density": "medium"
+      },
+      "subtitle": {
+        "mode": "gentle_phrase_caption",
+        "font": "modern_readable",
+        "weight": "bold",
+        "color": "white",
+        "highlight": "soft_amber",
+        "position": "lower_safe",
+        "max_lines": 2,
+        "outline": "dark_contrast",
+        "animation": "subtle_and_readable"
+      },
+      "color": {
+        "grading": "warm_filmic",
+        "contrast": "high",
+        "palette": "adapt_to_channel_identity"
+      },
+      "motion": {
+        "camera": [
+          "gentle",
+          "dolly"
+        ],
+        "cut_rhythm": "slow_to_moderate",
+        "transitions": [
+          "clean_cut",
+          "short_dissolve"
+        ]
+      },
+      "audio": {
+        "music_mood": "piano_ambient",
+        "voice_priority": "very_high",
+        "music_level_note": "duck music under narration; never mask speech",
+        "sfx": "selective"
+      },
+      "branding": {
+        "watermark": "respect_channel_identity",
+        "intro_outro": "minimal"
+      },
+      "compatibility_note": "These are production directions. Muse may not expose every control; confirm output manually."
+    },
+    {
+      "id": "visual.minimalist",
+      "name": "Minimalist Modern",
+      "category": "general",
+      "canvas": {
+        "aspect_ratio": "9:16",
+        "safe_zone": "platform_safe",
+        "composition": "subject_priority_text_safe"
+      },
+      "background": {
+        "environment": "minimal_studio_or_solid",
+        "lighting": "context_matched",
+        "texture": "restrained",
+        "realism": "realistic_unless_concept_requires_graphic",
+        "density": "medium"
+      },
+      "subtitle": {
+        "mode": "clean_sentence",
+        "font": "modern_readable",
+        "weight": "bold",
+        "color": "white",
+        "highlight": "single_accent",
+        "position": "lower_safe",
+        "max_lines": 2,
+        "outline": "dark_contrast",
+        "animation": "subtle_and_readable"
+      },
+      "color": {
+        "grading": "neutral",
+        "contrast": "high",
+        "palette": "adapt_to_channel_identity"
+      },
+      "motion": {
+        "camera": [
+          "subtle",
+          "push"
+        ],
+        "cut_rhythm": "moderate",
+        "transitions": [
+          "clean_cut",
+          "short_dissolve"
+        ]
+      },
+      "audio": {
+        "music_mood": "minimal_ambient",
+        "voice_priority": "very_high",
+        "music_level_note": "duck music under narration; never mask speech",
+        "sfx": "selective"
+      },
+      "branding": {
+        "watermark": "respect_channel_identity",
+        "intro_outro": "minimal"
+      },
+      "compatibility_note": "These are production directions. Muse may not expose every control; confirm output manually."
+    },
+    {
+      "id": "visual.newsroom",
+      "name": "Modern Newsroom",
+      "category": "general",
+      "canvas": {
+        "aspect_ratio": "16:9",
+        "safe_zone": "platform_safe",
+        "composition": "subject_priority_text_safe"
+      },
+      "background": {
+        "environment": "news_graphics_or_verified_location",
+        "lighting": "context_matched",
+        "texture": "restrained",
+        "realism": "realistic_unless_concept_requires_graphic",
+        "density": "medium"
+      },
+      "subtitle": {
+        "mode": "broadcast_captions",
+        "font": "modern_readable",
+        "weight": "bold",
+        "color": "white",
+        "highlight": "brand_accent",
+        "position": "lower_safe",
+        "max_lines": 2,
+        "outline": "dark_contrast",
+        "animation": "subtle_and_readable"
+      },
+      "color": {
+        "grading": "neutral_broadcast",
+        "contrast": "high",
+        "palette": "adapt_to_channel_identity"
+      },
+      "motion": {
+        "camera": [
+          "steady",
+          "graphic",
+          "wipe"
+        ],
+        "cut_rhythm": "brisk",
+        "transitions": [
+          "clean_cut",
+          "short_dissolve"
+        ]
+      },
+      "audio": {
+        "music_mood": "news_bed_subtle",
+        "voice_priority": "very_high",
+        "music_level_note": "duck music under narration; never mask speech",
+        "sfx": "selective"
+      },
+      "branding": {
+        "watermark": "respect_channel_identity",
+        "intro_outro": "minimal"
+      },
+      "compatibility_note": "These are production directions. Muse may not expose every control; confirm output manually."
+    },
+    {
+      "id": "visual.nature",
+      "name": "Nature Documentary",
+      "category": "general",
+      "canvas": {
+        "aspect_ratio": "16:9",
+        "safe_zone": "platform_safe",
+        "composition": "subject_priority_text_safe"
+      },
+      "background": {
+        "environment": "natural_habitat",
+        "lighting": "context_matched",
+        "texture": "restrained",
+        "realism": "realistic_unless_concept_requires_graphic",
+        "density": "medium"
+      },
+      "subtitle": {
+        "mode": "minimal_documentary",
+        "font": "modern_readable",
+        "weight": "bold",
+        "color": "white",
+        "highlight": "soft_green",
+        "position": "lower_safe",
+        "max_lines": 2,
+        "outline": "dark_contrast",
+        "animation": "subtle_and_readable"
+      },
+      "color": {
+        "grading": "natural_earthy",
+        "contrast": "high",
+        "palette": "adapt_to_channel_identity"
+      },
+      "motion": {
+        "camera": [
+          "slow",
+          "tracking"
+        ],
+        "cut_rhythm": "patient",
+        "transitions": [
+          "clean_cut",
+          "short_dissolve"
+        ]
+      },
+      "audio": {
+        "music_mood": "natural_soundscape",
+        "voice_priority": "very_high",
+        "music_level_note": "duck music under narration; never mask speech",
+        "sfx": "selective"
+      },
+      "branding": {
+        "watermark": "respect_channel_identity",
+        "intro_outro": "minimal"
+      },
+      "compatibility_note": "These are production directions. Muse may not expose every control; confirm output manually."
+    },
+    {
+      "id": "visual.mystery_noir",
+      "name": "Mystery Noir",
+      "category": "general",
+      "canvas": {
+        "aspect_ratio": "9:16",
+        "safe_zone": "platform_safe",
+        "composition": "subject_priority_text_safe"
+      },
+      "background": {
+        "environment": "moody_location",
+        "lighting": "context_matched",
+        "texture": "restrained",
+        "realism": "realistic_unless_concept_requires_graphic",
+        "density": "medium"
+      },
+      "subtitle": {
+        "mode": "minimal_cinematic",
+        "font": "modern_readable",
+        "weight": "bold",
+        "color": "white",
+        "highlight": "muted_amber",
+        "position": "lower_safe",
+        "max_lines": 2,
+        "outline": "dark_contrast",
+        "animation": "subtle_and_readable"
+      },
+      "color": {
+        "grading": "desaturated_noir",
+        "contrast": "high",
+        "palette": "adapt_to_channel_identity"
+      },
+      "motion": {
+        "camera": [
+          "slow",
+          "dolly",
+          "locked"
+        ],
+        "cut_rhythm": "slow_buildup",
+        "transitions": [
+          "clean_cut",
+          "short_dissolve"
+        ]
+      },
+      "audio": {
+        "music_mood": "dark_ambient",
+        "voice_priority": "very_high",
+        "music_level_note": "duck music under narration; never mask speech",
+        "sfx": "selective"
+      },
+      "branding": {
+        "watermark": "respect_channel_identity",
+        "intro_outro": "minimal"
+      },
+      "compatibility_note": "These are production directions. Muse may not expose every control; confirm output manually."
+    },
+    {
+      "id": "visual.business_premium",
+      "name": "Premium Business",
+      "category": "general",
+      "canvas": {
+        "aspect_ratio": "16:9",
+        "safe_zone": "platform_safe",
+        "composition": "subject_priority_text_safe"
+      },
+      "background": {
+        "environment": "modern_office_or_product",
+        "lighting": "context_matched",
+        "texture": "restrained",
+        "realism": "realistic_unless_concept_requires_graphic",
+        "density": "medium"
+      },
+      "subtitle": {
+        "mode": "clean_sentence",
+        "font": "modern_readable",
+        "weight": "bold",
+        "color": "white",
+        "highlight": "gold_or_brand_accent",
+        "position": "lower_safe",
+        "max_lines": 2,
+        "outline": "dark_contrast",
+        "animation": "subtle_and_readable"
+      },
+      "color": {
+        "grading": "neutral_premium",
+        "contrast": "high",
+        "palette": "adapt_to_channel_identity"
+      },
+      "motion": {
+        "camera": [
+          "controlled",
+          "dolly",
+          "data",
+          "reveal"
+        ],
+        "cut_rhythm": "measured",
+        "transitions": [
+          "clean_cut",
+          "short_dissolve"
+        ]
+      },
+      "audio": {
+        "music_mood": "corporate_ambient",
+        "voice_priority": "very_high",
+        "music_level_note": "duck music under narration; never mask speech",
+        "sfx": "selective"
+      },
+      "branding": {
+        "watermark": "respect_channel_identity",
+        "intro_outro": "minimal"
+      },
+      "compatibility_note": "These are production directions. Muse may not expose every control; confirm output manually."
+    },
+    {
+      "id": "visual.screen_tutorial",
+      "name": "Screen Tutorial",
+      "category": "general",
+      "canvas": {
+        "aspect_ratio": "16:9",
+        "safe_zone": "platform_safe",
+        "composition": "subject_priority_text_safe"
+      },
+      "background": {
+        "environment": "actual_software_screen",
+        "lighting": "context_matched",
+        "texture": "restrained",
+        "realism": "realistic_unless_concept_requires_graphic",
+        "density": "medium"
+      },
+      "subtitle": {
+        "mode": "accurate_sentence_caption",
+        "font": "modern_readable",
+        "weight": "bold",
+        "color": "white",
+        "highlight": "accent_pointer",
+        "position": "lower_safe",
+        "max_lines": 2,
+        "outline": "dark_contrast",
+        "animation": "subtle_and_readable"
+      },
+      "color": {
+        "grading": "preserve_ui_colors",
+        "contrast": "high",
+        "palette": "adapt_to_channel_identity"
+      },
+      "motion": {
+        "camera": [
+          "cursor",
+          "focus",
+          "controlled",
+          "zoom"
+        ],
+        "cut_rhythm": "step_based",
+        "transitions": [
+          "clean_cut",
+          "short_dissolve"
+        ]
+      },
+      "audio": {
+        "music_mood": "none_or_very_low",
+        "voice_priority": "very_high",
+        "music_level_note": "duck music under narration; never mask speech",
+        "sfx": "selective"
+      },
+      "branding": {
+        "watermark": "respect_channel_identity",
+        "intro_outro": "minimal"
+      },
+      "compatibility_note": "These are production directions. Muse may not expose every control; confirm output manually."
+    },
+    {
+      "id": "visual.retro_vintage",
+      "name": "Retro Vintage",
+      "category": "general",
+      "canvas": {
+        "aspect_ratio": "16:9",
+        "safe_zone": "platform_safe",
+        "composition": "subject_priority_text_safe"
+      },
+      "background": {
+        "environment": "period_appropriate_or_stylized",
+        "lighting": "context_matched",
+        "texture": "restrained",
+        "realism": "realistic_unless_concept_requires_graphic",
+        "density": "medium"
+      },
+      "subtitle": {
+        "mode": "classic_caption",
+        "font": "modern_readable",
+        "weight": "bold",
+        "color": "white",
+        "highlight": "muted_amber",
+        "position": "lower_safe",
+        "max_lines": 2,
+        "outline": "dark_contrast",
+        "animation": "subtle_and_readable"
+      },
+      "color": {
+        "grading": "warm_faded",
+        "contrast": "high",
+        "palette": "adapt_to_channel_identity"
+      },
+      "motion": {
+        "camera": [
+          "slow",
+          "zoom"
+        ],
+        "cut_rhythm": "measured",
+        "transitions": [
+          "clean_cut",
+          "short_dissolve"
+        ]
+      },
+      "audio": {
+        "music_mood": "period_inspired_instrumental",
+        "voice_priority": "very_high",
+        "music_level_note": "duck music under narration; never mask speech",
+        "sfx": "selective"
+      },
+      "branding": {
+        "watermark": "respect_channel_identity",
+        "intro_outro": "minimal"
+      },
+      "compatibility_note": "These are production directions. Muse may not expose every control; confirm output manually."
+    },
+    {
+      "id": "visual.futuristic_hud",
+      "name": "Futuristic HUD",
+      "category": "technology",
+      "canvas": {
+        "aspect_ratio": "9:16",
+        "safe_zone": "platform_safe",
+        "composition": "subject_priority_text_safe"
+      },
+      "background": {
+        "environment": "abstract_future_lab",
+        "lighting": "context_matched",
+        "texture": "restrained",
+        "realism": "realistic_unless_concept_requires_graphic",
+        "density": "medium"
+      },
+      "subtitle": {
+        "mode": "tech_label_phrase",
+        "font": "modern_readable",
+        "weight": "bold",
+        "color": "white",
+        "highlight": "electric_cyan",
+        "position": "lower_safe",
+        "max_lines": 2,
+        "outline": "dark_contrast",
+        "animation": "subtle_and_readable"
+      },
+      "color": {
+        "grading": "neon_cool",
+        "contrast": "high",
+        "palette": "adapt_to_channel_identity"
+      },
+      "motion": {
+        "camera": [
+          "parallax",
+          "hud",
+          "reveal"
+        ],
+        "cut_rhythm": "moderate",
+        "transitions": [
+          "clean_cut",
+          "short_dissolve"
+        ]
+      },
+      "audio": {
+        "music_mood": "sci_fi_ambient",
+        "voice_priority": "very_high",
+        "music_level_note": "duck music under narration; never mask speech",
+        "sfx": "selective"
+      },
+      "branding": {
+        "watermark": "respect_channel_identity",
+        "intro_outro": "minimal"
+      },
+      "compatibility_note": "These are production directions. Muse may not expose every control; confirm output manually."
+    }
+  ]
+}
