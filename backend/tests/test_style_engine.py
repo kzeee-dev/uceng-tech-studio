@@ -312,7 +312,7 @@ def test_cp22_visual_asset_plan_persists_and_lists_items(monkeypatch, tmp_path):
         get_visual_asset_plan,
     )
 
-    monkeypatch.setattr(settings, "db_path", tmp_path / "asset-tracker.sqlite3")
+    monkeypatch.setattr(settings, "database_path", str(tmp_path / "asset-tracker.sqlite3"))
     initialize_database()
     payload = VisualAssetPlanSaveRequest(
         title="AI Android",
@@ -352,7 +352,7 @@ def test_cp22_verified_asset_requires_source_and_verification_notes(monkeypatch,
         update_visual_asset_item,
     )
 
-    monkeypatch.setattr(settings, "db_path", tmp_path / "asset-verify.sqlite3")
+    monkeypatch.setattr(settings, "database_path", str(tmp_path / "asset-verify.sqlite3"))
     initialize_database()
     saved = save_visual_asset_plan(VisualAssetPlanSaveRequest(
         title="Dokumenter AI",
