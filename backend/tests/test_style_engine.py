@@ -260,6 +260,7 @@ def test_cp21_chart_never_invents_missing_values():
     ]))
     asset = result["visual_asset_plan"][0]
     assert asset["asset_type"] == "chart"
+    assert result["scene_directions"][0]["visual_kind"] == "evidence_based_chart_or_infographic"
     assert "jangan mengarang angka" in asset["generation_or_capture_prompt"]
     assert "DATA DIPERLUKAN" in asset["generation_or_capture_prompt"]
     assert "diverifikasi" in asset["verification_requirements"]
