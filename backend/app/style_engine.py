@@ -76,6 +76,101 @@ class MusePackRequest(BaseModel):
 
 
 
+class VisualAssetItemInput(BaseModel):
+    asset_id: str = Field(min_length=1, max_length=120)
+    scene_number: int = Field(ge=1, le=30)
+    asset_type: str = Field(min_length=2, max_length=60)
+    priority: Literal["high", "medium", "low"] = "medium"
+    reason: str = Field(min_length=1, max_length=2000)
+    subject_brief: str = Field(min_length=1, max_length=3000)
+    generation_or_capture_prompt: str = Field(min_length=1, max_length=6000)
+    continuity_group: str = Field(min_length=1, max_length=120)
+    continuity_requirements: str = Field(min_length=1, max_length=2000)
+    verification_requirements: str = Field(min_length=1, max_length=2000)
+
+
+class VisualAssetPlanSaveRequest(BaseModel):
+    title: str = Field(min_length=3, max_length=180)
+    topic: str = Field(min_length=3, max_length=500)
+    content_format: Literal["youtube_short", "facebook_reel", "youtube_long"]
+    assets: list[VisualAssetItemInput] = Field(min_length=1, max_length=100)
+
+
+class VisualAssetItemUpdate(BaseModel):
+    status: Literal["planned", "sourced", "created", "verified", "rejected"]
+    source_reference: str = Field(default="", max_length=2000)
+    license_notes: str = Field(default="", max_length=2000)
+    verification_notes: str = Field(default="", max_length=2000)
+
+
+@router.post("/api/production/visual-assets/plans", status_code=201)
+def save_visual_asset_plan(payload: VisualAssetPlanSaveRequest):
+    if payload.status if hasattr(payload, "status") else False:
+        raise HTTPException(status_code=400, detail="Status tidak valid.")
+    with database_connection() as conn:
+        cursor = conn.execute(
+            "INSERT INTO visual_asset_plans (title, topic, content_format) VALUES (?, ?, ?)",
+            (payload.title, payload.topic, payload.content_format),
+        )
+        plan_id = cursor.lastrowid
+        for asset in payload.assets:
+            conn.execute(
+                """INSERT INTO visual_asset_items (
+                    plan_id, asset_id, scene_number, asset_type, priority, reason,
+                    subject_brief, generation_or_capture_prompt, continuity_group,
+                    continuity_requirements, verification_requirements
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (plan_id, asset.asset_id, asset.scene_number, asset.asset_type, asset.priority,
+                 asset.reason, asset.subject_brief, asset.generation_or_capture_prompt,
+                 asset.continuity_group, asset.continuity_requirements, asset.verification_requirements),
+            )
+        rows = conn.execute("SELECT * FROM visual_asset_items WHERE plan_id = ? ORDER BY scene_number, id", (plan_id,)).fetchall()
+        plan = conn.execute("SELECT * FROM visual_asset_plans WHERE id = ?", (plan_id,)).fetchone()
+    return {"plan": dict(plan), "items": [dict(row) for row in rows]}
+
+
+@router.get("/api/production/visual-assets/plans")
+def list_visual_asset_plans():
+    with database_connection() as conn:
+        rows = conn.execute(
+            """SELECT p.*, COUNT(i.id) AS asset_count,
+                SUM(CASE WHEN i.status = 'verified' THEN 1 ELSE 0 END) AS verified_count
+                FROM visual_asset_plans p LEFT JOIN visual_asset_items i ON i.plan_id = p.id
+                GROUP BY p.id ORDER BY p.id DESC"""
+        ).fetchall()
+    return {"items": [dict(row) for row in rows]}
+
+
+@router.get("/api/production/visual-assets/plans/{plan_id}")
+def get_visual_asset_plan(plan_id: int):
+    with database_connection() as conn:
+        plan = conn.execute("SELECT * FROM visual_asset_plans WHERE id = ?", (plan_id,)).fetchone()
+        if not plan:
+            raise HTTPException(status_code=404, detail="Rencana aset tidak ditemukan.")
+        items = conn.execute(
+            "SELECT * FROM visual_asset_items WHERE plan_id = ? ORDER BY scene_number, id", (plan_id,)
+        ).fetchall()
+    return {"plan": dict(plan), "items": [dict(row) for row in items]}
+
+
+@router.patch("/api/production/visual-assets/items/{item_id}")
+def update_visual_asset_item(item_id: int, payload: VisualAssetItemUpdate):
+    if payload.status == "verified" and (not payload.source_reference.strip() or not payload.verification_notes.strip()):
+        raise HTTPException(status_code=422, detail="Aset hanya dapat diverifikasi jika referensi sumber/file dan catatan verifikasi diisi.")
+    with database_connection() as conn:
+        cursor = conn.execute(
+            """UPDATE visual_asset_items SET status = ?, source_reference = ?, license_notes = ?,
+                verification_notes = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?""",
+            (payload.status, payload.source_reference.strip(), payload.license_notes.strip(),
+             payload.verification_notes.strip(), item_id),
+        )
+        if cursor.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Aset tidak ditemukan.")
+        row = conn.execute("SELECT * FROM visual_asset_items WHERE id = ?", (item_id,)).fetchone()
+    return dict(row)
+
+
+
 # CP-20: deterministic scene-level direction; no external image/video generation.
 
 def _has_any_term(source: str, terms: tuple[str, ...]) -> bool:
