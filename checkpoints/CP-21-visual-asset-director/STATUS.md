@@ -1,6 +1,6 @@
 # CP-21 — Visual Asset Director
 
-Status: IMPLEMENTED — automated CI validation pending.
+Status: IMPLEMENTED — automated CI validation pending (no CP-21 run has executed yet).
 
 ## Delivered
 - Deterministic per-scene asset briefs attached to Scene-Level Visual Director output and the Muse Production Pack.
@@ -18,5 +18,6 @@ Status: IMPLEMENTED — automated CI validation pending.
 
 ## Verification
 - Added tests for software capture, no fabricated chart values, archive/reconstruction labeling and rights checks, evidence/privacy safeguards, and prompt/continuity integration.
-- Backend pytest, frontend production build, and clean package CI: pending.
+- The last available CI run (#48332895038) completed before the CP-21 commits and ran the prior 51-test suite; it does not validate CP-21.
+- A new run could not be initiated through the connected GitHub actions controls. CP-21 validation remains explicitly pending; do not treat the earlier CP-20 run as CP-21 verification.
 - On-device UI/runtime smoke test: pending.
