@@ -19,8 +19,10 @@ from .database import initialize_database, database_connection
 from .video_factory import render_video_file
 from .tts import synthesize_voice
 from .whisper_service import whisper_status, transcribe_file
+from .style_engine import router as style_router
 
 app = FastAPI(title=settings.app_name, version="0.5.0")
+app.include_router(style_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
