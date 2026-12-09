@@ -1,6 +1,8 @@
 # CP-17 — Content Style Catalog and Muse Production Pack
 
-Status: **IMPLEMENTED ON FEATURE BRANCH — CI VALIDATION PENDING**
+Status: **IMPLEMENTED — AUTOMATED CI VALIDATION PASS**
+
+Validated commit: `789b878d743bdc241d31bbee450c38877db93d43`
 
 ## Scope completed
 - 100 curated Indonesian narrative styles across 10 editorial categories.
@@ -26,5 +28,20 @@ Status: **IMPLEMENTED ON FEATURE BRANCH — CI VALIDATION PENDING**
 - AI-assisted context adaptation is not yet enabled; users select the narrative and visual rules explicitly in this first runtime iteration.
 
 ## Verification
-- Catalog IDs and starter preset references are covered by automated tests.
-- Runtime CI has not yet been observed for this branch. Do not mark this checkpoint fully validated until the PR workflow completes and all tests/build steps pass.
+GitHub Actions run [#48328281834](https://github.com/kzeee-dev/uceng-tech-studio/actions/runs/48328281834) completed successfully on the validated commit:
+- Backend pytest: PASS
+- Frontend production build: PASS
+- Clean source package assembly: PASS
+- Artifact upload: PASS
+
+Artifact: `uceng-tech-studio-v0.5.0` (198,338 bytes)
+SHA-256: `0eab516fc244b8db85fb192a9613c89f91fc8ea233b2e470429e48694e6e1e00`
+Artifact expires: 2027-01-08.
+
+This verifies automated backend tests, frontend compilation, and source packaging. It does **not** replace an on-device UI/runtime smoke test.
+
+## Recovery and release boundary
+- Feature branch: `feature/intelligent-content-style-engine`
+- PR #3 remains open and unmerged, stacked on PR #2.
+- Do not merge until PR #2 is resolved and the combined changes are reviewed.
+- The CI artifact is a clean source package, not an Android APK and not proof of phone installation.
