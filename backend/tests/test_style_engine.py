@@ -236,3 +236,64 @@ def test_cp20_scene_director_uses_contextual_evidence_for_risk_topics():
     }, profile, 0, 1)
     assert directed["visual_kind"] == "verifiable_evidence_and_contextual_b_roll"
     assert "hindari visual sensasional" in directed["composition"]
+
+
+
+def test_cp21_software_scene_requires_authentic_screen_recording_not_ai_ui():
+    result = create_muse_pack(_payload(scenes=[
+        MuseScene(scene_number=1, duration_seconds=10,
+                  narration="Buka aplikasi Android lalu klik menu pengaturan.",
+                  visual_direction="Tunjukkan layar aplikasi dan langkahnya.")
+    ]))
+    asset = result["visual_asset_plan"][0]
+    assert asset["asset_type"] == "screen_recording"
+    assert "aplikasi nyata" in asset["generation_or_capture_prompt"]
+    assert "UI palsu" in asset["generation_or_capture_prompt"]
+    assert "versi aplikasi" in asset["verification_requirements"]
+
+
+def test_cp21_chart_never_invents_missing_values():
+    result = create_muse_pack(_payload(scenes=[
+        MuseScene(scene_number=1, duration_seconds=10,
+                  narration="Data statistik menunjukkan persentase pertumbuhan.",
+                  visual_direction="Tampilkan grafik perbandingan.")
+    ]))
+    asset = result["visual_asset_plan"][0]
+    assert asset["asset_type"] == "chart"
+    assert "jangan mengarang angka" in asset["generation_or_capture_prompt"]
+    assert "DATA DIPERLUKAN" in asset["generation_or_capture_prompt"]
+    assert "diverifikasi" in asset["verification_requirements"]
+
+
+def test_cp21_history_requires_archive_reconstruction_label_and_rights_check():
+    result = create_muse_pack(_payload(scenes=[
+        MuseScene(scene_number=1, duration_seconds=10,
+                  narration="Sejarah komputer pada masa awal penemuan.",
+                  visual_direction="Tampilkan suasana periode tersebut.")
+    ]))
+    asset = result["visual_asset_plan"][0]
+    assert asset["asset_type"] == "b_roll"
+    assert "rekonstruksi" in asset["generation_or_capture_prompt"]
+    assert "lisensi" in asset["verification_requirements"]
+
+
+def test_cp21_risk_scene_prefers_verified_evidence_and_masks_private_data():
+    result = create_muse_pack(_payload(scenes=[
+        MuseScene(scene_number=1, duration_seconds=10,
+                  narration="Risiko penipuan dan kebocoran privasi harus diperiksa.",
+                  visual_direction="Tampilkan bukti keamanan akun.")
+    ]))
+    asset = result["visual_asset_plan"][0]
+    assert asset["asset_type"] == "existing_asset"
+    assert "samarkan data pribadi" in asset["generation_or_capture_prompt"]
+    assert "sumber" in asset["verification_requirements"]
+
+
+def test_cp21_visual_assets_are_in_scene_and_muse_prompt_with_continuity():
+    result = create_muse_pack(_payload())
+    first = result["scene_directions"][0]["asset_briefs"][0]
+    assert len(result["visual_asset_plan"]) == 2
+    assert first["continuity_group"].startswith("continuity:")
+    assert first["asset_status"] == "needs_creation_or_sourcing"
+    assert "ARAHAN ASET" in result["muse_prompt"]
+    assert "STATUS: aset belum dibuat" in result["muse_prompt"]
