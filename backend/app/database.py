@@ -131,6 +131,22 @@ def initialize_database():
             updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY(plan_id) REFERENCES visual_asset_plans(id) ON DELETE CASCADE
         )""")
+        conn.execute("""CREATE TABLE IF NOT EXISTS production_qa_reviews (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            plan_id INTEGER NOT NULL,
+            title TEXT NOT NULL,
+            target_platform TEXT NOT NULL,
+            video_reference TEXT NOT NULL,
+            duration_seconds INTEGER,
+            scene_reviews_json TEXT NOT NULL,
+            global_review_json TEXT NOT NULL,
+            reviewer_attested INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'needs_review',
+            evaluation_json TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY(plan_id) REFERENCES visual_asset_plans(id) ON DELETE CASCADE
+        )""")
         conn.execute("""CREATE TABLE IF NOT EXISTS custom_style_presets (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
