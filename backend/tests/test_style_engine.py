@@ -84,7 +84,7 @@ def test_channel_identity_locked_palette_overrides_visual_suggestion():
     }
     result = create_muse_pack(_payload(channel_identity=identity))
     assert result["canvas_spec"]["aspect_ratio"] == "9:16"
-    assert result["branding_spec"]
+    assert result["color_spec"]["palette"]["accent"] == "#00D9FF"
 
 
 def test_unknown_style_is_rejected():
