@@ -1,6 +1,6 @@
 # CP-20 — Scene-Level Visual Director
 
-Status: IMPLEMENTED — automated CI validation in progress.
+Status: IMPLEMENTED — automated CI re-validation in progress after classifier priority fix.
 
 ## Delivered
 - Enriches each storyboard scene with a context-matched visual type (authentic software UI, evidence/chart, historical archive/reconstruction, evidence-led investigation, or contextual B-roll/explanatory graphic).
