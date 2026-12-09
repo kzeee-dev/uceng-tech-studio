@@ -202,3 +202,37 @@ def test_context_recommender_returns_neutral_fallback_for_unknown_topic():
     assert result["recommendations"]
     assert result["recommendations"][0]["domain"] == "general_technology"
     assert "tidak mengubah pilihan" in result["selection_policy"]
+
+
+def test_cp20_scene_director_adds_shot_composition_and_continuity():
+    result = create_muse_pack(_payload())
+    first, second = result["scene_directions"]
+    assert first["visual_kind"] == "screen_recording_or_authentic_software_ui"
+    assert first["shot_type"] == "screen_capture_closeup"
+    assert first["composition"]
+    assert first["camera_direction"]
+    assert first["continuity"]
+    assert "JENIS VISUAL" in result["muse_prompt"]
+    assert "KESINAMBUNGAN" in result["muse_prompt"]
+
+
+def test_cp20_scene_director_uses_contextual_evidence_for_risk_topics():
+    from app.style_engine import _direct_scene
+    from app.style_engine import _load_catalog
+
+    profile = next(
+        item for item in _load_catalog("visual_profiles.id.json")["profiles"]
+        if item["id"] == "visual.dark_investigation"
+    )
+    directed = _direct_scene({
+        "scene_number": 1,
+        "duration_seconds": 8,
+        "narration": "Risiko penipuan dan keamanan akun harus diperiksa.",
+        "visual_direction": "Tampilkan bukti pengaturan keamanan yang relevan.",
+        "on_screen_text": "",
+        "camera_motion": "controlled_motion",
+        "transition_out": "clean_cut",
+        "audio_notes": "Voice-over dominan.",
+    }, profile, 0, 1)
+    assert directed["visual_kind"] == "verifiable_evidence_and_contextual_b_roll"
+    assert "hindari visual sensasional" in directed["composition"]
