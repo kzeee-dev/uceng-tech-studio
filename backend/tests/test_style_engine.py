@@ -170,3 +170,35 @@ def test_custom_presets_are_saved_listed_and_deleted(monkeypatch, tmp_path):
     assert len(list_custom_presets()["items"]) == 1
     delete_custom_preset(created["id"])
     assert list_custom_presets()["items"] == []
+
+
+def test_context_recommender_selects_programming_style_for_code_topics():
+    from app.style_recommender import StyleRecommendationRequest, recommend_styles
+
+    result = recommend_styles(StyleRecommendationRequest(
+        topic="Tutorial Python coding dan debugging API",
+        content_format="youtube_long",
+        intent="tutorial",
+    ))
+    assert result["engine"] == "deterministic-rules-v1"
+    assert result["recommendations"]
+    assert result["recommendations"][0]["narrative_style"]["id"] == "narrative.programming_tutorial"
+    assert result["recommendations"][0]["visual_profile"]["id"] == "visual.code_tutorial"
+    assert "programming" in result["recommendations"][0]["domain"]
+
+
+def test_context_recommender_uses_history_profile_for_history_topics():
+    from app.style_recommender import StyleRecommendationRequest, recommend_styles
+
+    result = recommend_styles(StyleRecommendationRequest(topic="Sejarah evolusi komputer dan penemuan internet"))
+    assert result["recommendations"][0]["narrative_style"]["id"] == "narrative.historical_documentary"
+    assert result["recommendations"][0]["visual_profile"]["id"] == "visual.historical_archive"
+
+
+def test_context_recommender_returns_neutral_fallback_for_unknown_topic():
+    from app.style_recommender import StyleRecommendationRequest, recommend_styles
+
+    result = recommend_styles(StyleRecommendationRequest(topic="Topik yang sangat umum tanpa kata kunci spesifik"))
+    assert result["recommendations"]
+    assert result["recommendations"][0]["domain"] == "general_technology"
+    assert "tidak mengubah pilihan" in result["selection_policy"]
