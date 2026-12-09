@@ -207,8 +207,8 @@ def test_context_recommender_returns_neutral_fallback_for_unknown_topic():
 def test_cp20_scene_director_adds_shot_composition_and_continuity():
     result = create_muse_pack(_payload())
     first, second = result["scene_directions"]
-    assert first["visual_kind"] == "screen_recording_or_authentic_software_ui"
-    assert first["shot_type"] == "screen_capture_closeup"
+    assert first["visual_kind"] == "contextual_realistic_b_roll_or_explanatory_graphic"
+    assert first["shot_type"] == "medium_contextual_shot"
     assert first["composition"]
     assert first["camera_direction"]
     assert first["continuity"]
