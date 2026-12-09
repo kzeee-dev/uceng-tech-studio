@@ -78,7 +78,7 @@ def recommend_styles(payload: StyleRecommendationRequest):
     visuals = _catalog("visual_profiles.id.json", "profiles")
     scored = []
     for domain, rule in DOMAIN_RULES.items():
-        hits = [word for word in rule["keywords"] if word in topic]
+        hits = [word for word in rule["keywords"] if re.search(rf"(?<!\\w){re.escape(word)}(?!\\w)", topic)]
         if hits:
             scored.append((len(hits), domain, hits, rule))
     if scored:
@@ -92,18 +92,20 @@ def recommend_styles(payload: StyleRecommendationRequest):
             "visual": ["visual.ai_tech_cinematic", "visual.minimalist", "visual.newsroom"],
             "reason": "Tidak ada kata kunci domain yang kuat; rekomendasi memakai pendekatan teknologi umum yang netral."
         })]
-    intent_style = {
-        "tutorial": "narrative.programming_tutorial",
-        "investigate": "narrative.tech_investigation",
-        "story": "narrative.tech_documentary",
-        "explain": None,
-    }[payload.intent]
     recommendations = []
     seen = set()
     for score, domain, hits, rule in selected:
         narrative_ids = list(rule["narrative"])
-        if intent_style and intent_style in narratives and intent_style not in narrative_ids:
-            narrative_ids.insert(0, intent_style)
+        preferred = None
+        if payload.intent == "tutorial" and domain == "programming":
+            preferred = "narrative.programming_tutorial"
+        elif payload.intent == "investigate" and domain == "investigation":
+            preferred = "narrative.tech_investigation"
+        elif payload.intent == "story" and domain == "documentary_history":
+            preferred = "narrative.historical_documentary"
+        if preferred in narrative_ids:
+            narrative_ids.remove(preferred)
+            narrative_ids.insert(0, preferred)
         for index, narrative_id in enumerate(narrative_ids):
             if narrative_id in seen or narrative_id not in narratives:
                 continue
