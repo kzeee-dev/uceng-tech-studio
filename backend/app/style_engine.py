@@ -8,6 +8,8 @@ from typing import Any, Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from .database import database_connection
+
 router = APIRouter(tags=["content-style"])
 CATALOG_DIR = Path(__file__).resolve().parent / "style_catalog"
 
@@ -158,3 +160,134 @@ def create_muse_pack(payload: MusePackRequest):
             "Gaya dan struktur meningkatkan konsistensi editorial, bukan menjamin konten viral."
         ],
     }
+
+
+# CP-18 persistence: one channel identity per local studio and reusable user presets.
+IDENTITY_DEFAULTS: dict[str, Any] = {
+    "channel_name": "UCENG TECH",
+    "brand_voice": "informatif, santai, jelas, dan tidak berlebihan",
+    "target_audience": "pengguna teknologi Indonesia",
+    "topic_categories": ["Android", "AI", "aplikasi", "tutorial teknologi"],
+    "default_canvas_ratio": "9:16",
+    "default_narrative_style_id": "narrative.ai_explainer",
+    "default_visual_profile_id": "visual.viral_tech",
+    "subtitle_rule": "Subtitle ringkas, kontras tinggi, maksimal dua baris.",
+    "palette": {"primary": "#0B1220", "secondary": "#15243A", "accent": "#00D9FF", "text": "#F4F7FB"},
+    "typography": "Sans-serif modern, tebal untuk kata kunci, mudah dibaca di layar ponsel.",
+    "logo_instruction": "Gunakan logo kanal hanya pada posisi aman dan konsisten.",
+    "watermark_text": "UCENG TECH",
+    "locked_fields": ["palette", "subtitle_rule", "branding"],
+}
+
+
+class ChannelIdentityRequest(BaseModel):
+    channel_name: str = Field(default="UCENG TECH", min_length=2, max_length=80)
+    brand_voice: str = Field(default=IDENTITY_DEFAULTS["brand_voice"], min_length=3, max_length=300)
+    target_audience: str = Field(default=IDENTITY_DEFAULTS["target_audience"], min_length=3, max_length=200)
+    topic_categories: list[str] = Field(default_factory=lambda: list(IDENTITY_DEFAULTS["topic_categories"]), max_length=20)
+    default_canvas_ratio: Literal["9:16", "4:5", "1:1", "16:9", "4:3"] = "9:16"
+    default_narrative_style_id: str = "narrative.ai_explainer"
+    default_visual_profile_id: str = "visual.viral_tech"
+    subtitle_rule: str = Field(default=IDENTITY_DEFAULTS["subtitle_rule"], max_length=500)
+    palette: dict[str, str] = Field(default_factory=lambda: dict(IDENTITY_DEFAULTS["palette"]))
+    typography: str = Field(default=IDENTITY_DEFAULTS["typography"], max_length=500)
+    logo_instruction: str = Field(default=IDENTITY_DEFAULTS["logo_instruction"], max_length=500)
+    watermark_text: str = Field(default="UCENG TECH", max_length=80)
+    locked_fields: list[Literal["palette", "subtitle_rule", "canvas", "branding", "typography", "brand_voice"]] = Field(default_factory=lambda: list(IDENTITY_DEFAULTS["locked_fields"]))
+
+
+class CustomPresetRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=100)
+    description: str = Field(default="", max_length=500)
+    narrative_style_id: str
+    visual_profile_id: str
+    overrides: dict[str, Any] = Field(default_factory=dict)
+
+
+def _validate_style_pair(narrative_id: str, visual_id: str) -> None:
+    narratives = _load_catalog("narrative_styles.id.json")["styles"]
+    visuals = _load_catalog("visual_profiles.id.json")["profiles"]
+    _by_id(narratives, narrative_id, "Gaya narasi")
+    _by_id(visuals, visual_id, "Profil visual")
+
+
+@router.get("/api/channel-identity")
+def get_channel_identity():
+    with database_connection() as conn:
+        row = conn.execute("SELECT identity_json, updated_at FROM channel_identity WHERE id = 1").fetchone()
+        if row is None:
+            identity = dict(IDENTITY_DEFAULTS)
+            conn.execute(
+                "INSERT INTO channel_identity (id, identity_json) VALUES (1, ?)",
+                (json.dumps(identity, ensure_ascii=False),),
+            )
+            return {"identity": identity, "updated_at": None}
+    return {"identity": json.loads(row["identity_json"]), "updated_at": row["updated_at"]}
+
+
+@router.put("/api/channel-identity")
+def save_channel_identity(payload: ChannelIdentityRequest):
+    _validate_style_pair(payload.default_narrative_style_id, payload.default_visual_profile_id)
+    identity = payload.model_dump()
+    identity["topic_categories"] = [item.strip() for item in identity["topic_categories"] if item.strip()]
+    if len(identity["palette"]) > 12 or any(len(k) > 32 or len(v) > 32 for k, v in identity["palette"].items()):
+        raise HTTPException(status_code=422, detail="Format palet warna tidak valid.")
+    with database_connection() as conn:
+        conn.execute(
+            """INSERT INTO channel_identity (id, identity_json, updated_at) VALUES (1, ?, CURRENT_TIMESTAMP)
+            ON CONFLICT(id) DO UPDATE SET identity_json = excluded.identity_json, updated_at = CURRENT_TIMESTAMP""",
+            (json.dumps(identity, ensure_ascii=False),),
+        )
+        row = conn.execute("SELECT updated_at FROM channel_identity WHERE id = 1").fetchone()
+    return {"identity": identity, "updated_at": row["updated_at"]}
+
+
+@router.get("/api/styles/custom-presets")
+def list_custom_presets():
+    with database_connection() as conn:
+        rows = conn.execute("SELECT * FROM custom_style_presets ORDER BY updated_at DESC, id DESC").fetchall()
+    return {"items": [{**dict(row), "overrides": json.loads(row["overrides_json"])} for row in rows]}
+
+
+@router.post("/api/styles/custom-presets", status_code=201)
+def create_custom_preset(payload: CustomPresetRequest):
+    _validate_style_pair(payload.narrative_style_id, payload.visual_profile_id)
+    with database_connection() as conn:
+        cursor = conn.execute(
+            """INSERT INTO custom_style_presets
+            (name, description, narrative_style_id, visual_profile_id, overrides_json)
+            VALUES (?, ?, ?, ?, ?)""",
+            (payload.name.strip(), payload.description.strip(), payload.narrative_style_id,
+             payload.visual_profile_id, json.dumps(payload.overrides, ensure_ascii=False)),
+        )
+        row = conn.execute("SELECT * FROM custom_style_presets WHERE id = ?", (cursor.lastrowid,)).fetchone()
+    result = dict(row)
+    result["overrides"] = json.loads(result.pop("overrides_json"))
+    return result
+
+
+@router.put("/api/styles/custom-presets/{preset_id}")
+def update_custom_preset(preset_id: int, payload: CustomPresetRequest):
+    _validate_style_pair(payload.narrative_style_id, payload.visual_profile_id)
+    with database_connection() as conn:
+        cursor = conn.execute(
+            """UPDATE custom_style_presets SET name = ?, description = ?, narrative_style_id = ?,
+            visual_profile_id = ?, overrides_json = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?""",
+            (payload.name.strip(), payload.description.strip(), payload.narrative_style_id,
+             payload.visual_profile_id, json.dumps(payload.overrides, ensure_ascii=False), preset_id),
+        )
+        if cursor.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Preset kustom tidak ditemukan.")
+        row = conn.execute("SELECT * FROM custom_style_presets WHERE id = ?", (preset_id,)).fetchone()
+    result = dict(row)
+    result["overrides"] = json.loads(result.pop("overrides_json"))
+    return result
+
+
+@router.delete("/api/styles/custom-presets/{preset_id}", status_code=204)
+def delete_custom_preset(preset_id: int):
+    with database_connection() as conn:
+        cursor = conn.execute("DELETE FROM custom_style_presets WHERE id = ?", (preset_id,))
+        if cursor.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Preset kustom tidak ditemukan.")
+    return None
