@@ -208,32 +208,32 @@ def _direct_asset_brief(scene: dict[str, Any], index: int) -> dict[str, Any]:
 
 def _asset_prompt_block(asset: dict[str, Any]) -> str:
     return (
-        f"ASSET {asset['asset_id']} | {asset['asset_type']} | prioritas {asset['priority']}\\n"
-        f"ALASAN: {asset['reason']}\\n"
-        f"BRIEF: {asset['subject_brief']}\\n"
-        f"PROMPT / SHOT LIST: {asset['generation_or_capture_prompt']}\\n"
-        f"KELOMPOK KONTINUITAS: {asset['continuity_group']} — {asset['continuity_requirements']}\\n"
-        f"VERIFIKASI: {asset['verification_requirements']}\\n"
+        f"ASSET {asset['asset_id']} | {asset['asset_type']} | prioritas {asset['priority']}\n"
+        f"ALASAN: {asset['reason']}\n"
+        f"BRIEF: {asset['subject_brief']}\n"
+        f"PROMPT / SHOT LIST: {asset['generation_or_capture_prompt']}\n"
+        f"KELOMPOK KONTINUITAS: {asset['continuity_group']} — {asset['continuity_requirements']}\n"
+        f"VERIFIKASI: {asset['verification_requirements']}\n"
         "STATUS: aset belum dibuat atau diambil; perlu sourcing/capture dan review manual."
     )
 
 
 def _scene_prompt_block(scene: dict[str, Any]) -> str:
     return (
-        f"SCENE {scene['scene_number']} ({scene['duration_seconds']}s)\\n"
-        f"NARASI (jangan diubah): {scene['narration']}\\n"
-        f"VISUAL AWAL: {scene['visual_direction']}\\n"
-        f"JENIS VISUAL: {scene['visual_kind']}\\n"
-        f"SHOT: {scene['shot_type']}\\n"
-        f"KOMPOSISI: {scene['composition']}\\n"
-        f"KAMERA: {scene['camera_direction']} | profil: {scene['camera_profile']}\\n"
-        f"LINGKUNGAN: {scene['environment']} | cahaya: {scene['lighting']} | kepadatan: {scene['visual_density']}\\n"
-        f"TEKS LAYAR: {scene['on_screen_text'] or 'Tidak perlu teks tambahan'}\\n"
-        f"AREA SUBTITLE: {scene['subtitle_safe_area']}\\n"
-        f"KESINAMBUNGAN: {scene['continuity']}\\n"
-        f"TRANSISI KELUAR: {scene['transition_out']}\\n"
-        f"AUDIO: {scene['audio_notes']}\\n"
-        f"CATATAN: {scene['generation_note']}\\n"
+        f"SCENE {scene['scene_number']} ({scene['duration_seconds']}s)\n"
+        f"NARASI (jangan diubah): {scene['narration']}\n"
+        f"VISUAL AWAL: {scene['visual_direction']}\n"
+        f"JENIS VISUAL: {scene['visual_kind']}\n"
+        f"SHOT: {scene['shot_type']}\n"
+        f"KOMPOSISI: {scene['composition']}\n"
+        f"KAMERA: {scene['camera_direction']} | profil: {scene['camera_profile']}\n"
+        f"LINGKUNGAN: {scene['environment']} | cahaya: {scene['lighting']} | kepadatan: {scene['visual_density']}\n"
+        f"TEKS LAYAR: {scene['on_screen_text'] or 'Tidak perlu teks tambahan'}\n"
+        f"AREA SUBTITLE: {scene['subtitle_safe_area']}\n"
+        f"KESINAMBUNGAN: {scene['continuity']}\n"
+        f"TRANSISI KELUAR: {scene['transition_out']}\n"
+        f"AUDIO: {scene['audio_notes']}\n"
+        f"CATATAN: {scene['generation_note']}\n"
         f"ARAHAN ASET: {_asset_prompt_block(scene['asset_briefs'][0])}"
     )
 
