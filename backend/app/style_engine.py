@@ -100,6 +100,19 @@ def create_muse_pack(payload: MusePackRequest):
         effective_visual["color"]["palette"] = palette
     if "subtitle_rule" in locked_fields and subtitle_rule:
         effective_visual["subtitle"]["channel_rule"] = subtitle_rule
+    if "canvas" in locked_fields and identity.get("default_canvas_ratio"):
+        effective_visual["canvas"]["aspect_ratio"] = identity["default_canvas_ratio"]
+    if "branding" in locked_fields:
+        effective_visual.setdefault("branding", {})
+        effective_visual["branding"].update({
+            "channel_name": identity.get("channel_name", ""),
+            "logo_instruction": identity.get("logo_instruction", ""),
+            "watermark_text": identity.get("watermark_text", ""),
+        })
+    if "typography" in locked_fields and identity.get("typography"):
+        effective_visual["subtitle"]["font"] = identity["typography"]
+    if "brand_voice" in locked_fields and identity.get("brand_voice"):
+        effective_visual["brand_voice"] = identity["brand_voice"]
 
     canvas = effective_visual["canvas"]
     subtitle = effective_visual["subtitle"]
@@ -110,6 +123,7 @@ def create_muse_pack(payload: MusePackRequest):
         f"Struktur: {narrative['writing_rules']['story_structure']}. "
         f"Ritme: {narrative['writing_rules']['sentence_rhythm']}. "
         f"Profil visual: {visual['name']}. Lingkungan: {effective_visual['background']['environment']}. "
+        f"Identitas kanal: {identity.get('channel_name', 'tanpa nama kanal')}; gaya merek: {identity.get('brand_voice', 'ikuti gaya narasi terpilih')}. "
         f"Color grading: {effective_visual['color']['grading']}; palet: {effective_visual['color'].get('palette', 'default')}. "
         f"Gerak kamera: {', '.join(effective_visual['motion']['camera'])}. "
         "Jaga konsistensi objek, lokasi, pencahayaan, dan palet antarscene."
