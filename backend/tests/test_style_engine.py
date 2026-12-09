@@ -298,3 +298,84 @@ def test_cp21_visual_assets_are_in_scene_and_muse_prompt_with_continuity():
     assert first["asset_status"] == "needs_creation_or_sourcing"
     assert "ARAHAN ASET" in result["muse_prompt"]
     assert "STATUS: aset belum dibuat" in result["muse_prompt"]
+
+
+
+def test_cp22_visual_asset_plan_persists_and_lists_items(monkeypatch, tmp_path):
+    from app.config import settings
+    from app.database import initialize_database
+    from app.style_engine import (
+        VisualAssetPlanSaveRequest,
+        VisualAssetItemInput,
+        save_visual_asset_plan,
+        list_visual_asset_plans,
+        get_visual_asset_plan,
+    )
+
+    monkeypatch.setattr(settings, "db_path", tmp_path / "asset-tracker.sqlite3")
+    initialize_database()
+    payload = VisualAssetPlanSaveRequest(
+        title="AI Android",
+        topic="Tutorial AI di Android",
+        content_format="youtube_short",
+        assets=[VisualAssetItemInput(
+            asset_id="scene-1-asset-1",
+            scene_number=1,
+            asset_type="screen_recording",
+            priority="high",
+            reason="Perlu UI asli.",
+            subject_brief="Rekam pengaturan aplikasi.",
+            generation_or_capture_prompt="Rekam aplikasi nyata.",
+            continuity_group="continuity:screen_recording",
+            continuity_requirements="Pertahankan versi aplikasi.",
+            verification_requirements="Periksa alur menu pada perangkat.",
+        )],
+    )
+    saved = save_visual_asset_plan(payload)
+    assert saved["plan"]["title"] == "AI Android"
+    assert saved["items"][0]["status"] == "planned"
+    listing = list_visual_asset_plans()
+    assert listing["items"][0]["asset_count"] == 1
+    detail = get_visual_asset_plan(saved["plan"]["id"])
+    assert detail["items"][0]["asset_id"] == "scene-1-asset-1"
+
+
+def test_cp22_verified_asset_requires_source_and_verification_notes(monkeypatch, tmp_path):
+    from fastapi import HTTPException
+    from app.config import settings
+    from app.database import initialize_database
+    from app.style_engine import (
+        VisualAssetPlanSaveRequest,
+        VisualAssetItemInput,
+        VisualAssetItemUpdate,
+        save_visual_asset_plan,
+        update_visual_asset_item,
+    )
+
+    monkeypatch.setattr(settings, "db_path", tmp_path / "asset-verify.sqlite3")
+    initialize_database()
+    saved = save_visual_asset_plan(VisualAssetPlanSaveRequest(
+        title="Dokumenter AI",
+        topic="Sejarah AI",
+        content_format="youtube_long",
+        assets=[VisualAssetItemInput(
+            asset_id="scene-1-asset-1", scene_number=1, asset_type="b_roll",
+            reason="Konteks historis.", subject_brief="Footage dokumenter.",
+            generation_or_capture_prompt="Cari arsip berlisensi.",
+            continuity_group="continuity:b_roll",
+            continuity_requirements="Pertahankan periode.",
+            verification_requirements="Verifikasi lisensi dan tanggal.",
+        )],
+    ))
+    item_id = saved["items"][0]["id"]
+    with pytest.raises(HTTPException) as error:
+        update_visual_asset_item(item_id, VisualAssetItemUpdate(status="verified"))
+    assert error.value.status_code == 422
+    updated = update_visual_asset_item(item_id, VisualAssetItemUpdate(
+        status="verified",
+        source_reference="https://example.org/archive-item",
+        license_notes="CC BY 4.0; atribusi wajib.",
+        verification_notes="Tanggal, lokasi, dan lisensi sudah diperiksa.",
+    ))
+    assert updated["status"] == "verified"
+    assert updated["source_reference"].startswith("https://")
