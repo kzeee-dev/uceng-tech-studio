@@ -1,6 +1,6 @@
 # CP-22 — Visual Asset Production Tracker
 
-Status: IMPLEMENTED — automated CI validation pending.
+Status: IMPLEMENTED — GitHub Actions CI PASS; on-device persistence/UI smoke test pending.
 
 ## Delivered
 - Persistent SQLite tables for visual asset plans and individual scene assets.
@@ -17,5 +17,7 @@ Status: IMPLEMENTED — automated CI validation pending.
 
 ## Verification
 - Added backend tests for plan persistence/list/detail and verified-status guardrails.
-- First CI run #48336983647: frontend TypeScript/Vite build passed. Two new backend tests initially failed during teardown because the tests tried to monkeypatch the read-only `db_path` property. Corrected both to patch `database_path`, the supported setting. The corrected fixture revision is queued for full revalidation.
+- First CI run #48336983647: frontend TypeScript/Vite build passed. Two new backend tests initially failed during teardown because the tests tried to monkeypatch the read-only `db_path` property. Corrected both to patch `database_path`, the supported setting. Revalidation run #48337205038: PASS — backend pytest 58 passed, frontend TypeScript + Vite production build PASS, clean source package assembly PASS, artifact upload PASS.
+- Tested commit: f825c7e63cc42241d7a83074ed6490a91faf26df.
+- Artifact: uceng-tech-studio-v0.5.0; 224,093 bytes; SHA-256 362b4dd63df8e79d193a1569ff784bbc3c2e03d5eb283f11c644aaa98382ab10; expires 2027-01-08 15:31:44 UTC.
 - On-device persistence/UI smoke test: pending.
