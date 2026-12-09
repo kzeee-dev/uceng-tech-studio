@@ -1,0 +1,1661 @@
+{
+  "schema_version": 1,
+  "catalog_id": "uceng.narrative_styles.id",
+  "locale": "id-ID",
+  "count": 100,
+  "editorial_note": "Gaya adalah kerangka editorial, bukan jaminan viral. Kualitas ditentukan oleh relevansi, orisinalitas, akurasi, dan eksekusi.",
+  "categories": [
+    {
+      "id": "technology",
+      "name": "Teknologi",
+      "style_count": 10
+    },
+    {
+      "id": "documentary",
+      "name": "Dokumenter",
+      "style_count": 10
+    },
+    {
+      "id": "mystery",
+      "name": "Misteri & Suspense",
+      "style_count": 10
+    },
+    {
+      "id": "social",
+      "name": "Konten Pendek & Sosial",
+      "style_count": 10
+    },
+    {
+      "id": "emotional",
+      "name": "Emosional & Motivasi",
+      "style_count": 10
+    },
+    {
+      "id": "business",
+      "name": "Bisnis & Ekonomi",
+      "style_count": 10
+    },
+    {
+      "id": "education",
+      "name": "Pendidikan & Sains",
+      "style_count": 10
+    },
+    {
+      "id": "journalism",
+      "name": "Jurnalistik & Analisis",
+      "style_count": 10
+    },
+    {
+      "id": "adventure",
+      "name": "Petualangan & Eksplorasi",
+      "style_count": 10
+    },
+    {
+      "id": "cinematic",
+      "name": "Sinematik & Naratif",
+      "style_count": 10
+    }
+  ],
+  "styles": [
+    {
+      "id": "narrative.tech_documentary",
+      "name": "Tech Documentary",
+      "category": "technology",
+      "category_label": "Teknologi",
+      "description": "Uraikan evolusi teknologi dari masalah awal hingga dampaknya.",
+      "writing_rules": {
+        "opening": "Mulai dari perubahan teknologi yang sudah terbukti.",
+        "story_structure": "masalah → terobosan → cara kerja → dampak → tantangan",
+        "sentence_rhythm": "tenang-presisi",
+        "emotional_profile": "curious",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.ai_explainer",
+      "name": "AI Explainer",
+      "category": "technology",
+      "category_label": "Teknologi",
+      "description": "Jelaskan AI dengan analogi yang kemudian diuji batasnya.",
+      "writing_rules": {
+        "opening": "Mulai dengan pertanyaan awam tentang AI.",
+        "story_structure": "analogi → konsep → contoh → batasan → ringkasan",
+        "sentence_rhythm": "jelas-bertahap",
+        "emotional_profile": "curious",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.developer_deep_dive",
+      "name": "Developer Deep Dive",
+      "category": "technology",
+      "category_label": "Teknologi",
+      "description": "Kupas detail implementasi, arsitektur, dan trade-off engineering.",
+      "writing_rules": {
+        "opening": "Mulai dari problem teknis yang spesifik.",
+        "story_structure": "problem → desain → implementasi → trade-off → evaluasi",
+        "sentence_rhythm": "padat-presisi",
+        "emotional_profile": "intellectual",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.programming_tutorial",
+      "name": "Programming Tutorial",
+      "category": "technology",
+      "category_label": "Teknologi",
+      "description": "Ajarkan satu hasil coding melalui langkah yang bisa diuji.",
+      "writing_rules": {
+        "opening": "Mulai dengan hasil akhir yang akan dibuat.",
+        "story_structure": "tujuan → prasyarat → langkah → verifikasi → troubleshooting",
+        "sentence_rhythm": "instruksional",
+        "emotional_profile": "helpful",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.code_walkthrough",
+      "name": "Code Walkthrough",
+      "category": "technology",
+      "category_label": "Teknologi",
+      "description": "Telusuri alur kode dari input sampai output.",
+      "writing_rules": {
+        "opening": "Mulai dengan fungsi dan kontrak kode.",
+        "story_structure": "tujuan → struktur → fungsi → alur eksekusi → modifikasi",
+        "sentence_rhythm": "presisi",
+        "emotional_profile": "focused",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.tech_investigation",
+      "name": "Tech Investigation",
+      "category": "technology",
+      "category_label": "Teknologi",
+      "description": "Uji klaim teknologi melalui metode dan bukti.",
+      "writing_rules": {
+        "opening": "Mulai dengan klaim yang dapat diuji.",
+        "story_structure": "klaim → metode → hasil → batas uji → verdict",
+        "sentence_rhythm": "metodis",
+        "emotional_profile": "skeptical",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.future_tech",
+      "name": "Future Tech Storytelling",
+      "category": "technology",
+      "category_label": "Teknologi",
+      "description": "Jelajahi skenario masa depan yang berakar pada riset hari ini.",
+      "writing_rules": {
+        "opening": "Mulai dengan skenario yang masuk akal.",
+        "story_structure": "tren → teknologi → skenario → hambatan → implikasi",
+        "sentence_rhythm": "spekulatif-terukur",
+        "emotional_profile": "wonder",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.cybersecurity",
+      "name": "Cybersecurity Explainer",
+      "category": "technology",
+      "category_label": "Teknologi",
+      "description": "Terangkan ancaman dan mitigasi dengan fokus defensif.",
+      "writing_rules": {
+        "opening": "Mulai dari risiko yang relevan bagi audiens.",
+        "story_structure": "ancaman → mekanisme → dampak → mitigasi → checklist",
+        "sentence_rhythm": "jelas-waspada",
+        "emotional_profile": "alert",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.open_source",
+      "name": "Open Source Case Study",
+      "category": "technology",
+      "category_label": "Teknologi",
+      "description": "Ulas proyek, lisensi, arsitektur, dan komunitas open-source.",
+      "writing_rules": {
+        "opening": "Mulai dari masalah yang diselesaikan proyek.",
+        "story_structure": "kebutuhan → repo/lisensi → arsitektur → kontribusi → batas",
+        "sentence_rhythm": "teknis-praktis",
+        "emotional_profile": "practical",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.tech_myth",
+      "name": "Tech Myth Buster",
+      "category": "technology",
+      "category_label": "Teknologi",
+      "description": "Periksa miskonsepsi teknologi dengan bukti dan nuansa.",
+      "writing_rules": {
+        "opening": "Mulai dari mitos populer yang spesifik.",
+        "story_structure": "mitos → asal kepercayaan → bukti → koreksi → aturan praktis",
+        "sentence_rhythm": "langsung-kontras",
+        "emotional_profile": "clarifying",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.classic_documentary",
+      "name": "Classic Documentary",
+      "category": "documentary",
+      "category_label": "Dokumenter",
+      "description": "Paparkan topik secara objektif dengan konteks dan bukti.",
+      "writing_rules": {
+        "opening": "Mulai dengan fakta inti dan relevansinya.",
+        "story_structure": "pengantar → konteks → bukti → analisis → simpulan",
+        "sentence_rhythm": "observasional",
+        "emotional_profile": "informative",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.historical_documentary",
+      "name": "Historical Documentary",
+      "category": "documentary",
+      "category_label": "Dokumenter",
+      "description": "Bangun kronologi masa lalu dan jelaskan sebab-akibatnya.",
+      "writing_rules": {
+        "opening": "Mulai dari momen yang berdampak.",
+        "story_structure": "zaman → pemicu → kronologi → akibat → warisan",
+        "sentence_rhythm": "kronologis",
+        "emotional_profile": "reflective",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.scientific_documentary",
+      "name": "Scientific Documentary",
+      "category": "documentary",
+      "category_label": "Dokumenter",
+      "description": "Jelaskan metode, temuan, dan keterbatasan ilmiah.",
+      "writing_rules": {
+        "opening": "Mulai dengan pertanyaan yang bisa diuji.",
+        "story_structure": "pertanyaan → metode → temuan → limitasi → implikasi",
+        "sentence_rhythm": "presisi",
+        "emotional_profile": "curious",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.nature_documentary",
+      "name": "Nature Documentary",
+      "category": "documentary",
+      "category_label": "Dokumenter",
+      "description": "Amati perilaku, adaptasi, dan hubungan ekologi.",
+      "writing_rules": {
+        "opening": "Mulai dari perilaku alam yang spesifik.",
+        "story_structure": "habitat → perilaku → adaptasi → ekosistem → ancaman",
+        "sentence_rhythm": "sabar-observasional",
+        "emotional_profile": "wonder",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.biographical_documentary",
+      "name": "Biographical Documentary",
+      "category": "documentary",
+      "category_label": "Dokumenter",
+      "description": "Kisahkan kehidupan melalui keputusan dan titik balik.",
+      "writing_rules": {
+        "opening": "Mulai dengan pilihan yang menentukan hidup tokoh.",
+        "story_structure": "asal-usul → titik balik → perjuangan → hasil → warisan",
+        "sentence_rhythm": "humanis",
+        "emotional_profile": "respectful",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.social_documentary",
+      "name": "Social Documentary",
+      "category": "documentary",
+      "category_label": "Dokumenter",
+      "description": "Hubungkan pengalaman individu dengan pola sosial.",
+      "writing_rules": {
+        "opening": "Mulai dari situasi nyata dan relevan.",
+        "story_structure": "individu → pola → penyebab → dampak → respons",
+        "sentence_rhythm": "empatik-analitis",
+        "emotional_profile": "empathetic",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.archaeology",
+      "name": "Archaeology Storytelling",
+      "category": "documentary",
+      "category_label": "Dokumenter",
+      "description": "Hubungkan artefak dengan konteks peradaban dan metode riset.",
+      "writing_rules": {
+        "opening": "Mulai dari artefak yang ditemukan.",
+        "story_structure": "artefak → metode → konteks → interpretasi → misteri tersisa",
+        "sentence_rhythm": "deliberate",
+        "emotional_profile": "wonder",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.geopolitical",
+      "name": "Geopolitical Analysis",
+      "category": "documentary",
+      "category_label": "Dokumenter",
+      "description": "Analisis aktor, kepentingan, dan konsekuensi kebijakan.",
+      "writing_rules": {
+        "opening": "Mulai dari keputusan strategis yang aktual.",
+        "story_structure": "aktor → kepentingan → sejarah → skenario → konsekuensi",
+        "sentence_rhythm": "analitis",
+        "emotional_profile": "serious",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.expedition",
+      "name": "Expedition Documentary",
+      "category": "documentary",
+      "category_label": "Dokumenter",
+      "description": "Ceritakan proses eksplorasi dan penemuan lapangan.",
+      "writing_rules": {
+        "opening": "Mulai dari lokasi dan tujuan ekspedisi.",
+        "story_structure": "lokasi → persiapan → observasi → penemuan → makna",
+        "sentence_rhythm": "ekspansif",
+        "emotional_profile": "wonder",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.human_interest",
+      "name": "Human Interest Documentary",
+      "category": "documentary",
+      "category_label": "Dokumenter",
+      "description": "Lihat isu besar melalui pengalaman manusia yang terverifikasi.",
+      "writing_rules": {
+        "opening": "Mulai dari pengalaman individu yang relevan.",
+        "story_structure": "individu → konteks → hambatan → respons → implikasi",
+        "sentence_rhythm": "empatik",
+        "emotional_profile": "empathetic",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.mystery",
+      "name": "Mystery Narration",
+      "category": "mystery",
+      "category_label": "Misteri & Suspense",
+      "description": "Bangun satu pertanyaan utama dan ungkap petunjuk bertahap.",
+      "writing_rules": {
+        "opening": "Mulai dengan pertanyaan spesifik.",
+        "story_structure": "misteri → petunjuk → dugaan → bukti → pengungkapan",
+        "sentence_rhythm": "terkontrol",
+        "emotional_profile": "curious",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.suspense",
+      "name": "Suspense Storytelling",
+      "category": "mystery",
+      "category_label": "Misteri & Suspense",
+      "description": "Bangun antisipasi terhadap konsekuensi yang mendekat.",
+      "writing_rules": {
+        "opening": "Mulai tepat sebelum keputusan penting.",
+        "story_structure": "ancaman → tenggat → hambatan → pilihan → konsekuensi",
+        "sentence_rhythm": "menegang",
+        "emotional_profile": "tense",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.slow_burn",
+      "name": "Slow-Burn Storytelling",
+      "category": "mystery",
+      "category_label": "Misteri & Suspense",
+      "description": "Bangun ketegangan melalui detail kecil yang saling terkait.",
+      "writing_rules": {
+        "opening": "Mulai dengan kejanggalan halus.",
+        "story_structure": "normalitas → anomali → pola → eskalasi → resolusi",
+        "sentence_rhythm": "lambat-meningkat",
+        "emotional_profile": "uneasy",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.plot_twist",
+      "name": "Plot Twist Storytelling",
+      "category": "mystery",
+      "category_label": "Misteri & Suspense",
+      "description": "Siapkan petunjuk adil yang mengubah pemahaman penonton.",
+      "writing_rules": {
+        "opening": "Mulai dengan fakta benar yang belum lengkap.",
+        "story_structure": "premis → petunjuk → dugaan → bukti baru → makna baru",
+        "sentence_rhythm": "reveal-terukur",
+        "emotional_profile": "surprise",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.investigative_mystery",
+      "name": "Investigative Mystery",
+      "category": "mystery",
+      "category_label": "Misteri & Suspense",
+      "description": "Telusuri pertanyaan melalui bukti yang bisa diperiksa.",
+      "writing_rules": {
+        "opening": "Mulai dari kontradiksi yang terdokumentasi.",
+        "story_structure": "pertanyaan → sumber → verifikasi → temuan → batas kesimpulan",
+        "sentence_rhythm": "metodis",
+        "emotional_profile": "curious",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.true_crime",
+      "name": "True Crime Documentary",
+      "category": "mystery",
+      "category_label": "Misteri & Suspense",
+      "description": "Bahas kasus kriminal secara hormat dan berbasis dokumen.",
+      "writing_rules": {
+        "opening": "Mulai dari konteks kasus, bukan sensasi.",
+        "story_structure": "konteks → kronologi → penyelidikan → proses hukum → dampak",
+        "sentence_rhythm": "tertahan-serius",
+        "emotional_profile": "somber",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.unsolved_case",
+      "name": "Unsolved Case Documentary",
+      "category": "mystery",
+      "category_label": "Misteri & Suspense",
+      "description": "Pisahkan fakta, teori, dan hal yang belum diketahui.",
+      "writing_rules": {
+        "opening": "Mulai dari status kasus yang terverifikasi.",
+        "story_structure": "latar → kronologi → bukti → teori → status terkini",
+        "sentence_rhythm": "hati-hati",
+        "emotional_profile": "serious",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.horror",
+      "name": "Horror Narration",
+      "category": "mystery",
+      "category_label": "Misteri & Suspense",
+      "description": "Bangun rasa takut lewat suasana dan antisipasi.",
+      "writing_rules": {
+        "opening": "Mulai dari kejanggalan konkret.",
+        "story_structure": "setting → anomali → eskalasi → konfrontasi → aftermath",
+        "sentence_rhythm": "lambat-ke-cepat",
+        "emotional_profile": "fear",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.paranormal",
+      "name": "Paranormal Storytelling",
+      "category": "mystery",
+      "category_label": "Misteri & Suspense",
+      "description": "Paparkan laporan pengalaman sambil menyajikan alternatif penjelasan.",
+      "writing_rules": {
+        "opening": "Mulai dari laporan atau kesaksian.",
+        "story_structure": "laporan → konteks → pengalaman → alternatif → kesimpulan terbuka",
+        "sentence_rhythm": "misterius-terukur",
+        "emotional_profile": "uncanny",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.noir",
+      "name": "Noir Investigation",
+      "category": "mystery",
+      "category_label": "Misteri & Suspense",
+      "description": "Gunakan observasi dingin dan detail untuk mengurai misteri.",
+      "writing_rules": {
+        "opening": "Mulai dengan detail lokasi atau bukti.",
+        "story_structure": "observasi → petunjuk → konflik → pengungkapan → refleksi",
+        "sentence_rhythm": "kering-terkontrol",
+        "emotional_profile": "suspicious",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.fast_paced",
+      "name": "Fast-Paced Viral",
+      "category": "social",
+      "category_label": "Konten Pendek & Sosial",
+      "description": "Sampaikan ide inti dengan cepat tanpa menghilangkan konteks.",
+      "writing_rules": {
+        "opening": "Mulai dengan manfaat atau fakta spesifik.",
+        "story_structure": "hook → tiga beat inti → payoff → CTA",
+        "sentence_rhythm": "cepat",
+        "emotional_profile": "energetic",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.curiosity_hook",
+      "name": "Curiosity Hook",
+      "category": "social",
+      "category_label": "Konten Pendek & Sosial",
+      "description": "Bangun rasa ingin tahu dengan pertanyaan yang benar-benar dijawab.",
+      "writing_rules": {
+        "opening": "Mulai dengan gap informasi yang jujur.",
+        "story_structure": "pertanyaan → petunjuk → jawaban parsial → jawaban final",
+        "sentence_rhythm": "teasing",
+        "emotional_profile": "curious",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.shock_reveal",
+      "name": "Shock and Reveal",
+      "category": "social",
+      "category_label": "Konten Pendek & Sosial",
+      "description": "Sajikan fakta mengejutkan lalu beri konteks yang tepat.",
+      "writing_rules": {
+        "opening": "Mulai dari fakta kuat yang terverifikasi.",
+        "story_structure": "fakta → konteks → bukti → makna → payoff",
+        "sentence_rhythm": "punchy",
+        "emotional_profile": "surprise",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.listicle",
+      "name": "Listicle Narration",
+      "category": "social",
+      "category_label": "Konten Pendek & Sosial",
+      "description": "Susun daftar dengan kriteria konsisten dan alasan tiap item.",
+      "writing_rules": {
+        "opening": "Mulai dengan manfaat daftar.",
+        "story_structure": "kriteria → item → alasan → perbandingan → pilihan",
+        "sentence_rhythm": "snappy",
+        "emotional_profile": "light",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.countdown",
+      "name": "Countdown Top Ten",
+      "category": "social",
+      "category_label": "Konten Pendek & Sosial",
+      "description": "Bangun progresi nilai dari item pembuka menuju puncak.",
+      "writing_rules": {
+        "opening": "Mulai dengan teaser posisi teratas.",
+        "story_structure": "urutan turun → alasan → puncak → recap",
+        "sentence_rhythm": "eskalatif",
+        "emotional_profile": "anticipatory",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.fun_facts",
+      "name": "Fun Facts",
+      "category": "social",
+      "category_label": "Konten Pendek & Sosial",
+      "description": "Bagikan fakta ringkas dengan konteks yang membuatnya menarik.",
+      "writing_rules": {
+        "opening": "Mulai dari fakta kontraintuitif.",
+        "story_structure": "fakta → konteks → alasan menarik → transisi",
+        "sentence_rhythm": "ringan",
+        "emotional_profile": "playful",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.conversational",
+      "name": "Conversational Viral",
+      "category": "social",
+      "category_label": "Konten Pendek & Sosial",
+      "description": "Gunakan bahasa akrab seolah bicara langsung kepada satu orang.",
+      "writing_rules": {
+        "opening": "Mulai dari observasi sehari-hari.",
+        "story_structure": "observasi → insight → contoh → simpulan → ajakan",
+        "sentence_rhythm": "santai",
+        "emotional_profile": "friendly",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.comedy_explainer",
+      "name": "Comedy Explainer",
+      "category": "social",
+      "category_label": "Konten Pendek & Sosial",
+      "description": "Gunakan humor relevan untuk memperjelas konsep.",
+      "writing_rules": {
+        "opening": "Mulai dengan analogi atau situasi lucu.",
+        "story_structure": "setup → humor → konsep → contoh → callback",
+        "sentence_rhythm": "playful",
+        "emotional_profile": "amused",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.myth_fact",
+      "name": "Myth vs Fact",
+      "category": "social",
+      "category_label": "Konten Pendek & Sosial",
+      "description": "Bandingkan klaim umum dengan bukti dan nuansa.",
+      "writing_rules": {
+        "opening": "Mulai dengan mitos yang sering terdengar.",
+        "story_structure": "klaim → status bukti → fakta → nuansa → simpulan",
+        "sentence_rhythm": "kontras",
+        "emotional_profile": "clarifying",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.micro_learning",
+      "name": "Micro-Learning",
+      "category": "social",
+      "category_label": "Konten Pendek & Sosial",
+      "description": "Ajarkan satu konsep dan satu tindakan praktis dalam durasi pendek.",
+      "writing_rules": {
+        "opening": "Mulai dengan hasil belajar.",
+        "story_structure": "tujuan → konsep → contoh → latihan mini → recap",
+        "sentence_rhythm": "padat-jelas",
+        "emotional_profile": "helpful",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.emotional",
+      "name": "Emotional Storytelling",
+      "category": "emotional",
+      "category_label": "Emosional & Motivasi",
+      "description": "Bangun perjalanan emosi melalui konflik dan perubahan yang nyata.",
+      "writing_rules": {
+        "opening": "Mulai dengan momen manusiawi yang konkret.",
+        "story_structure": "situasi → kebutuhan → konflik → titik balik → refleksi",
+        "sentence_rhythm": "hangat-ke-intens",
+        "emotional_profile": "empathetic",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.inspirational",
+      "name": "Inspirational Story",
+      "category": "emotional",
+      "category_label": "Emosional & Motivasi",
+      "description": "Angkat perjuangan tanpa menjanjikan hasil instan.",
+      "writing_rules": {
+        "opening": "Mulai dari hambatan nyata.",
+        "story_structure": "tantangan → usaha → kegagalan → kemajuan → pelajaran",
+        "sentence_rhythm": "uplifting",
+        "emotional_profile": "hopeful",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.motivational",
+      "name": "Motivational Narration",
+      "category": "emotional",
+      "category_label": "Emosional & Motivasi",
+      "description": "Arahkan audiens pada tindakan realistis dan terukur.",
+      "writing_rules": {
+        "opening": "Mulai dengan kebiasaan atau masalah yang bisa diubah.",
+        "story_structure": "tantangan → perspektif → langkah kecil → komitmen",
+        "sentence_rhythm": "tegas-energik",
+        "emotional_profile": "energizing",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.heartwarming",
+      "name": "Heartwarming Story",
+      "category": "emotional",
+      "category_label": "Emosional & Motivasi",
+      "description": "Soroti kebaikan dan hubungan melalui detail sederhana.",
+      "writing_rules": {
+        "opening": "Mulai dari gestur kecil yang bermakna.",
+        "story_structure": "pertemuan → tindakan → dampak → makna",
+        "sentence_rhythm": "lembut",
+        "emotional_profile": "warm",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.tragic",
+      "name": "Tragic Storytelling",
+      "category": "emotional",
+      "category_label": "Emosional & Motivasi",
+      "description": "Bahas kehilangan dengan empati dan tanpa eksploitasi.",
+      "writing_rules": {
+        "opening": "Mulai dari dampak manusiawi secara hormat.",
+        "story_structure": "konteks → peristiwa → konsekuensi → respons → refleksi",
+        "sentence_rhythm": "tertahan",
+        "emotional_profile": "somber",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.personal_journey",
+      "name": "Personal Journey",
+      "category": "emotional",
+      "category_label": "Emosional & Motivasi",
+      "description": "Ceritakan perubahan perspektif sepanjang perjalanan.",
+      "writing_rules": {
+        "opening": "Mulai dari kondisi sebelum perubahan.",
+        "story_structure": "awal → keputusan → hambatan → pelajaran → kondisi kini",
+        "sentence_rhythm": "reflektif",
+        "emotional_profile": "intimate",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.redemption",
+      "name": "Redemption Story",
+      "category": "emotional",
+      "category_label": "Emosional & Motivasi",
+      "description": "Fokus pada tanggung jawab dan bukti perubahan.",
+      "writing_rules": {
+        "opening": "Mulai dari kesalahan dan konsekuensinya.",
+        "story_structure": "kesalahan → dampak → tanggung jawab → perbaikan → hasil",
+        "sentence_rhythm": "terukur",
+        "emotional_profile": "hopeful",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.survival",
+      "name": "Survival Story",
+      "category": "emotional",
+      "category_label": "Emosional & Motivasi",
+      "description": "Jelaskan keputusan bertahan dengan fokus konteks dan keselamatan.",
+      "writing_rules": {
+        "opening": "Mulai dari tantangan paling mendesak.",
+        "story_structure": "situasi → sumber daya → keputusan → titik kritis → pemulihan",
+        "sentence_rhythm": "tegang-kelega",
+        "emotional_profile": "resilient",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.philosophical",
+      "name": "Philosophical Reflection",
+      "category": "emotional",
+      "category_label": "Emosional & Motivasi",
+      "description": "Hubungkan pengalaman dengan pertanyaan mendasar.",
+      "writing_rules": {
+        "opening": "Mulai dengan paradoks atau pertanyaan.",
+        "story_structure": "pengamatan → pertanyaan → perspektif → refleksi",
+        "sentence_rhythm": "lambat",
+        "emotional_profile": "contemplative",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.nostalgic",
+      "name": "Nostalgic Storytelling",
+      "category": "emotional",
+      "category_label": "Emosional & Motivasi",
+      "description": "Bangkitkan kenangan melalui detail era dan perubahan waktu.",
+      "writing_rules": {
+        "opening": "Mulai dengan objek atau kebiasaan khas masa lalu.",
+        "story_structure": "pemicu → ingatan → konteks era → perubahan → makna",
+        "sentence_rhythm": "hangat-reflektif",
+        "emotional_profile": "nostalgic",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.business_doc",
+      "name": "Business Documentary",
+      "category": "business",
+      "category_label": "Bisnis & Ekonomi",
+      "description": "Uraikan model bisnis dan keputusan perusahaan.",
+      "writing_rules": {
+        "opening": "Mulai dari masalah pelanggan.",
+        "story_structure": "masalah → model → pertumbuhan → tekanan → pelajaran",
+        "sentence_rhythm": "terukur",
+        "emotional_profile": "analytical",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.entrepreneur",
+      "name": "Entrepreneur Story",
+      "category": "business",
+      "category_label": "Bisnis & Ekonomi",
+      "description": "Kisahkan keputusan dan eksperimen membangun usaha.",
+      "writing_rules": {
+        "opening": "Mulai dari titik awal yang nyata.",
+        "story_structure": "ide → validasi → produk → kegagalan → perkembangan",
+        "sentence_rhythm": "humanis",
+        "emotional_profile": "inspired",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.case_analysis",
+      "name": "Business Case Analysis",
+      "category": "business",
+      "category_label": "Bisnis & Ekonomi",
+      "description": "Evaluasi keputusan bisnis dengan opsi dan konsekuensi.",
+      "writing_rules": {
+        "opening": "Mulai dari keputusan yang diperdebatkan.",
+        "story_structure": "konteks → opsi → keputusan → hasil → alternatif",
+        "sentence_rhythm": "terstruktur",
+        "emotional_profile": "critical",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.financial",
+      "name": "Financial Explainer",
+      "category": "business",
+      "category_label": "Bisnis & Ekonomi",
+      "description": "Jelaskan konsep finansial dengan contoh dan asumsi eksplisit.",
+      "writing_rules": {
+        "opening": "Mulai dari keputusan uang sehari-hari.",
+        "story_structure": "konsep → contoh angka → risiko → opsi → ringkasan",
+        "sentence_rhythm": "hati-hati-jelas",
+        "emotional_profile": "practical",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.economic",
+      "name": "Economic Documentary",
+      "category": "business",
+      "category_label": "Bisnis & Ekonomi",
+      "description": "Hubungkan indikator ekonomi dengan dampak nyata.",
+      "writing_rules": {
+        "opening": "Mulai dari perubahan yang dirasakan publik.",
+        "story_structure": "indikator → faktor → kelompok terdampak → skenario → batas",
+        "sentence_rhythm": "analitis",
+        "emotional_profile": "serious",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.market",
+      "name": "Market Analysis",
+      "category": "business",
+      "category_label": "Bisnis & Ekonomi",
+      "description": "Bandingkan segmen, pemain, dan pendorong pasar.",
+      "writing_rules": {
+        "opening": "Mulai dengan pertanyaan pasar spesifik.",
+        "story_structure": "definisi → data → pemain → pendorong → risiko",
+        "sentence_rhythm": "data-led",
+        "emotional_profile": "analytical",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.brand",
+      "name": "Brand Storytelling",
+      "category": "business",
+      "category_label": "Bisnis & Ekonomi",
+      "description": "Ceritakan identitas merek dan keputusan di baliknya.",
+      "writing_rules": {
+        "opening": "Mulai dengan nilai atau masalah yang melahirkan merek.",
+        "story_structure": "asal → identitas → produk → pengalaman → evolusi",
+        "sentence_rhythm": "naratif",
+        "emotional_profile": "warm",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.innovation",
+      "name": "Innovation Breakdown",
+      "category": "business",
+      "category_label": "Bisnis & Ekonomi",
+      "description": "Uraikan nilai inovasi dan hambatan adopsi.",
+      "writing_rules": {
+        "opening": "Mulai dari masalah yang belum terpecahkan.",
+        "story_structure": "kebutuhan → solusi → mekanisme → adopsi → konsekuensi",
+        "sentence_rhythm": "eksploratif",
+        "emotional_profile": "curious",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.startup",
+      "name": "Startup Case Study",
+      "category": "business",
+      "category_label": "Bisnis & Ekonomi",
+      "description": "Telusuri pivot, model, dan pembelajaran startup.",
+      "writing_rules": {
+        "opening": "Mulai dengan masalah pengguna awal.",
+        "story_structure": "masalah → eksperimen → pivot → model → pelajaran",
+        "sentence_rhythm": "praktis",
+        "emotional_profile": "curious",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.business_lessons",
+      "name": "Business Lessons",
+      "category": "business",
+      "category_label": "Bisnis & Ekonomi",
+      "description": "Tarik pelajaran dari keputusan berhasil maupun gagal.",
+      "writing_rules": {
+        "opening": "Mulai dengan keputusan yang relevan.",
+        "story_structure": "kasus → konteks → keputusan → konsekuensi → pelajaran",
+        "sentence_rhythm": "langsung",
+        "emotional_profile": "practical",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.educational",
+      "name": "Educational Explainer",
+      "category": "education",
+      "category_label": "Pendidikan & Sains",
+      "description": "Bangun pemahaman dari definisi ke aplikasi.",
+      "writing_rules": {
+        "opening": "Mulai dengan pertanyaan inti.",
+        "story_structure": "definisi → contoh → prinsip → latihan → rangkuman",
+        "sentence_rhythm": "bertahap",
+        "emotional_profile": "supportive",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.eli5",
+      "name": "ELI5 Explanation",
+      "category": "education",
+      "category_label": "Pendidikan & Sains",
+      "description": "Jelaskan konsep rumit dengan bahasa keseharian.",
+      "writing_rules": {
+        "opening": "Mulai dari analogi sederhana.",
+        "story_structure": "analogi → konsep asli → batas analogi → contoh",
+        "sentence_rhythm": "sederhana",
+        "emotional_profile": "friendly",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.analogy",
+      "name": "Analogy-Based Teaching",
+      "category": "education",
+      "category_label": "Pendidikan & Sains",
+      "description": "Gunakan satu analogi konsisten untuk konsep abstrak.",
+      "writing_rules": {
+        "opening": "Mulai dengan situasi familiar.",
+        "story_structure": "analogi → pemetaan → konsep → batas analogi",
+        "sentence_rhythm": "terarah",
+        "emotional_profile": "curious",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.step_by_step",
+      "name": "Step-by-Step Explanation",
+      "category": "education",
+      "category_label": "Pendidikan & Sains",
+      "description": "Berikan instruksi berurutan dengan checkpoint.",
+      "writing_rules": {
+        "opening": "Mulai dari hasil akhir dan prasyarat.",
+        "story_structure": "persiapan → langkah → verifikasi → perbaikan",
+        "sentence_rhythm": "prosedural",
+        "emotional_profile": "confident",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.visual_learning",
+      "name": "Visual Learning Narration",
+      "category": "education",
+      "category_label": "Pendidikan & Sains",
+      "description": "Sinkronkan narasi dengan diagram dan label.",
+      "writing_rules": {
+        "opening": "Mulai dari visual ringkasan.",
+        "story_structure": "orientasi → konsep per shot → rangkuman visual",
+        "sentence_rhythm": "visual-first",
+        "emotional_profile": "clear",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.scientific_curiosity",
+      "name": "Scientific Curiosity",
+      "category": "education",
+      "category_label": "Pendidikan & Sains",
+      "description": "Bangun rasa ingin tahu dari fenomena yang dapat diuji.",
+      "writing_rules": {
+        "opening": "Mulai dengan pertanyaan eksperimen.",
+        "story_structure": "fenomena → dugaan → eksperimen → hasil → penjelasan",
+        "sentence_rhythm": "inquiry",
+        "emotional_profile": "wonder",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.deep_knowledge",
+      "name": "Deep Knowledge",
+      "category": "education",
+      "category_label": "Pendidikan & Sains",
+      "description": "Kupas prinsip dasar hingga konsekuensi lanjutan.",
+      "writing_rules": {
+        "opening": "Mulai dari fondasi penting.",
+        "story_structure": "dasar → mekanisme → kasus → implikasi → lanjutan",
+        "sentence_rhythm": "mendalam",
+        "emotional_profile": "intellectual",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.question_driven",
+      "name": "Question-Driven Learning",
+      "category": "education",
+      "category_label": "Pendidikan & Sains",
+      "description": "Gunakan satu pertanyaan untuk mengarahkan pembelajaran.",
+      "writing_rules": {
+        "opening": "Mulai dari pertanyaan audiens.",
+        "story_structure": "pertanyaan → subpertanyaan → jawaban → aplikasi → recap",
+        "sentence_rhythm": "dialogis",
+        "emotional_profile": "curious",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.case_study",
+      "name": "Case Study Teaching",
+      "category": "education",
+      "category_label": "Pendidikan & Sains",
+      "description": "Ajarkan konsep melalui kasus yang relevan.",
+      "writing_rules": {
+        "opening": "Mulai dari keputusan dalam kasus.",
+        "story_structure": "konteks → masalah → opsi → keputusan → pelajaran",
+        "sentence_rhythm": "aplikatif",
+        "emotional_profile": "practical",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.experiment",
+      "name": "Experiment Explainer",
+      "category": "education",
+      "category_label": "Pendidikan & Sains",
+      "description": "Jelaskan hipotesis, metode, hasil, dan keterbatasan percobaan.",
+      "writing_rules": {
+        "opening": "Mulai dengan prediksi yang dapat diuji.",
+        "story_structure": "hipotesis → metode → observasi → hasil → limitasi",
+        "sentence_rhythm": "metodis",
+        "emotional_profile": "curious",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.news_anchor",
+      "name": "News Anchor",
+      "category": "journalism",
+      "category_label": "Jurnalistik & Analisis",
+      "description": "Sampaikan berita dengan inti, konteks, dan atribusi jelas.",
+      "writing_rules": {
+        "opening": "Mulai dengan inti berita.",
+        "story_structure": "lead → fakta → konteks → pernyataan → perkembangan",
+        "sentence_rhythm": "ringkas-netral",
+        "emotional_profile": "neutral",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.investigative",
+      "name": "Investigative Journalism",
+      "category": "journalism",
+      "category_label": "Jurnalistik & Analisis",
+      "description": "Telusuri dokumen dan konfirmasi dari sumber primer.",
+      "writing_rules": {
+        "opening": "Mulai dengan pertanyaan publik yang bisa dibuktikan.",
+        "story_structure": "pertanyaan → metode → dokumen → konfirmasi → temuan",
+        "sentence_rhythm": "metodis",
+        "emotional_profile": "serious",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.editorial",
+      "name": "Editorial Commentary",
+      "category": "journalism",
+      "category_label": "Jurnalistik & Analisis",
+      "description": "Bangun opini dari tesis dan argumen transparan.",
+      "writing_rules": {
+        "opening": "Mulai dengan tesis jelas.",
+        "story_structure": "tesis → konteks → argumen → kontraargumen → simpulan",
+        "sentence_rhythm": "assertive",
+        "emotional_profile": "opinionated",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.critical_analysis",
+      "name": "Critical Analysis",
+      "category": "journalism",
+      "category_label": "Jurnalistik & Analisis",
+      "description": "Uji asumsi, bukti, dan konsekuensi sebuah klaim.",
+      "writing_rules": {
+        "opening": "Mulai dengan klaim yang diuji.",
+        "story_structure": "klaim → asumsi → bukti → alternatif → penilaian",
+        "sentence_rhythm": "analitis",
+        "emotional_profile": "skeptical",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.debate",
+      "name": "Debate and Argumentation",
+      "category": "journalism",
+      "category_label": "Jurnalistik & Analisis",
+      "description": "Paparkan posisi berbeda secara adil dan kuat.",
+      "writing_rules": {
+        "opening": "Mulai dengan pertanyaan yang diperdebatkan.",
+        "story_structure": "posisi A → alasan → posisi B → sanggahan → sintesis",
+        "sentence_rhythm": "terstruktur",
+        "emotional_profile": "intellectual",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.fact_check",
+      "name": "Fact Check",
+      "category": "journalism",
+      "category_label": "Jurnalistik & Analisis",
+      "description": "Periksa klaim melalui sumber dan konteks waktu.",
+      "writing_rules": {
+        "opening": "Mulai dengan klaim dan tanggalnya.",
+        "story_structure": "klaim → sumber primer → cek konteks → hasil → batas",
+        "sentence_rhythm": "presisi",
+        "emotional_profile": "skeptical",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.explainer_news",
+      "name": "News Explainer",
+      "category": "journalism",
+      "category_label": "Jurnalistik & Analisis",
+      "description": "Jelaskan mengapa berita penting dan apa konteksnya.",
+      "writing_rules": {
+        "opening": "Mulai dari perkembangan terbaru terverifikasi.",
+        "story_structure": "apa baru → latar → aktor → dampak → belum diketahui",
+        "sentence_rhythm": "jelas",
+        "emotional_profile": "informative",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.policy_analysis",
+      "name": "Policy Analysis",
+      "category": "journalism",
+      "category_label": "Jurnalistik & Analisis",
+      "description": "Analisis tujuan, mekanisme, dampak, dan trade-off kebijakan.",
+      "writing_rules": {
+        "opening": "Mulai dengan keputusan kebijakan.",
+        "story_structure": "tujuan → instrumen → dampak → kritik → evaluasi",
+        "sentence_rhythm": "analitis",
+        "emotional_profile": "serious",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.media_literacy",
+      "name": "Media Literacy",
+      "category": "journalism",
+      "category_label": "Jurnalistik & Analisis",
+      "description": "Ajarkan audiens mengevaluasi sumber dan framing.",
+      "writing_rules": {
+        "opening": "Mulai dengan contoh klaim viral.",
+        "story_structure": "klaim → sumber → framing → verifikasi → kebiasaan",
+        "sentence_rhythm": "edukatif",
+        "emotional_profile": "empowering",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.timeline_report",
+      "name": "Timeline Report",
+      "category": "journalism",
+      "category_label": "Jurnalistik & Analisis",
+      "description": "Susun kejadian kompleks dalam urutan waktu terverifikasi.",
+      "writing_rules": {
+        "opening": "Mulai dengan titik perubahan utama.",
+        "story_structure": "awal → milestone → respons → perkembangan → status",
+        "sentence_rhythm": "kronologis",
+        "emotional_profile": "focused",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.adventure",
+      "name": "Adventure Narration",
+      "category": "adventure",
+      "category_label": "Petualangan & Eksplorasi",
+      "description": "Bangun perjalanan melalui tujuan, rintangan, dan penemuan.",
+      "writing_rules": {
+        "opening": "Mulai dengan misi dan hambatan pertama.",
+        "story_structure": "misi → rintangan → pilihan → penemuan → hasil",
+        "sentence_rhythm": "dinamis",
+        "emotional_profile": "excited",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.travel",
+      "name": "Travel Storytelling",
+      "category": "adventure",
+      "category_label": "Petualangan & Eksplorasi",
+      "description": "Ceritakan tempat melalui pengalaman, budaya, dan konteks.",
+      "writing_rules": {
+        "opening": "Mulai dari momen khas destinasi.",
+        "story_structure": "kedatangan → pengalaman → pertemuan → insight → tips",
+        "sentence_rhythm": "percakapan",
+        "emotional_profile": "curious",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.lost_civilization",
+      "name": "Lost Civilization",
+      "category": "adventure",
+      "category_label": "Petualangan & Eksplorasi",
+      "description": "Bahas peninggalan dan hipotesis peradaban secara berbukti.",
+      "writing_rules": {
+        "opening": "Mulai dari artefak atau situs nyata.",
+        "story_structure": "bukti → konteks → kejayaan → perubahan → teori",
+        "sentence_rhythm": "misterius-terukur",
+        "emotional_profile": "wonder",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.ocean",
+      "name": "Ocean Exploration",
+      "category": "adventure",
+      "category_label": "Petualangan & Eksplorasi",
+      "description": "Jelajahi laut melalui riset, teknologi, dan ekosistem.",
+      "writing_rules": {
+        "opening": "Mulai dari fenomena bawah laut.",
+        "story_structure": "zona → alat riset → temuan → ekosistem → ancaman",
+        "sentence_rhythm": "ekspansif",
+        "emotional_profile": "wonder",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.space",
+      "name": "Space Exploration",
+      "category": "adventure",
+      "category_label": "Petualangan & Eksplorasi",
+      "description": "Ceritakan misi antariksa dan penemuan ilmiah.",
+      "writing_rules": {
+        "opening": "Mulai dengan tujuan misi.",
+        "story_structure": "target → perjalanan → instrumen → temuan → implikasi",
+        "sentence_rhythm": "ekspansif",
+        "emotional_profile": "awe",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.hidden_places",
+      "name": "Hidden Places",
+      "category": "adventure",
+      "category_label": "Petualangan & Eksplorasi",
+      "description": "Ungkap tempat kurang dikenal dengan sejarah dan konteks.",
+      "writing_rules": {
+        "opening": "Mulai dari lokasi dan keunikannya.",
+        "story_structure": "lokasi → sejarah → ciri → konteks → pelestarian",
+        "sentence_rhythm": "atmosferik",
+        "emotional_profile": "curious",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.extreme_discovery",
+      "name": "Extreme Discovery",
+      "category": "adventure",
+      "category_label": "Petualangan & Eksplorasi",
+      "description": "Jelaskan penemuan langka beserta metode verifikasinya.",
+      "writing_rules": {
+        "opening": "Mulai dari penemuan terverifikasi.",
+        "story_structure": "penemuan → lokasi → metode → makna → keterbatasan",
+        "sentence_rhythm": "punchy",
+        "emotional_profile": "astonished",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.field_journal",
+      "name": "Expedition Journal",
+      "category": "adventure",
+      "category_label": "Petualangan & Eksplorasi",
+      "description": "Susun catatan lapangan secara kronologis.",
+      "writing_rules": {
+        "opening": "Mulai dengan catatan tahap perjalanan.",
+        "story_structure": "persiapan → perjalanan → observasi → temuan → refleksi",
+        "sentence_rhythm": "kronologis-personal",
+        "emotional_profile": "personal",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.engineering_mission",
+      "name": "Engineering Mission Story",
+      "category": "adventure",
+      "category_label": "Petualangan & Eksplorasi",
+      "description": "Jelaskan misi rekayasa dari tantangan sampai pengujian.",
+      "writing_rules": {
+        "opening": "Mulai dari tantangan teknis misi.",
+        "story_structure": "target → desain → uji → kegagalan → hasil",
+        "sentence_rhythm": "teknis-dinamis",
+        "emotional_profile": "curious",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.discovery",
+      "name": "Discovery Storytelling",
+      "category": "adventure",
+      "category_label": "Petualangan & Eksplorasi",
+      "description": "Bangun cerita penemuan dari petunjuk menuju pemahaman.",
+      "writing_rules": {
+        "opening": "Mulai dengan temuan tak terduga.",
+        "story_structure": "petunjuk → pencarian → metode → temuan → makna",
+        "sentence_rhythm": "progresif",
+        "emotional_profile": "wonder",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.cinematic",
+      "name": "Cinematic Storytelling",
+      "category": "cinematic",
+      "category_label": "Sinematik & Naratif",
+      "description": "Bangun cerita visual dengan motif dan payoff emosional.",
+      "writing_rules": {
+        "opening": "Mulai dengan momen visual yang kuat.",
+        "story_structure": "suasana → konteks → konflik → klimaks → payoff",
+        "sentence_rhythm": "terukur-sinematik",
+        "emotional_profile": "immersive",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.epic",
+      "name": "Epic Narration",
+      "category": "cinematic",
+      "category_label": "Sinematik & Naratif",
+      "description": "Bangun skala dan taruhan secara bertahap.",
+      "writing_rules": {
+        "opening": "Mulai dengan konsekuensi besar.",
+        "story_structure": "dunia → tantangan → perjuangan → puncak → warisan",
+        "sentence_rhythm": "megah",
+        "emotional_profile": "awe",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.immersive",
+      "name": "Immersive Storytelling",
+      "category": "cinematic",
+      "category_label": "Sinematik & Naratif",
+      "description": "Tempatkan penonton seolah hadir melalui detail sensorik.",
+      "writing_rules": {
+        "opening": "Mulai dengan detail ruang yang spesifik.",
+        "story_structure": "situasi → orientasi → pengalaman → perubahan → refleksi",
+        "sentence_rhythm": "sensorik",
+        "emotional_profile": "immersive",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.first_person",
+      "name": "First-Person Narrative",
+      "category": "cinematic",
+      "category_label": "Sinematik & Naratif",
+      "description": "Gunakan sudut pandang tokoh secara konsisten.",
+      "writing_rules": {
+        "opening": "Mulai dari keputusan tokoh.",
+        "story_structure": "situasi → pilihan → konsekuensi → perubahan",
+        "sentence_rhythm": "intim",
+        "emotional_profile": "personal",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.third_person",
+      "name": "Third-Person Narrative",
+      "category": "cinematic",
+      "category_label": "Sinematik & Naratif",
+      "description": "Gunakan narator observasional dengan jarak terkontrol.",
+      "writing_rules": {
+        "opening": "Mulai dari tindakan tokoh.",
+        "story_structure": "tokoh → tujuan → hambatan → konsekuensi",
+        "sentence_rhythm": "seimbang",
+        "emotional_profile": "observational",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.nonlinear",
+      "name": "Nonlinear Storytelling",
+      "category": "cinematic",
+      "category_label": "Sinematik & Naratif",
+      "description": "Gunakan fragmen waktu untuk membangun makna.",
+      "writing_rules": {
+        "opening": "Mulai dari akibat sebelum sebab dijelaskan.",
+        "story_structure": "fragmen → petunjuk → kronologi → pemaknaan",
+        "sentence_rhythm": "berlapis",
+        "emotional_profile": "curious",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.flashback",
+      "name": "Flashback Narrative",
+      "category": "cinematic",
+      "category_label": "Sinematik & Naratif",
+      "description": "Gunakan pemicu masa kini untuk masuk ke masa lalu.",
+      "writing_rules": {
+        "opening": "Mulai dari objek pemicu ingatan.",
+        "story_structure": "masa kini → pemicu → masa lalu → kembali ke kini",
+        "sentence_rhythm": "reflektif",
+        "emotional_profile": "nostalgic",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.atmospheric",
+      "name": "Atmospheric Narration",
+      "category": "cinematic",
+      "category_label": "Sinematik & Naratif",
+      "description": "Utamakan suasana dan perubahan mood.",
+      "writing_rules": {
+        "opening": "Mulai dari detail tempat khas.",
+        "story_structure": "setting → mood → peristiwa → perubahan suasana",
+        "sentence_rhythm": "lambat-visual",
+        "emotional_profile": "contemplative",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.character_arc",
+      "name": "Character Arc Story",
+      "category": "cinematic",
+      "category_label": "Sinematik & Naratif",
+      "description": "Fokus pada perubahan tokoh dan keputusan yang membentuknya.",
+      "writing_rules": {
+        "opening": "Mulai dari kelemahan atau tujuan tokoh.",
+        "story_structure": "kondisi awal → tekanan → pilihan → perubahan → hasil",
+        "sentence_rhythm": "bertumbuh",
+        "emotional_profile": "empathetic",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    },
+    {
+      "id": "narrative.parallel_story",
+      "name": "Parallel Storytelling",
+      "category": "cinematic",
+      "category_label": "Sinematik & Naratif",
+      "description": "Jalin dua alur yang bertemu pada satu tema atau konsekuensi.",
+      "writing_rules": {
+        "opening": "Mulai dengan dua situasi kontras.",
+        "story_structure": "alur A → alur B → paralel → pertemuan → makna",
+        "sentence_rhythm": "berirama",
+        "emotional_profile": "intrigued",
+        "retention_method": "Setiap bagian harus memberi informasi baru; tutup pertanyaan yang dijanjikan; gunakan transisi spesifik.",
+        "guardrails": "Jangan mengarang fakta, kutipan, angka, atau pengalaman. Tandai ketidakpastian dan bedakan fakta dari opini."
+      },
+      "supports_hybrid": true
+    }
+  ]
+}
