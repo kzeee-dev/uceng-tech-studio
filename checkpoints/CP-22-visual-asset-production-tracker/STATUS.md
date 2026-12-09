@@ -17,5 +17,5 @@ Status: IMPLEMENTED — automated CI validation pending.
 
 ## Verification
 - Added backend tests for plan persistence/list/detail and verified-status guardrails.
-- Backend pytest, frontend TypeScript/Vite build, and clean source package CI: queued for validation.
+- First CI run #48336983647: frontend TypeScript/Vite build passed. Two new backend tests initially failed during teardown because the tests tried to monkeypatch the read-only `db_path` property. Corrected both to patch `database_path`, the supported setting. Full revalidation pending.
 - On-device persistence/UI smoke test: pending.
