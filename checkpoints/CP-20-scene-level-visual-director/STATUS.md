@@ -1,6 +1,6 @@
 # CP-20 — Scene-Level Visual Director
 
-Status: IMPLEMENTED — automated CI re-validation in progress after classifier priority fix.
+Status: IMPLEMENTED — automated CI PASS (run #48332858481).
 
 ## Delivered
 - Enriches each storyboard scene with a context-matched visual type (authentic software UI, evidence/chart, historical archive/reconstruction, evidence-led investigation, or contextual B-roll/explanatory graphic).
@@ -18,3 +18,14 @@ Status: IMPLEMENTED — automated CI re-validation in progress after classifier 
 - Added backend tests for scene type, shot, composition, continuity, prompt output, and risk/evidence context.
 - Automated backend, frontend build, and packaging CI pending.
 - On-device UI/runtime smoke test remains pending.
+
+## Automated CI result
+- Backend pytest: PASS (51 tests).
+- Frontend TypeScript/Vite production build: PASS.
+- Clean source package assembly and artifact upload: PASS.
+- Workflow: https://github.com/kzeee-dev/uceng-tech-studio/actions/runs/48332858481
+- Artifact: uceng-tech-studio-v0.5.0 (214,043 bytes).
+- SHA-256: 9398de045dfa753e2129da7669b206bb1277f5ee25d925d4e7a17b10a657795f
+- Expires: 2027-01-08.
+
+The first CI run exposed a classification-priority issue for scenes mentioning both security settings and software UI. The director now prioritizes risk/evidence cues before generic UI cues; the corrected run above passed.
