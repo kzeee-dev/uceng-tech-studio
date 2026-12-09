@@ -80,7 +80,7 @@ class MusePackRequest(BaseModel):
 
 def _has_any_term(source: str, terms: tuple[str, ...]) -> bool:
     """Match whole words/phrases so e.g. 'menunjukkan' does not match 'menu'."""
-    return any(re.search(r"(?<!\\w)" + re.escape(term) + r"(?!\\w)", source, flags=re.IGNORECASE) for term in terms)
+    return any(re.search(r"(?<!\w)" + re.escape(term) + r"(?!\w)", source, flags=re.IGNORECASE) for term in terms)
 
 
 
