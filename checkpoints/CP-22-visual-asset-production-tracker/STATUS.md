@@ -17,5 +17,5 @@ Status: IMPLEMENTED — automated CI validation pending.
 
 ## Verification
 - Added backend tests for plan persistence/list/detail and verified-status guardrails.
-- Backend pytest, frontend TypeScript/Vite build, and clean source package CI: pending.
+- Backend pytest, frontend TypeScript/Vite build, and clean source package CI: queued for validation.
 - On-device persistence/UI smoke test: pending.
