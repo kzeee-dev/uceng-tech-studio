@@ -103,3 +103,70 @@ def test_duplicate_scene_numbers_are_rejected():
     with pytest.raises(HTTPException) as error:
         create_muse_pack(_payload(scenes=[_payload().scenes[0], duplicate]))
     assert error.value.status_code == 422
+
+
+
+def test_channel_identity_persists_with_safe_defaults(monkeypatch, tmp_path):
+    from app.config import settings
+    from app.database import initialize_database
+    from app.style_engine import get_channel_identity, save_channel_identity, ChannelIdentityRequest
+
+    monkeypatch.setattr(settings, "db_path", tmp_path / "studio.sqlite3")
+    initialize_database()
+    first = get_channel_identity()
+    assert first["identity"]["channel_name"] == "UCENG TECH"
+    payload = ChannelIdentityRequest(
+        channel_name="UCENG TECH",
+        default_canvas_ratio="4:5",
+        locked_fields=["canvas", "palette", "subtitle_rule", "branding"],
+    )
+    saved = save_channel_identity(payload)
+    assert saved["identity"]["default_canvas_ratio"] == "4:5"
+    assert get_channel_identity()["identity"]["locked_fields"] == ["canvas", "palette", "subtitle_rule", "branding"]
+
+
+def test_channel_identity_locks_canvas_subtitle_and_branding_in_muse_pack():
+    identity = {
+        "channel_name": "UCENG TECH",
+        "brand_voice": "jelas dan santai",
+        "default_canvas_ratio": "4:5",
+        "subtitle_rule": "Putih tebal dengan highlight cyan.",
+        "palette": {"primary": "#0B1220", "accent": "#00D9FF"},
+        "logo_instruction": "Logo kecil di pojok kanan atas.",
+        "watermark_text": "UCENG TECH",
+        "typography": "Inter Bold",
+        "locked_fields": ["canvas", "subtitle_rule", "branding", "typography", "brand_voice"],
+    }
+    result = create_muse_pack(_payload(channel_identity=identity))
+    assert result["canvas_spec"]["aspect_ratio"] == "4:5"
+    assert result["subtitle_spec"]["channel_rule"] == "Putih tebal dengan highlight cyan."
+    assert result["subtitle_spec"]["font"] == "Inter Bold"
+    assert result["branding_spec"]["watermark_text"] == "UCENG TECH"
+    assert "jelas dan santai" in result["global_style_instructions"]
+
+
+def test_custom_presets_are_saved_listed_and_deleted(monkeypatch, tmp_path):
+    from app.config import settings
+    from app.database import initialize_database
+    from app.style_engine import (
+        CustomPresetRequest,
+        create_custom_preset,
+        list_custom_presets,
+        delete_custom_preset,
+    )
+
+    monkeypatch.setattr(settings, "db_path", tmp_path / "presets.sqlite3")
+    initialize_database()
+    payload = CustomPresetRequest(
+        name="Tech Explainer",
+        description="Preset teknologi ringkas.",
+        narrative_style_id="narrative.ai_explainer",
+        visual_profile_id="visual.viral_tech",
+        overrides={"camera_motion": "slow_push_in"},
+    )
+    created = create_custom_preset(payload)
+    assert created["name"] == "Tech Explainer"
+    assert created["overrides"]["camera_motion"] == "slow_push_in"
+    assert len(list_custom_presets()["items"]) == 1
+    delete_custom_preset(created["id"])
+    assert list_custom_presets()["items"] == []
