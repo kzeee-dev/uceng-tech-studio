@@ -111,7 +111,7 @@ def test_channel_identity_persists_with_safe_defaults(monkeypatch, tmp_path):
     from app.database import initialize_database
     from app.style_engine import get_channel_identity, save_channel_identity, ChannelIdentityRequest
 
-    monkeypatch.setattr(settings, "db_path", tmp_path / "studio.sqlite3")
+    monkeypatch.setattr(settings, "database_path", str(tmp_path / "studio.sqlite3"))
     initialize_database()
     first = get_channel_identity()
     assert first["identity"]["channel_name"] == "UCENG TECH"
@@ -155,7 +155,7 @@ def test_custom_presets_are_saved_listed_and_deleted(monkeypatch, tmp_path):
         delete_custom_preset,
     )
 
-    monkeypatch.setattr(settings, "db_path", tmp_path / "presets.sqlite3")
+    monkeypatch.setattr(settings, "database_path", str(tmp_path / "presets.sqlite3"))
     initialize_database()
     payload = CustomPresetRequest(
         name="Tech Explainer",
