@@ -19,5 +19,5 @@ Status: IMPLEMENTED — automated CI validation pending (no CP-21 run has execut
 ## Verification
 - Added tests for software capture, no fabricated chart values, archive/reconstruction labeling and rights checks, evidence/privacy safeguards, and prompt/continuity integration.
 - The last available CI run (#48332895038) completed before the CP-21 commits and ran the prior 51-test suite; it does not validate CP-21.
-- First CP-21 CI run #48335220698: 55 passed, 1 failed. Root cause: substring matching treated the word 'menu' inside 'menunjukkan' as a software cue, misclassifying a chart scene as screen recording. Fixed with whole-word/phrase matching in both scene and asset classifiers; added a regression assertion for the scene visual kind. Full revalidation pending.
+- First CP-21 CI run #48335220698: 55 passed, 1 failed. Root cause: substring matching treated the word 'menu' inside 'menunjukkan' as a software cue, misclassifying a chart scene as screen recording. Fixed with whole-word/phrase matching in both scene and asset classifiers; added a regression assertion for the scene visual kind. Full revalidation has been queued by the updated pull-request revision; record results after completion.
 - On-device UI/runtime smoke test: pending.
