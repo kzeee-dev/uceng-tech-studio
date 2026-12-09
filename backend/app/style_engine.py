@@ -78,7 +78,12 @@ class MusePackRequest(BaseModel):
 # CP-20: deterministic scene-level direction; no external image/video generation.
 def _direct_scene(scene: dict[str, Any], profile: dict[str, Any], index: int, total: int) -> dict[str, Any]:
     source = f"{scene.get('narration', '')} {scene.get('visual_direction', '')}".lower()
-    if any(term in source for term in ("kode", "coding", "python", "program", "terminal", "aplikasi", "klik", "menu", "pengaturan", "layar")):
+    if any(term in source for term in ("bahaya", "risiko", "ancaman", "penipuan", "privasi", "keamanan", "bukti")):
+        visual_kind = "verifiable_evidence_and_contextual_b_roll"
+        shot = "detail_insert_then_context"
+        composition = "Fokus pada bukti atau objek relevan; hindari visual sensasional yang tidak didukung fakta."
+        movement = "measured dolly-in; hold on evidence long enough to read"
+    elif any(term in source for term in ("kode", "coding", "python", "program", "terminal", "aplikasi", "klik", "menu", "pengaturan", "layar")):
         visual_kind = "screen_recording_or_authentic_software_ui"
         shot = "screen_capture_closeup"
         composition = "UI utama memenuhi frame; sorot hanya kontrol yang sedang dijelaskan; sembunyikan data pribadi."
@@ -93,11 +98,6 @@ def _direct_scene(scene: dict[str, Any], profile: dict[str, Any], index: int, to
         shot = "establishing_then_detail"
         composition = "Mulai dengan konteks tempat/periode, lanjut detail artefak; jangan tampilkan rekonstruksi sebagai arsip asli."
         movement = "slow documentary pan or restrained push-in"
-    elif any(term in source for term in ("bahaya", "risiko", "ancaman", "penipuan", "privasi", "keamanan", "bukti")):
-        visual_kind = "verifiable_evidence_and_contextual_b_roll"
-        shot = "detail_insert_then_context"
-        composition = "Fokus pada bukti atau objek relevan; hindari visual sensasional yang tidak didukung fakta."
-        movement = "measured dolly-in; hold on evidence long enough to read"
     else:
         visual_kind = "contextual_realistic_b_roll_or_explanatory_graphic"
         shot = "medium_contextual_shot"
