@@ -108,7 +108,7 @@ def create_muse_pack(payload: MusePackRequest):
         f"Struktur: {narrative['writing_rules']['story_structure']}. "
         f"Ritme: {narrative['writing_rules']['sentence_rhythm']}. "
         f"Profil visual: {visual['name']}. Lingkungan: {effective_visual['background']['environment']}. "
-        f"Color grading: {effective_visual['color']['grading']}. "
+        f"Color grading: {effective_visual['color']['grading']}; palet: {effective_visual['color'].get('palette', 'default')}. "
         f"Gerak kamera: {', '.join(effective_visual['motion']['camera'])}. "
         "Jaga konsistensi objek, lokasi, pencahayaan, dan palet antarscene."
     )
@@ -147,6 +147,7 @@ def create_muse_pack(payload: MusePackRequest):
         "global_style_instructions": global_instructions,
         "canvas_spec": canvas,
         "subtitle_spec": subtitle,
+        "color_spec": effective_visual.get("color", {}),
         "branding_spec": effective_visual.get("branding", {}),
         "scene_directions": [scene.model_dump() for scene in ordered_scenes],
         "muse_prompt": muse_prompt,
