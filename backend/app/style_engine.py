@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any, Literal
 
@@ -76,24 +77,31 @@ class MusePackRequest(BaseModel):
 
 
 # CP-20: deterministic scene-level direction; no external image/video generation.
+
+def _has_any_term(source: str, terms: tuple[str, ...]) -> bool:
+    """Match whole words/phrases so e.g. 'menunjukkan' does not match 'menu'."""
+    return any(re.search(r"(?<!\\w)" + re.escape(term) + r"(?!\\w)", source, flags=re.IGNORECASE) for term in terms)
+
+
+
 def _direct_scene(scene: dict[str, Any], profile: dict[str, Any], index: int, total: int) -> dict[str, Any]:
     source = f"{scene.get('narration', '')} {scene.get('visual_direction', '')}".lower()
-    if any(term in source for term in ("bahaya", "risiko", "ancaman", "penipuan", "privasi", "keamanan", "bukti")):
+    if _has_any_term(source, ("bahaya", "risiko", "ancaman", "penipuan", "privasi", "keamanan", "bukti")):
         visual_kind = "verifiable_evidence_and_contextual_b_roll"
         shot = "detail_insert_then_context"
         composition = "Fokus pada bukti atau objek relevan; hindari visual sensasional yang tidak didukung fakta."
         movement = "measured dolly-in; hold on evidence long enough to read"
-    elif any(term in source for term in ("kode", "coding", "python", "program", "terminal", "aplikasi", "klik", "menu", "pengaturan", "layar")):
+    elif _has_any_term(source, ("kode", "coding", "python", "pemrograman", "programming", "program", "terminal", "aplikasi", "klik", "menu", "pengaturan", "layar")):
         visual_kind = "screen_recording_or_authentic_software_ui"
         shot = "screen_capture_closeup"
         composition = "UI utama memenuhi frame; sorot hanya kontrol yang sedang dijelaskan; sembunyikan data pribadi."
         movement = "cursor-led focus; gentle digital zoom only on the relevant control"
-    elif any(term in source for term in ("data", "angka", "persen", "grafik", "statistik", "perbandingan")):
+    elif _has_any_term(source, ("data", "angka", "persen", "persentase", "grafik", "statistik", "perbandingan", "pertumbuhan", "jumlah")):
         visual_kind = "evidence_based_chart_or_infographic"
         shot = "graphic_full_frame"
         composition = "Satu grafik atau angka utama; label ringkas, sumber dan periode terlihat bila tersedia."
         movement = "progressive chart reveal; no decorative camera shake"
-    elif any(term in source for term in ("sejarah", "dulu", "tahun", "masa", "penemuan", "perjalanan")):
+    elif _has_any_term(source, ("sejarah", "dulu", "tahun", "masa", "penemuan", "perjalanan", "abad", "dekade")):
         visual_kind = "period_appropriate_archive_or_reconstruction"
         shot = "establishing_then_detail"
         composition = "Mulai dengan konteks tempat/periode, lanjut detail artefak; jangan tampilkan rekonstruksi sebagai arsip asli."
@@ -136,11 +144,11 @@ def _direct_scene(scene: dict[str, Any], profile: dict[str, Any], index: int, to
 # CP-21: deterministic visual asset planning for manual production handoff.
 def _direct_asset_brief(scene: dict[str, Any], index: int) -> dict[str, Any]:
     source = f"{scene.get('narration', '')} {scene.get('visual_direction', '')}".lower()
-    software = any(term in source for term in ("kode", "coding", "python", "program", "terminal", "aplikasi", "klik", "menu", "pengaturan", "layar", "website", "dashboard", "android", "software"))
-    data = any(term in source for term in ("data", "angka", "persen", "grafik", "statistik", "perbandingan", "pertumbuhan", "jumlah"))
-    history = any(term in source for term in ("sejarah", "dulu", "tahun", "masa", "penemuan", "perjalanan", "abad", "dekade"))
-    risk = any(term in source for term in ("bahaya", "risiko", "ancaman", "penipuan", "privasi", "keamanan", "bukti", "serangan", "kebocoran"))
-    explicit_visual = any(term in source for term in ("diagram", "alur", "arsitektur", "proses", "mekanisme", "cara kerja"))
+    software = _has_any_term(source, ("kode", "coding", "python", "pemrograman", "programming", "program", "terminal", "aplikasi", "klik", "menu", "pengaturan", "layar", "website", "dashboard", "android", "software"))
+    data = _has_any_term(source, ("data", "angka", "persen", "persentase", "grafik", "statistik", "perbandingan", "pertumbuhan", "jumlah"))
+    history = _has_any_term(source, ("sejarah", "dulu", "tahun", "masa", "penemuan", "perjalanan", "abad", "dekade"))
+    risk = _has_any_term(source, ("bahaya", "risiko", "ancaman", "penipuan", "privasi", "keamanan", "bukti", "serangan", "kebocoran"))
+    explicit_visual = _has_any_term(source, ("diagram", "alur", "arsitektur", "proses", "mekanisme", "cara kerja"))
     if risk:
         asset_type = "existing_asset"
         reason = "Topik memuat risiko atau klaim yang perlu bukti terverifikasi; gunakan sumber primer atau rekaman nyata, bukan ilustrasi yang seolah-olah bukti."
