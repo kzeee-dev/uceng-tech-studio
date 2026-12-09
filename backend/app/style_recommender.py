@@ -73,7 +73,7 @@ class StyleRecommendationRequest(BaseModel):
 
 @router.post("/api/styles/recommend")
 def recommend_styles(payload: StyleRecommendationRequest):
-    topic = re.sub(r"\\s+", " ", payload.topic.lower()).strip()
+    topic = re.sub(r"\s+", " ", payload.topic.lower()).strip()
     narratives = _catalog("narrative_styles.id.json", "styles")
     visuals = _catalog("visual_profiles.id.json", "profiles")
     scored = []
