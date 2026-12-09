@@ -122,7 +122,9 @@ def test_cp23_rejects_scene_set_that_does_not_match_asset_plan(monkeypatch, tmp_
     assert result["evaluation"]["missing_scenes"] == [2]
 
 
-def test_cp23_unknown_review_returns_404():
+def test_cp23_unknown_review_returns_404(monkeypatch, tmp_path):
+    monkeypatch.setattr(settings, "database_path", str(tmp_path / "qa-missing.sqlite3"))
+    initialize_database()
     with pytest.raises(HTTPException) as error:
         get_qa_review(999999)
     assert error.value.status_code == 404
