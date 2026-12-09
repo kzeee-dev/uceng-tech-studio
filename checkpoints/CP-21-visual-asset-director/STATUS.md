@@ -19,5 +19,5 @@ Status: IMPLEMENTED — automated CI validation pending (no CP-21 run has execut
 ## Verification
 - Added tests for software capture, no fabricated chart values, archive/reconstruction labeling and rights checks, evidence/privacy safeguards, and prompt/continuity integration.
 - The last available CI run (#48332895038) completed before the CP-21 commits and ran the prior 51-test suite; it does not validate CP-21.
-- A new run could not be initiated through the connected GitHub actions controls. CP-21 validation remains explicitly pending; do not treat the earlier CP-20 run as CP-21 verification.
+- A fresh pull-request CI run is being triggered against the main validation base. Results will be recorded only after the run completes; the earlier CP-20 run is not CP-21 verification.
 - On-device UI/runtime smoke test: pending.
