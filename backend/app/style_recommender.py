@@ -78,7 +78,7 @@ def recommend_styles(payload: StyleRecommendationRequest):
     visuals = _catalog("visual_profiles.id.json", "profiles")
     scored = []
     for domain, rule in DOMAIN_RULES.items():
-        hits = [word for word in rule["keywords"] if re.search(rf"(?<!\\w){re.escape(word)}(?!\\w)", topic)]
+        hits = [word for word in rule["keywords"] if re.search(rf"(?<!\w){re.escape(word)}(?!\w)", topic)]
         if hits:
             scored.append((len(hits), domain, hits, rule))
     if scored:
