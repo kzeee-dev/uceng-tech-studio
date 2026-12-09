@@ -105,8 +105,6 @@ class VisualAssetItemUpdate(BaseModel):
 
 @router.post("/api/production/visual-assets/plans", status_code=201)
 def save_visual_asset_plan(payload: VisualAssetPlanSaveRequest):
-    if payload.status if hasattr(payload, "status") else False:
-        raise HTTPException(status_code=400, detail="Status tidak valid.")
     with database_connection() as conn:
         cursor = conn.execute(
             "INSERT INTO visual_asset_plans (title, topic, content_format) VALUES (?, ?, ?)",
