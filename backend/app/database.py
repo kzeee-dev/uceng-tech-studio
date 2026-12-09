@@ -103,6 +103,34 @@ def initialize_database():
             identity_json TEXT NOT NULL,
             updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         )""")
+        conn.execute("""CREATE TABLE IF NOT EXISTS visual_asset_plans (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            topic TEXT NOT NULL,
+            content_format TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )""")
+        conn.execute("""CREATE TABLE IF NOT EXISTS visual_asset_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            plan_id INTEGER NOT NULL,
+            asset_id TEXT NOT NULL,
+            scene_number INTEGER NOT NULL,
+            asset_type TEXT NOT NULL,
+            priority TEXT NOT NULL,
+            reason TEXT NOT NULL,
+            subject_brief TEXT NOT NULL,
+            generation_or_capture_prompt TEXT NOT NULL,
+            continuity_group TEXT NOT NULL,
+            continuity_requirements TEXT NOT NULL,
+            verification_requirements TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'planned',
+            source_reference TEXT NOT NULL DEFAULT '',
+            license_notes TEXT NOT NULL DEFAULT '',
+            verification_notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY(plan_id) REFERENCES visual_asset_plans(id) ON DELETE CASCADE
+        )""")
         conn.execute("""CREATE TABLE IF NOT EXISTS custom_style_presets (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
