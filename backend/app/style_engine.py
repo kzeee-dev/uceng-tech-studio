@@ -132,6 +132,92 @@ def _direct_scene(scene: dict[str, Any], profile: dict[str, Any], index: int, to
     }
 
 
+
+# CP-21: deterministic visual asset planning for manual production handoff.
+def _direct_asset_brief(scene: dict[str, Any], index: int) -> dict[str, Any]:
+    source = f"{scene.get('narration', '')} {scene.get('visual_direction', '')}".lower()
+    software = any(term in source for term in ("kode", "coding", "python", "program", "terminal", "aplikasi", "klik", "menu", "pengaturan", "layar", "website", "dashboard", "android", "software"))
+    data = any(term in source for term in ("data", "angka", "persen", "grafik", "statistik", "perbandingan", "pertumbuhan", "jumlah"))
+    history = any(term in source for term in ("sejarah", "dulu", "tahun", "masa", "penemuan", "perjalanan", "abad", "dekade"))
+    risk = any(term in source for term in ("bahaya", "risiko", "ancaman", "penipuan", "privasi", "keamanan", "bukti", "serangan", "kebocoran"))
+    explicit_visual = any(term in source for term in ("diagram", "alur", "arsitektur", "proses", "mekanisme", "cara kerja"))
+    if risk:
+        asset_type = "existing_asset"
+        reason = "Topik memuat risiko atau klaim yang perlu bukti terverifikasi; gunakan sumber primer atau rekaman nyata, bukan ilustrasi yang seolah-olah bukti."
+        brief = "Pilih dokumen, tangkapan layar, pernyataan resmi, atau rekaman konteks yang benar-benar mendukung klaim narasi."
+        prompt = "Susun visual bukti yang autentik dan relevan. Tampilkan sumber/tanggal bila tersedia; samarkan data pribadi; jangan membuat bukti, logo, notifikasi, atau kejadian palsu."
+        verification = "Wajib cocokkan setiap visual dengan sumber yang dapat diperiksa. Jika bukti tidak tersedia, tampilkan konteks netral dan nyatakan keterbatasannya."
+        priority = "high"
+    elif software:
+        asset_type = "screen_recording"
+        reason = "Adegan menjelaskan software atau tindakan pada layar; rekaman layar produk nyata lebih akurat daripada UI buatan AI."
+        brief = "Rekam aplikasi/perangkat yang benar-benar digunakan, mulai dari kondisi awal hingga tindakan yang dijelaskan selesai."
+        prompt = "Buat shot list rekaman layar dari aplikasi nyata: tampilkan hanya langkah yang disebut narasi, gerakkan kursor/tap secara jelas, gunakan versi UI aktual, dan sembunyikan akun, pesan, serta data pribadi. Jangan menggambar UI palsu."
+        verification = "Periksa nama menu, versi aplikasi, alur tombol, dan hasil tindakan pada perangkat nyata sebelum merekam."
+        priority = "high"
+    elif data:
+        asset_type = "chart"
+        reason = "Adegan membahas angka, statistik, atau perbandingan sehingga visual data lebih mudah dibaca."
+        brief = "Buat grafik sederhana hanya dari angka dan periode yang sudah disediakan atau diverifikasi."
+        prompt = "Rancang satu grafik editorial yang bersih dengan judul, unit, periode, label terbaca, dan catatan sumber. Gunakan hanya nilai yang diberikan dalam naskah/sumber terverifikasi; jika nilai belum tersedia, sisakan placeholder bertanda DATA DIPERLUKAN dan jangan mengarang angka."
+        verification = "Semua nilai, unit, periode, dan sumber wajib diverifikasi. Jangan menyimpulkan tren dari data yang tidak tersedia."
+        priority = "high"
+    elif history:
+        asset_type = "b_roll"
+        reason = "Adegan historis membutuhkan konteks visual periode/tempat dan pemisahan jelas antara arsip asli dengan rekonstruksi."
+        brief = "Cari footage dokumenter atau foto arsip berlisensi yang sesuai periode; bila tidak ada, gunakan rekonstruksi ilustratif yang diberi label."
+        prompt = "Cari atau susun B-roll dokumenter dengan detail periode, lokasi, benda, dan suasana yang relevan. Jangan mengklaim visual generatif sebagai arsip asli; tandai rekonstruksi secara eksplisit."
+        verification = "Verifikasi tanggal, lokasi, identitas objek, lisensi, dan status arsip atau rekonstruksi."
+        priority = "high"
+    elif explicit_visual:
+        asset_type = "diagram"
+        reason = "Narasi menjelaskan hubungan atau mekanisme yang lebih jelas jika divisualisasikan sebagai diagram."
+        brief = "Buat diagram alur/arsitektur dengan node dan hubungan yang persis sesuai penjelasan."
+        prompt = "Rancang diagram minimal dengan hierarki jelas, label singkat berbahasa Indonesia, arah panah konsisten, dan hanya komponen yang disebut atau diverifikasi. Jangan menambah komponen teknis yang tidak didukung."
+        verification = "Tinjau urutan, nama komponen, arah hubungan, dan kelengkapan diagram terhadap sumber atau narasi."
+        priority = "medium"
+    else:
+        asset_type = "ai_image"
+        reason = "Adegan bersifat konseptual dan tidak memerlukan bukti UI, data, atau arsip autentik."
+        brief = "Gunakan satu ilustrasi konseptual yang mendukung gagasan utama tanpa menyamar sebagai foto kejadian nyata."
+        prompt = "Buat ilustrasi editorial realistis-konseptual tentang gagasan utama adegan; satu subjek fokus, komposisi sederhana, ruang aman untuk subtitle, palet kanal konsisten, tanpa teks, logo, antarmuka, angka, atau klaim faktual yang dibuat-buat."
+        verification = "Pastikan ilustrasi tidak disalahartikan sebagai dokumentasi kejadian nyata dan tidak memuat teks/identitas palsu."
+        priority = "medium"
+
+    group = f"continuity:{asset_type}"
+    continuity = (
+        "Pertahankan desain subjek, warna, properti, skala, arah cahaya, dan sudut pandang pada aset lain dalam kelompok ini."
+        if asset_type in {"ai_image", "b_roll", "diagram", "motion_graphic"}
+        else "Pertahankan versi aplikasi, perangkat, sumber, konteks, dan penyamaran data pribadi secara konsisten."
+    )
+    return {
+        "asset_id": f"scene-{scene['scene_number']}-asset-1",
+        "scene_number": scene["scene_number"],
+        "asset_type": asset_type,
+        "priority": priority,
+        "reason": reason,
+        "subject_brief": brief,
+        "generation_or_capture_prompt": prompt,
+        "continuity_group": group,
+        "continuity_requirements": continuity,
+        "verification_requirements": verification,
+        "asset_status": "needs_creation_or_sourcing",
+        "index": index,
+    }
+
+
+def _asset_prompt_block(asset: dict[str, Any]) -> str:
+    return (
+        f"ASSET {asset['asset_id']} | {asset['asset_type']} | prioritas {asset['priority']}\\n"
+        f"ALASAN: {asset['reason']}\\n"
+        f"BRIEF: {asset['subject_brief']}\\n"
+        f"PROMPT / SHOT LIST: {asset['generation_or_capture_prompt']}\\n"
+        f"KELOMPOK KONTINUITAS: {asset['continuity_group']} — {asset['continuity_requirements']}\\n"
+        f"VERIFIKASI: {asset['verification_requirements']}\\n"
+        "STATUS: aset belum dibuat atau diambil; perlu sourcing/capture dan review manual."
+    )
+
+
 def _scene_prompt_block(scene: dict[str, Any]) -> str:
     return (
         f"SCENE {scene['scene_number']} ({scene['duration_seconds']}s)\\n"
@@ -147,7 +233,8 @@ def _scene_prompt_block(scene: dict[str, Any]) -> str:
         f"KESINAMBUNGAN: {scene['continuity']}\\n"
         f"TRANSISI KELUAR: {scene['transition_out']}\\n"
         f"AUDIO: {scene['audio_notes']}\\n"
-        f"CATATAN: {scene['generation_note']}"
+        f"CATATAN: {scene['generation_note']}\\n"
+        f"ARAHAN ASET: {_asset_prompt_block(scene['asset_briefs'][0])}"
     )
 
 
@@ -209,6 +296,9 @@ def create_muse_pack(payload: MusePackRequest):
         _direct_scene(scene.model_dump(), effective_visual, index, len(ordered_scenes))
         for index, scene in enumerate(ordered_scenes)
     ]
+    for index, scene in enumerate(directed_scenes):
+        scene["asset_briefs"] = [_direct_asset_brief(scene, index)]
+    visual_asset_plan = [asset for scene in directed_scenes for asset in scene["asset_briefs"]]
     scene_blocks = [_scene_prompt_block(scene) for scene in directed_scenes]
     muse_prompt = (
         "Buat video faceless berdasarkan narasi dan arahan adegan berikut. "
@@ -237,12 +327,15 @@ def create_muse_pack(payload: MusePackRequest):
         "color_spec": effective_visual.get("color", {}),
         "branding_spec": effective_visual.get("branding", {}),
         "scene_directions": directed_scenes,
+        "visual_asset_plan": visual_asset_plan,
         "muse_prompt": muse_prompt,
         "limitations": [
             "Muse dipakai secara manual; endpoint ini hanya menyiapkan production pack, bukan mengirim job ke Muse.",
             "Periksa apakah Muse benar-benar menerapkan rasio kanvas, font, subtitle, transisi, watermark, dan audio yang diminta.",
             "Periksa sinkronisasi narasi, ejaan subtitle, kesinambungan visual, serta hak penggunaan aset sebelum ekspor.",
-            "Gaya dan struktur meningkatkan konsistensi editorial, bukan menjamin konten viral."
+            "Gaya dan struktur meningkatkan konsistensi editorial, bukan menjamin konten viral.",
+            "Visual Asset Director hanya membuat brief dan prompt aset; tidak mengunduh, menghasilkan, atau melisensikan aset secara otomatis.",
+            "Rekaman layar harus berasal dari software nyata; grafik wajib memakai data terverifikasi; arsip dan rekonstruksi harus dibedakan."
         ],
     }
 
