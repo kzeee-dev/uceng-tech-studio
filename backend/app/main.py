@@ -25,6 +25,7 @@ from .video_factory import render_video_file
 from .tts import synthesize_voice
 from .whisper_service import whisper_status, transcribe_file
 from .storage import get_media_storage, tenant_object_key, validate_media_signature
+from .rate_limits import enforce_usage_limit
 from .style_engine import router as style_router
 from .style_recommender import router as style_recommendation_router
 from .production_qa import router as production_qa_router
@@ -45,6 +46,17 @@ app.add_middleware(
 # Public endpoints are deliberately limited to health and immutable style catalogs.
 # Every workspace, AI, media, rendering, publishing, diagnostics, and production API
 # requires a verified Supabase account and runs against that account's isolated DB.
+EXPENSIVE_API_LIMITS = {
+    "/api/ai/script": ("ai", "ai_requests_per_minute", "ai_requests_per_day"),
+    "/api/ai/ideas": ("ai", "ai_requests_per_minute", "ai_requests_per_day"),
+    "/api/ai/storyboard": ("ai", "ai_requests_per_minute", "ai_requests_per_day"),
+    "/api/ai/publishing-pack": ("ai", "ai_requests_per_minute", "ai_requests_per_day"),
+    "/api/whisper/transcribe": ("whisper", "whisper_requests_per_minute", "whisper_requests_per_day"),
+    "/api/video/render": ("render", "render_requests_per_minute", "render_requests_per_day"),
+    "/api/tts/generate": ("tts", "tts_requests_per_minute", "tts_requests_per_day"),
+}
+
+
 PUBLIC_API_PATHS = {
     "/api/health",
     "/api/styles/catalog",
@@ -77,6 +89,25 @@ async def enforce_account_and_workspace_isolation(request: Request, call_next):
         # pre-existing local database is never implicitly exposed to new accounts.
         await run_in_threadpool(initialize_database)
         request.state.user = user
+        policy = EXPENSIVE_API_LIMITS.get(request.url.path)
+        if policy is not None:
+            bucket_key, minute_setting, day_setting = policy
+            allowed, retry_after = await run_in_threadpool(
+                enforce_usage_limit,
+                user.id,
+                bucket_key,
+                getattr(settings, minute_setting),
+                getattr(settings, day_setting),
+            )
+            if not allowed:
+                return JSONResponse(
+                    status_code=429,
+                    content={
+                        "detail": "Batas penggunaan sementara tercapai. Coba lagi setelah jeda yang ditentukan.",
+                        "code": "usage_limit_exceeded",
+                    },
+                    headers={"Retry-After": str(retry_after)},
+                )
         return await call_next(request)
     finally:
         reset_database_tenant(tenant_token)
