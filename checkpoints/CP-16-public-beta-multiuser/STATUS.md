@@ -117,4 +117,6 @@ Do not announce the app as public-beta ready or invite testers until backend tes
 - Production QA SQLAlchemy Core migration: `4941d40d6812c5169082b8246d0e403c3ea8b724`.
 - Style engine SQLAlchemy Core migration: `6ae01ba3a89a362314af39acab708ac07d301b85`.
 
-- CORS environment configuration: `e21a93215bc6d1218540884d3f4c87f1124cfa99`, `e370f695c25a6fc4fd9eb436a7e498e8a7f4e585`, `322239f72b93c545d22b5a69cf78281bae783168` (CI verification in progress at time of this note).
+- CORS environment configuration: `e21a93215bc6d1218540884d3f4c87f1124cfa99`, `e370f695c25a6fc4fd9eb436a7e498e8a7f4e585`, `322239f72b93c545d22b5a69cf78281bae783168`.
+- Storage lifecycle metadata and per-account quota enforcement: `6303f14dcd8bdde3967953320d1f2b7a6f4aed93`, `da4ecf8a4bd8617180cc13a8adab8eeaac982f7e`, `aef1f8316ecf87e1f453fd609609a18eff37723c`, `b73b5ff6f08f6502ca011c6cd713ae63cb40d26e`, `2ed6b3c71622276df91457fdcfcf19f59efc5e3d`, `f13f423949cbc38186a9679c729480a5e2794c07`, `5fada48d5f6b01a151d1a88fb11363d154ff2abb`, `a12593c6658e58a7f1e750204868a2933ee216db`, `94ab837fe3b69394160db94cb09f1876e7f0426e`.
+- Schema parity assertion correction for `media_assets.upload_status`: `e333141064c31fd8e8015aa509e3cb77b8e5897c`; verified by CI run `48580913861` with backend 94 passed, frontend PASS, source package PASS.
