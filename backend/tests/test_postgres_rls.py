@@ -66,10 +66,16 @@ def test_postgres_forced_rls_isolates_accounts_and_tenant_foreign_keys(monkeypat
                 FROM pg_class c
                 JOIN pg_namespace n ON n.oid = c.relnamespace
                 WHERE n.nspname = :schema AND c.relkind = 'r'
-                  AND c.relname <> 'alembic_version'
+                  AND c.relname NOT IN ('alembic_version', 'render_queue')
             """), {"schema": schema}).mappings().all()
             assert len(policy_rows) == 15
             assert all(row["relrowsecurity"] and row["relforcerowsecurity"] for row in policy_rows)
+            queue_policy = connection.execute(text("""
+                SELECT c.relrowsecurity, c.relforcerowsecurity
+                FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+                WHERE n.nspname = :schema AND c.relname = 'render_queue'
+            """), {"schema": schema}).mappings().one()
+            assert queue_policy == {"relrowsecurity": False, "relforcerowsecurity": False}
             role_flags = connection.execute(
                 text("SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = :role"),
                 {"role": role},
