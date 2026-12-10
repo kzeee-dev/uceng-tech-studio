@@ -111,3 +111,71 @@ def test_api_isolates_media_upload_download_and_publishing_between_accounts(tmp_
         )
         assert account_b_publishing.status_code == 200
         assert account_b_publishing.json()["items"] == []
+
+
+def test_api_isolates_render_jobs_and_background_output_between_accounts(tmp_path, monkeypatch):
+    user_a = str(uuid4())
+    user_b = str(uuid4())
+    monkeypatch.setattr(main.settings, "database_path", str(tmp_path / "owner.db"))
+    monkeypatch.setattr(main, "MEDIA_ROOT", tmp_path / "media")
+    monkeypatch.setattr(main.shutil, "which", lambda name: "/usr/bin/ffmpeg")
+
+    def fake_auth(authorization):
+        if authorization == "Bearer account-a":
+            return AuthenticatedUser(id=user_a)
+        if authorization == "Bearer account-b":
+            return AuthenticatedUser(id=user_b)
+        raise HTTPException(status_code=401, detail="Login diperlukan.")
+
+    def fake_render(source, destination, aspect_ratio, voiceover=None):
+        assert source.is_file()
+        assert aspect_ratio == "9:16"
+        destination.write_bytes(b"private-render-output")
+
+    monkeypatch.setattr(main, "get_current_user", fake_auth)
+    monkeypatch.setattr(main, "render_video_file", fake_render)
+
+    with TestClient(main.app) as client:
+        uploaded = client.post(
+            "/api/media",
+            headers={"Authorization": "Bearer account-a"},
+            files={"file": ("source.mp4", b"account-a-video", "video/mp4")},
+        )
+        assert uploaded.status_code == 201
+        rendered = client.post(
+            "/api/video/render",
+            headers={"Authorization": "Bearer account-a"},
+            json={"media_id": uploaded.json()["id"], "aspect_ratio": "9:16"},
+        )
+        assert rendered.status_code == 202
+        job_id = rendered.json()["id"]
+
+        account_a_job = client.get(
+            f"/api/video/jobs/{job_id}",
+            headers={"Authorization": "Bearer account-a"},
+        )
+        account_b_job = client.get(
+            f"/api/video/jobs/{job_id}",
+            headers={"Authorization": "Bearer account-b"},
+        )
+        account_b_jobs = client.get(
+            "/api/video/jobs",
+            headers={"Authorization": "Bearer account-b"},
+        )
+        account_a_media = client.get(
+            "/api/media",
+            headers={"Authorization": "Bearer account-a"},
+        )
+        account_b_media = client.get(
+            "/api/media",
+            headers={"Authorization": "Bearer account-b"},
+        )
+
+    assert account_a_job.status_code == 200
+    assert account_a_job.json()["status"] == "completed"
+    assert account_a_job.json()["output_media_id"] is not None
+    assert account_b_job.status_code == 404
+    assert account_b_jobs.status_code == 200
+    assert account_b_jobs.json()["items"] == []
+    assert len(account_a_media.json()["items"]) == 2
+    assert account_b_media.json()["items"] == []
