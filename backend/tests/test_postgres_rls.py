@@ -69,7 +69,7 @@ def test_postgres_forced_rls_isolates_accounts_and_tenant_foreign_keys(monkeypat
                 WHERE n.nspname = :schema AND c.relkind = 'r'
                   AND c.relname NOT IN ('alembic_version', 'render_queue')
             """), {"schema": schema}).mappings().all()
-            assert len(policy_rows) == 15
+            assert len(policy_rows) == 16
             assert all(row["relrowsecurity"] and row["relforcerowsecurity"] for row in policy_rows)
             queue_policy = connection.execute(text("""
                 SELECT c.relrowsecurity, c.relforcerowsecurity
