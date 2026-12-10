@@ -56,7 +56,7 @@ Revision `0002_postgres_tenant_rls` intentionally refuses to run if any applicat
 - Worker service command: `python -m app.render_worker` with the application-role `DATABASE_URL`.
 - Do not pass `MIGRATION_DATABASE_URL` to the long-running API or worker services.
 - Configure the platform health check to call `GET /api/health`. Deploy the frontend separately as a static site and set its exact HTTPS origin in backend CORS and Supabase redirect allowlists.
-- The image excludes `.env` files, local databases, media data, caches, and tests. Supply all secrets through the host's secret manager, never as image build arguments.
+- The image excludes `.env` files, local databases, media data, caches, and tests. Supply all secrets through the host's secret manager, never as image build arguments. Production startup requires PostgreSQL `sslmode=require` (or stronger) and rejects a custom S3 endpoint that is not HTTPS.
 
 ## 4. Media storage and durable render processing
 
