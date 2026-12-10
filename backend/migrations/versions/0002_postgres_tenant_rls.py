@@ -47,11 +47,11 @@ def upgrade():
         """))
         op.execute(
             f"ALTER TABLE {table} ADD COLUMN user_id UUID NOT NULL "
-            "DEFAULT current_setting('app.current_user_id', true)::uuid"
+            "DEFAULT nullif(current_setting('app.current_user_id', true), '')::uuid"
         )
         op.execute(
             f"ALTER TABLE {table} ALTER COLUMN user_id SET DEFAULT "
-            "current_setting('app.current_user_id', true)::uuid"
+            "nullif(current_setting('app.current_user_id', true), '')::uuid"
         )
         if table != "channel_identity":
             op.create_unique_constraint(
@@ -101,8 +101,8 @@ def upgrade():
         op.execute(f"ALTER TABLE {table} FORCE ROW LEVEL SECURITY")
         op.execute(f"""
             CREATE POLICY tenant_isolation ON {table}
-            USING (user_id = current_setting('app.current_user_id', true)::uuid)
-            WITH CHECK (user_id = current_setting('app.current_user_id', true)::uuid)
+            USING (user_id = nullif(current_setting('app.current_user_id', true), '')::uuid)
+            WITH CHECK (user_id = nullif(current_setting('app.current_user_id', true), '')::uuid)
         """)
 
 
