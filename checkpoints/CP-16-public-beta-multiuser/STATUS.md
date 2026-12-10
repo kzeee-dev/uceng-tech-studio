@@ -1,6 +1,6 @@
 # CP-16 — Public Beta Multi-User Readiness
 
-**Status:** CP-16A COMPLETE; CP-16B IMPLEMENTED; CP-16C SINGLE-INSTANCE ISOLATION IMPLEMENTED; CP-16D D1 AND D2 COMPLETE; D3 POSTGRESQL TENANT-RLS FOUNDATION IMPLEMENTED AND VERIFIED ON DISPOSABLE CI; CP-16E NOT STARTED.  
+**Status:** CP-16A COMPLETE; CP-16B IMPLEMENTED; CP-16C SQLITE INTERIM ISOLATION IMPLEMENTED; CP-16D DATABASE/RLS/STORAGE/QUEUE/UPLOAD/USAGE-CONTROL IMPLEMENTATION COMPLETE AND CI-VERIFIED; CP-16E STAGING/DEPLOYMENT NOT STARTED.  
 **Working branch:** `feature/public-beta-multiuser`  
 **Base branch:** `feature/intelligent-content-style-engine`
 
@@ -29,7 +29,7 @@ Prepare UCENG TECH STUDIO for invited public-beta users with independent account
 - Each verified Supabase UUID selects a separate SQLite database file under the configured database directory's `tenants/` folder.
 - All existing application database calls (including channel identity, custom presets, visual asset plans, production QA, drafts, research, publishing, media metadata, and render jobs) use the active tenant database through the shared database connection function.
 - The existing local owner database is not implicitly exposed to new accounts and is not migrated or overwritten.
-- Media binaries currently remain in a shared local media directory. Media metadata and lookups are resolved through the requesting account's isolated database, and stored filenames are generated UUIDs. This is an interim single-instance arrangement; it has no per-user storage quota and is not durable object storage.
+- In SQLite development mode, media binaries remain on the local storage adapter while metadata and access lookups are tenant-scoped. Per-account storage quotas are now enforced before reservation. This remains an interim single-instance arrangement; use the S3-compatible private adapter for durable multi-instance production.
 - Background render jobs explicitly re-enter the originating account's database context before reading or writing records.
 - Added tests for unique tenant database paths and cross-account script isolation.
 
@@ -46,22 +46,22 @@ This is an interim **single-instance SQLite isolation model**, not the final pro
 
 Do not announce the app as public-beta ready or invite testers until backend tests, frontend build, real Supabase registration/login, and two-account tests pass.
 
-## CP-16D — Production persistence and operations — IN PROGRESS
+## CP-16D — Production persistence and operations — IMPLEMENTATION COMPLETE; EXTERNAL DEPLOYMENT PENDING
 
-- Completed initial media/render/TTS path audit; see `MEDIA-STORAGE-AUDIT.md`. Added a provider-neutral `MediaStorage` interface with local and S3-compatible adapters; uploads, authenticated streamed downloads, render source/output, and TTS now use it. The S3 adapter uses private object operations without public ACLs; object keys include the verified owner UUID as defense-in-depth. The default remains local storage; no S3 provider, bucket, or credentials are configured. Aggregate per-user storage quotas and orphan-upload reconciliation remain outstanding.
+- Completed initial media/render/TTS path audit; see `MEDIA-STORAGE-AUDIT.md`. Added a provider-neutral `MediaStorage` interface with local and S3-compatible adapters; uploads, authenticated streamed downloads, render source/output, and TTS now use it. The S3 adapter uses private object operations without public ACLs; object keys include the verified owner UUID as defense-in-depth. The default remains local storage; no S3 provider, bucket, or credentials are configured. Per-account media capacity is reserved transactionally and released on failed upload/render; stale pending uploads and object orphan reconciliation still need an operational cleanup job.
 - Added a durable PostgreSQL render queue (`render_queue`) and separate worker (`python -m app.render_worker`). PostgreSQL render requests enqueue in the same transaction as `render_jobs`; the worker claims with `FOR UPDATE SKIP LOCKED`, restores verified tenant context, renews leases, and recovers stale claims. SQLite development mode still uses local in-process `BackgroundTasks`. The worker has passed disposable PostgreSQL API integration tests but is not deployed/supervised in staging.
 - Added environment-configurable exact CORS origins; see `CORS_ALLOWED_ORIGINS` in `backend/.env.example`. Wildcard origins are rejected.
 - Added the production persistence architecture proposal at `PRODUCTION-PERSISTENCE-ARCHITECTURE.md`, the database adapter/SQL call-site inventory at `DATABASE-ADAPTER-INVENTORY.md`, accepted `ADR-001-DATABASE-PORTABILITY.md`, and `POSTGRESQL-DEPLOYMENT-GUIDE.md`. D1 pins SQLAlchemy 2.0.44, Alembic 1.17.2, and psycopg 3.2.13; defines Core metadata for all 15 legacy tables; adds Alembic baseline plus disposable SQLite upgrade/downgrade and schema-parity tests; and provides bounded SQLite and shared PostgreSQL Core transaction modes. All SQL callsites in `main.py`, `style_engine.py`, and `production_qa.py` use named binds, mapping results, and `RETURNING`; no production route depends on qmark placeholders or `lastrowid`.
-- D3 adds Alembic revisions `0002_postgres_tenant_rls`, `0003_durable_render_queue`, and `0004_render_audio_reference`: all 15 tenant tables receive `user_id`, composite tenant-aware keys/foreign keys, and forced RLS. Each PostgreSQL transaction receives only the verified Supabase UUID through transaction-local `set_config`; an absent/empty context denies reads and writes. The tenant migration refuses any non-empty application table. CI runs a disposable PostgreSQL 16 service and verifies migrations/rollback, RLS flags, non-bypass app role, cross-tenant FK rejection, API routes, private media, publishing, render worker, visual plans, QA, and refusal to migrate populated legacy tables. Latest backend suite: `93 passed, 3 warnings`. No managed PostgreSQL provider, production database, S3 bucket, or user-data migration has been configured.
+- D3 adds Alembic revisions `0002_postgres_tenant_rls`, `0003_durable_render_queue`, `0004_render_audio_reference`, and `0005_media_upload_state`: all 15 tenant data tables receive `user_id`, composite tenant-aware keys/foreign keys, and forced RLS. D6 adds `0006_api_rate_limits`, an additional forced-RLS operational table for persistent usage counters. Each PostgreSQL transaction receives only the verified Supabase UUID through transaction-local `set_config`; an absent/empty context denies reads and writes. The tenant migration refuses any non-empty application table. CI runs a disposable PostgreSQL 16 service and verifies migrations/rollback, RLS flags, non-bypass app role, cross-tenant FK rejection, API routes, private media, publishing, render worker, visual plans, QA, usage-limit isolation, and refusal to migrate populated legacy tables. No managed PostgreSQL provider, production database, S3 bucket, or user-data migration has been configured.
 - Added an API regression test proving account B cannot list or download account A's uploaded media and cannot see account A's publishing item. Backend CI reports `80 passed, 3 warnings` on commit `fec8ec4dcfbb704ef5a3a0c71d4d195b6ba33e69`. A second regression test verifies that the background render worker restores account A's tenant context and that account B cannot read its render job or output metadata.
 - Latest CORS hardening and regression test commits: `59f1862a538c8a9602b8780953a830261b91523a`, `c98904f074053a44288460c9ef90855dc778a6c6`.
 
 
 - Select a managed PostgreSQL provider, region, and production deployment plan; no provider is selected.
 - Run real Supabase registration/login and two-account E2E against a staging deployment.
-- Move media binaries to private durable object storage with authorization, checksums, quotas, and orphan cleanup.
-- Replace in-process render `BackgroundTasks` with a durable queue and recoverable worker.
-- Add storage, upload, AI, Whisper, render, concurrency, and abuse quotas/rate limits.
+- Select and configure the actual private S3-compatible provider/bucket, enable lifecycle and backup controls, and implement checksum verification plus stale-pending/orphan reconciliation.
+- Deploy/supervise the durable PostgreSQL render worker and validate concurrency, restart recovery, idempotency, retry limits, and output cleanup.
+- Add render compute-time/concurrency budgets, AI token/cost metering, distributed abuse controls, and alerting; request-rate budgets are already implemented.
 - Configure backups and complete a restore drill.
 - Design a verified, approval-gated migration path for the existing local owner's SQLite data.
 
@@ -122,6 +122,9 @@ Do not announce the app as public-beta ready or invite testers until backend tes
 - Schema parity assertion correction for `media_assets.upload_status`: `e333141064c31fd8e8015aa509e3cb77b8e5897c`; verified by CI run `48580913861` with backend 94 passed, frontend PASS, source package PASS.
 - Upload signature validation and regression tests: `e9444dbb29022f7d7f0d68a3450edacdc5f8cb82`, `7b700ab09c79d0d8fd1fe741b07cb54f07e6c41b`, `ea09d1b94f401fcc05603262cfb63cc26198f8e9`, `73fdb1fbfc1b50f832c268d86d7b2093432a6d91`.
 - Streaming media upload and validated Whisper ingestion: `42e677fe04dbe020cf011bf81fbda073293eae08`, `5acdee3f664730fc91d2d7ea04172c96628061cf`, `c8100c27cb5370b3248521ef595a8222a0394176`, `8a9e586dfa78020c4ae6a59f81f9db8a4f97afbe`, `8fa9383de988ec8ef5bebb923fcbd3cca75ce340`.
-- Latest code-verification run `48582773036` on commit `8fa9383de988ec8ef5bebb923fcbd3cca75ce340`: backend `111 passed, 3 warnings`, frontend PASS, clean source package PASS.
+- Latest full backend/frontend/package verification before the new deployment-image checks: run `48590041733` on commit `4fc5416f110f2b65ac88cb161548898c2986cbe6`; backend `113 passed, 3 warnings`, frontend PASS, source package PASS. This run includes the Alembic migration URL override and migration-env regression test. [CI run](https://github.com/kzeee-dev/uceng-tech-studio/actions/runs/48590041733).
+- Persistent per-tenant minute/day usage budgets for AI, Whisper, render, and TTS: `26707b1c9bf33ff9fb54ded9be2e1ab90f79a64c`, migration `0006_api_rate_limits`, `05ec7e39fe37ea76412049d6b385c68aebf0a236`, and PostgreSQL RLS test `b092ec56a6b11cf46af6a5cb861c3f8012624868`.
+- Alembic migration URL override and regression test: `cffe454fa07d3e2bd95e01d00c99d973c2d993f3`, `588dae37890c51340c74aaf1e851e304b954a653`.
+- Backend container and package completeness: `23439a430054c3c98734f75eae5d15d0187d5b04`, `466e39fb085af11ac238440abae558514623e99c`, `6cca38211df2ed89aa7e34489e52c0c6a9bc0382`, `540a6e36306abf3b15a31e31cdd5a557366346a2`.
 - CI runtime actions updated to Node 24-compatible major versions (`checkout@v5`, `setup-python@v6`, `setup-node@v5`): `f5efabcc2fd45a0fae12713ceeb9967ad4670998`.
 - Latest complete CI run `48583388506` on commit `f5efabcc2fd45a0fae12713ceeb9967ad4670998`: backend `111 passed, 3 warnings`, frontend PASS, clean source package PASS; source artifact `uceng-tech-studio-v0.5.0` uploaded (299,350 bytes). [Latest complete run](https://github.com/kzeee-dev/uceng-tech-studio/actions/runs/48583388506).
