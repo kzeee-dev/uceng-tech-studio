@@ -1,6 +1,6 @@
 # CP-16 — Public Beta Multi-User Readiness
 
-**Status:** CP-16A COMPLETE; CP-16B IMPLEMENTED; CP-16C SINGLE-INSTANCE ISOLATION IMPLEMENTED AND CI VERIFIED (80 backend tests, frontend build, package job PASS); CP-16D DESIGN BASELINE COMPLETE (ADR-001 accepted for implementation planning); ADAPTER IMPLEMENTATION NOT STARTED; CP-16E NOT STARTED.  
+**Status:** CP-16A COMPLETE; CP-16B IMPLEMENTED; CP-16C SINGLE-INSTANCE ISOLATION IMPLEMENTED AND CI VERIFIED (80 backend tests, frontend build, package job PASS); CP-16D DESIGN BASELINE COMPLETE; D1 IMPLEMENTATION IN PROGRESS (SQLAlchemy Core SQLite adapter, schema metadata/Alembic baseline, production QA and style engine migrated); main API SQL migration and PostgreSQL support remain; CP-16E NOT STARTED.  
 **Working branch:** `feature/public-beta-multiuser`  
 **Base branch:** `feature/intelligent-content-style-engine`
 
@@ -39,7 +39,7 @@ This is an interim **single-instance SQLite isolation model**, not the final pro
 
 ## Verification status — AUTOMATED CI PASS; REAL SUPABASE E2E PENDING
 
-- Latest complete CI run `48567929454` on commit `204befe400444620c66fcdf04ba2e366097b9c2d`: backend, frontend, and clean source package jobs all PASS. The preceding code-test run `48567780381` on commit `fec8ec4dcfbb704ef5a3a0c71d4d195b6ba33e69` reports `80 passed, 3 warnings`; frontend and package jobs also PASS. [Latest complete run](https://github.com/kzeee-dev/uceng-tech-studio/actions/runs/48567929454).
+- Latest complete CI run `48570530123` on commit `6ae01ba3a89a362314af39acab708ac07d301b85`: backend `84 passed, 3 warnings`, frontend build PASS, clean source package PASS. [Latest complete run](https://github.com/kzeee-dev/uceng-tech-studio/actions/runs/48570530123).
 - Production CORS allowlist is now environment-configurable with `CORS_ALLOWED_ORIGINS`; localhost remains the development default. The exact deployed origin still needs configuration and verification.
 - No real Supabase project credentials have been configured or tested.
 - No real two-account end-to-end test has been performed.
@@ -50,7 +50,7 @@ Do not announce the app as public-beta ready or invite testers until backend tes
 
 - Completed initial media/render/TTS path audit; see `MEDIA-STORAGE-AUDIT.md`. Media files are stored locally under one shared root; DB lookup is tenant-scoped, but physical storage is not durable. Upload/TTS writes have no per-user aggregate quota, and rendering is an in-process background task. Production must move to private object storage and a durable queue.
 - Added environment-configurable exact CORS origins; see `CORS_ALLOWED_ORIGINS` in `backend/.env.example`. Wildcard origins are rejected.
-- Added the production persistence architecture proposal at `PRODUCTION-PERSISTENCE-ARCHITECTURE.md`, the database adapter/SQL call-site inventory at `DATABASE-ADAPTER-INVENTORY.md`, and accepted `ADR-001-DATABASE-PORTABILITY.md`. The ADR selects SQLAlchemy 2.x Core + Alembic for implementation planning, retaining SQLite during transition and requiring disposable PostgreSQL integration tests. These remain design/audit documents only; no provider integration, dependency change, schema change, or user-data migration has begun.
+- Added the production persistence architecture proposal at `PRODUCTION-PERSISTENCE-ARCHITECTURE.md`, the database adapter/SQL call-site inventory at `DATABASE-ADAPTER-INVENTORY.md`, and accepted `ADR-001-DATABASE-PORTABILITY.md`. D1 implementation now pins SQLAlchemy 2.0.44 and Alembic 1.17.2, defines Core metadata for all 15 legacy tables, adds an Alembic baseline and disposable SQLite upgrade/downgrade test, and provides a bounded SQLAlchemy Core transaction adapter for the active SQLite tenant. `production_qa.py` and `style_engine.py` persistence callsites have been migrated to named binds, mapping results, and `RETURNING`; `main.py` remains on the legacy sqlite3 contract and is the next migration target. No PostgreSQL provider, production DB, or user-data migration has been configured.
 - Added an API regression test proving account B cannot list or download account A's uploaded media and cannot see account A's publishing item. Backend CI reports `80 passed, 3 warnings` on commit `fec8ec4dcfbb704ef5a3a0c71d4d195b6ba33e69`. A second regression test verifies that the background render worker restores account A's tenant context and that account B cannot read its render job or output metadata.
 - Latest CORS hardening and regression test commits: `59f1862a538c8a9602b8780953a830261b91523a`, `c98904f074053a44288460c9ef90855dc778a6c6`.
 
@@ -102,5 +102,10 @@ Do not announce the app as public-beta ready or invite testers until backend tes
 - Cross-account media and publishing isolation regression test: `8272ebcd62694ccc6facdac2de40ac9df21302f0`.
 - Background render tenant-context isolation regression test: `fec8ec4dcfbb704ef5a3a0c71d4d195b6ba33e69`.
 - Database portability decision (SQLAlchemy Core + Alembic): `dddfcd10f8c64f55e22778f3124eb3097f3d9f05`.
+- SQLAlchemy Core legacy schema metadata and parity tests: `4ef39bfac229e3192ba15e7b3db96b62f4448d6b`, `f08e301734b3d0226cbe607d3ebc42b1573e7f60`, `8fea0b24d70d7e3bb542effb64c16519fe955602`.
+- Alembic baseline and disposable SQLite migration tests: `39e1054921b314ade5343d7db046921a6a42a999`, `b045b5d844a7080ee20b4f82c3b4f82d7ce038c1`, `053f5a4be7a600a08fc0dc87b5a5eaaa6e03c460`, `22792905c1e7ea73d4e14e45616925cc15395e0d`, `aac5e8d4a0cafc2bd44178f253911f427e93cea4`.
+- Bounded SQLAlchemy Core SQLite adapter: `04ed38cfa0e6a1caea9734b1f7285b924e53ed62`.
+- Production QA SQLAlchemy Core migration: `4941d40d6812c5169082b8246d0e403c3ea8b724`.
+- Style engine SQLAlchemy Core migration: `6ae01ba3a89a362314af39acab708ac07d301b85`.
 
 - CORS environment configuration: `e21a93215bc6d1218540884d3f4c87f1124cfa99`, `e370f695c25a6fc4fd9eb436a7e498e8a7f4e585`, `322239f72b93c545d22b5a69cf78281bae783168` (CI verification in progress at time of this note).
