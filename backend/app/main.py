@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field, HttpUrl
 
 from .ai import generate_script, generate_ideas, generate_storyboard, generate_publishing_pack
 from .config import settings
-from .database import initialize_database, core_database_connection, set_database_tenant, reset_database_tenant
+from .database import initialize_database, database_connection, core_database_connection, set_database_tenant, reset_database_tenant
 from .auth import get_current_user
 from .video_factory import render_video_file
 from .tts import synthesize_voice
