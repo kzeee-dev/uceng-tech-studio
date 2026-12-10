@@ -11,7 +11,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 
 from fastapi import FastAPI, HTTPException, UploadFile, File, BackgroundTasks
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, HttpUrl
 
@@ -58,9 +58,16 @@ async def enforce_account_and_workspace_isolation(request: Request, call_next):
     if request.url.path in PUBLIC_API_PATHS:
         return await call_next(request)
 
-    user = await run_in_threadpool(
-        get_current_user, request.headers.get("authorization")
-    )
+    try:
+        user = await run_in_threadpool(
+            get_current_user, request.headers.get("authorization")
+        )
+    except HTTPException as exc:
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"detail": exc.detail},
+            headers=exc.headers,
+        )
     tenant_token = set_database_tenant(user.id)
     try:
         # Create this account's schema on first authenticated use. The owner's
