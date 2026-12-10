@@ -26,7 +26,7 @@ def test_supabase_user_response_returns_verified_identity(monkeypatch):
     class Response:
         status_code = 200
         def json(self):
-            return {"id": "user-123", "email": "tester@example.com"}
+            return {"id": "550e8400-e29b-41d4-a716-446655440000", "email": "tester@example.com"}
 
     def fake_get(url, headers, timeout):
         assert url == "https://example.supabase.co/auth/v1/user"
@@ -37,7 +37,7 @@ def test_supabase_user_response_returns_verified_identity(monkeypatch):
 
     monkeypatch.setattr(auth.httpx, "get", fake_get)
     assert get_current_user("Bearer valid-session-token") == AuthenticatedUser(
-        id="user-123", email="tester@example.com"
+        id="550e8400-e29b-41d4-a716-446655440000", email="tester@example.com"
     )
 
 
