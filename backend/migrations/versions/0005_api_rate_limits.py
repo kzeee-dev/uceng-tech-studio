@@ -1,12 +1,12 @@
 """Add persistent tenant-scoped API usage limits.
 
-Revision ID: 0005_api_rate_limits
-Revises: 0004_render_audio_reference
+Revision ID: 0006_api_rate_limits
+Revises: 0005_media_upload_state
 """
 from alembic import op
 
-revision = "0005_api_rate_limits"
-down_revision = "0004_render_audio_reference"
+revision = "0006_api_rate_limits"
+down_revision = "0005_media_upload_state"
 branch_labels = None
 depends_on = None
 
