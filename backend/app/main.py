@@ -7,6 +7,8 @@ import subprocess
 import json
 import tempfile
 from uuid import uuid4
+from starlette.concurrency import run_in_threadpool
+from starlette.requests import Request
 
 from fastapi import FastAPI, HTTPException, UploadFile, File, BackgroundTasks
 from fastapi.responses import FileResponse
@@ -15,7 +17,8 @@ from pydantic import BaseModel, Field, HttpUrl
 
 from .ai import generate_script, generate_ideas, generate_storyboard, generate_publishing_pack
 from .config import settings
-from .database import initialize_database, database_connection
+from .database import initialize_database, database_connection, set_database_tenant, reset_database_tenant
+from .auth import get_current_user
 from .video_factory import render_video_file
 from .tts import synthesize_voice
 from .whisper_service import whisper_status, transcribe_file
@@ -34,6 +37,39 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["*"],
 )
+
+
+# Public endpoints are deliberately limited to health and immutable style catalogs.
+# Every workspace, AI, media, rendering, publishing, diagnostics, and production API
+# requires a verified Supabase account and runs against that account's isolated DB.
+PUBLIC_API_PATHS = {
+    "/api/health",
+    "/api/styles/catalog",
+    "/api/styles/visual-profiles",
+    "/api/styles/presets",
+    "/api/styles/recommend",
+}
+
+
+@app.middleware("http")
+async def enforce_account_and_workspace_isolation(request: Request, call_next):
+    if not request.url.path.startswith("/api/") or request.method == "OPTIONS":
+        return await call_next(request)
+    if request.url.path in PUBLIC_API_PATHS:
+        return await call_next(request)
+
+    user = await run_in_threadpool(
+        get_current_user, request.headers.get("authorization")
+    )
+    tenant_token = set_database_tenant(user.id)
+    try:
+        # Create this account's schema on first authenticated use. The owner's
+        # pre-existing local database is never implicitly exposed to new accounts.
+        await run_in_threadpool(initialize_database)
+        request.state.user = user
+        return await call_next(request)
+    finally:
+        reset_database_tenant(tenant_token)
 
 
 class ScriptRequest(BaseModel):
@@ -328,42 +364,47 @@ class RenderRequest(BaseModel):
     audio_media_id: int | None = Field(default=None, ge=1)
 
 
-def process_render_job(job_id: int, media_id: int, aspect_ratio: str, audio_media_id: int | None = None):
-    with database_connection() as conn:
-        row = conn.execute("SELECT * FROM media_assets WHERE id = ?", (media_id,)).fetchone()
-        audio_row = conn.execute("SELECT * FROM media_assets WHERE id = ?", (audio_media_id,)).fetchone() if audio_media_id else None
-        conn.execute("UPDATE render_jobs SET status = 'processing', updated_at = CURRENT_TIMESTAMP WHERE id = ?", (job_id,))
-    if row is None or row["media_type"] != "video":
-        with database_connection() as conn:
-            conn.execute("UPDATE render_jobs SET status = 'failed', error_message = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", ("Sumber bukan video yang valid.", job_id))
-        return
-    source = MEDIA_ROOT / row["stored_name"]
-    output_name = f"render-{uuid4().hex}.mp4"
-    destination = MEDIA_ROOT / output_name
+def process_render_job(job_id: int, media_id: int, aspect_ratio: str, audio_media_id: int | None = None, owner_id: str | None = None):
+    tenant_token = set_database_tenant(owner_id) if owner_id else None
     try:
-        voiceover = MEDIA_ROOT / audio_row["stored_name"] if audio_row else None
-        render_video_file(source, destination, aspect_ratio, voiceover)
-        size_bytes = destination.stat().st_size
         with database_connection() as conn:
-            cursor = conn.execute(
-                "INSERT INTO media_assets (original_name, stored_name, media_type, mime_type, size_bytes) VALUES (?, ?, 'video', 'video/mp4', ?)",
-                (f"uceng-render-{job_id}.mp4", output_name, size_bytes),
-            )
-            conn.execute(
-                "UPDATE render_jobs SET status = 'completed', output_media_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-                (cursor.lastrowid, job_id),
-            )
-    except Exception as exc:
-        destination.unlink(missing_ok=True)
-        with database_connection() as conn:
-            conn.execute(
-                "UPDATE render_jobs SET status = 'failed', error_message = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-                (str(exc)[:500], job_id),
-            )
+            row = conn.execute("SELECT * FROM media_assets WHERE id = ?", (media_id,)).fetchone()
+            audio_row = conn.execute("SELECT * FROM media_assets WHERE id = ?", (audio_media_id,)).fetchone() if audio_media_id else None
+            conn.execute("UPDATE render_jobs SET status = 'processing', updated_at = CURRENT_TIMESTAMP WHERE id = ?", (job_id,))
+        if row is None or row["media_type"] != "video":
+            with database_connection() as conn:
+                conn.execute("UPDATE render_jobs SET status = 'failed', error_message = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", ("Sumber bukan video yang valid.", job_id))
+            return
+        source = MEDIA_ROOT / row["stored_name"]
+        output_name = f"render-{uuid4().hex}.mp4"
+        destination = MEDIA_ROOT / output_name
+        try:
+            voiceover = MEDIA_ROOT / audio_row["stored_name"] if audio_row else None
+            render_video_file(source, destination, aspect_ratio, voiceover)
+            size_bytes = destination.stat().st_size
+            with database_connection() as conn:
+                cursor = conn.execute(
+                    "INSERT INTO media_assets (original_name, stored_name, media_type, mime_type, size_bytes) VALUES (?, ?, 'video', 'video/mp4', ?)",
+                    (f"uceng-render-{job_id}.mp4", output_name, size_bytes),
+                )
+                conn.execute(
+                    "UPDATE render_jobs SET status = 'completed', output_media_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+                    (cursor.lastrowid, job_id),
+                )
+        except Exception as exc:
+            destination.unlink(missing_ok=True)
+            with database_connection() as conn:
+                conn.execute(
+                    "UPDATE render_jobs SET status = 'failed', error_message = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+                    (str(exc)[:500], job_id),
+                )
+    finally:
+        if tenant_token is not None:
+            reset_database_tenant(tenant_token)
 
 
 @app.post("/api/video/render", status_code=202)
-def create_render(payload: RenderRequest, background_tasks: BackgroundTasks):
+def create_render(payload: RenderRequest, background_tasks: BackgroundTasks, request: Request):
     if not shutil.which("ffmpeg"):
         raise HTTPException(status_code=503, detail="FFmpeg belum terpasang pada server ini.")
     if payload.audio_media_id is not None:
@@ -384,7 +425,7 @@ def create_render(payload: RenderRequest, background_tasks: BackgroundTasks):
             (payload.media_id, payload.aspect_ratio),
         )
         job_id = cursor.lastrowid
-    background_tasks.add_task(process_render_job, job_id, payload.media_id, payload.aspect_ratio, payload.audio_media_id)
+    background_tasks.add_task(process_render_job, job_id, payload.media_id, payload.aspect_ratio, payload.audio_media_id, request.state.user.id)
     return {"id": job_id, "status": "queued", "aspect_ratio": payload.aspect_ratio}
 
 
