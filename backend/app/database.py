@@ -189,6 +189,13 @@ def initialize_database():
         }
         if "audio_media_id" not in render_job_columns:
             conn.execute("ALTER TABLE render_jobs ADD COLUMN audio_media_id INTEGER")
+        conn.execute("""CREATE TABLE IF NOT EXISTS api_rate_limits (
+            user_id TEXT NOT NULL,
+            bucket_key TEXT NOT NULL,
+            window_id INTEGER NOT NULL,
+            request_count INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (user_id, bucket_key, window_id)
+        )""")
         conn.execute("""CREATE TABLE IF NOT EXISTS custom_style_presets (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
