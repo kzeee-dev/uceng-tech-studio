@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     database_path: str = "./data/uceng-tech-studio.db"
     database_url: str = ""
     media_storage_backend: str = "local"
+    media_storage_quota_bytes: int = 5 * 1024 * 1024 * 1024
     s3_bucket: str = ""
     s3_endpoint_url: str = ""
     s3_region: str = "us-east-1"
