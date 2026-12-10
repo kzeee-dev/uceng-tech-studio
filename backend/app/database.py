@@ -102,6 +102,7 @@ def initialize_database():
         conn.execute("""CREATE TABLE IF NOT EXISTS render_jobs (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             source_media_id INTEGER NOT NULL,
+            audio_media_id INTEGER,
             status TEXT NOT NULL DEFAULT 'queued',
             aspect_ratio TEXT NOT NULL,
             output_media_id INTEGER,
@@ -176,6 +177,12 @@ def initialize_database():
             updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY(plan_id) REFERENCES visual_asset_plans(id) ON DELETE CASCADE
         )""")
+        # Keep existing SQLite workspaces compatible with the additive render schema.
+        render_job_columns = {
+            row["name"] for row in conn.execute("PRAGMA table_info(render_jobs)").fetchall()
+        }
+        if "audio_media_id" not in render_job_columns:
+            conn.execute("ALTER TABLE render_jobs ADD COLUMN audio_media_id INTEGER")
         conn.execute("""CREATE TABLE IF NOT EXISTS custom_style_presets (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
