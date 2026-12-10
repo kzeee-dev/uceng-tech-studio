@@ -128,3 +128,41 @@ def validate_runtime_settings() -> None:
 
     if problems:
         raise RuntimeError("Invalid production configuration: " + "; ".join(problems))
+
+
+
+def validate_worker_settings() -> None:
+    """Validate only the secrets and durable services required by the render worker."""
+    if settings.app_env.strip().lower() != "production":
+        return
+
+    problems = []
+    database_url = settings.database_url.strip()
+    parsed_database_url = urlsplit(database_url)
+    if parsed_database_url.scheme not in {
+        "postgresql", "postgresql+psycopg", "postgres",
+    } or not database_url:
+        problems.append("Worker DATABASE_URL must use PostgreSQL")
+    elif parse_qs(parsed_database_url.query).get("sslmode", [""])[0].lower() not in {
+        "require", "verify-ca", "verify-full",
+    }:
+        problems.append("Worker DATABASE_URL must require PostgreSQL TLS")
+
+    if settings.media_storage_backend.strip().lower() != "s3":
+        problems.append("Worker MEDIA_STORAGE_BACKEND must be s3 in production")
+    if not settings.s3_bucket.strip():
+        problems.append("Worker S3_BUCKET is required")
+    endpoint = urlsplit(settings.s3_endpoint_url.strip())
+    if settings.s3_endpoint_url.strip() and (
+        endpoint.scheme != "https" or not endpoint.netloc
+    ):
+        problems.append("Worker S3_ENDPOINT_URL must be a valid HTTPS URL")
+    if bool(settings.s3_access_key_id.strip()) != bool(settings.s3_secret_access_key.strip()):
+        problems.append("Worker S3 credentials must be configured together")
+    if settings.media_storage_quota_bytes <= 0 or settings.render_concurrent_jobs_per_user <= 0:
+        problems.append("Worker media and render limits must be positive")
+    if os.getenv("MIGRATION_DATABASE_URL", "").strip():
+        problems.append("MIGRATION_DATABASE_URL must not be present in the worker environment")
+
+    if problems:
+        raise RuntimeError("Invalid production worker configuration: " + "; ".join(problems))
