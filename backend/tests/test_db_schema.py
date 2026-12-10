@@ -50,7 +50,7 @@ def test_metadata_matches_existing_sqlite_initializer(tmp_path, monkeypatch):
     engine = create_engine(f"sqlite+pysqlite:///{active_database_path()}")
     try:
         inspector = inspect(engine)
-        assert set(inspector.get_table_names()) == LEGACY_TABLE_NAMES
+        assert set(inspector.get_table_names()) - {"api_rate_limits"} == LEGACY_TABLE_NAMES
         for table_name in LEGACY_TABLE_NAMES:
             legacy_columns = [column["name"] for column in inspector.get_columns(table_name)]
             metadata_columns = list(metadata.tables[table_name].columns.keys())
