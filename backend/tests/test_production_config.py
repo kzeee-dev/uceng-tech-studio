@@ -1,6 +1,7 @@
 import pytest
 
-from app.config import settings, validate_runtime_settings
+from app.config import settings, validate_runtime_settings, validate_worker_settings
+from app import render_worker
 from app import main
 
 
@@ -100,3 +101,37 @@ def test_production_configuration_rejects_malformed_https_s3_endpoint(monkeypatc
     monkeypatch.setattr(settings, "s3_endpoint_url", "https:")
     with pytest.raises(RuntimeError, match="S3_ENDPOINT_URL"):
         validate_runtime_settings()
+
+
+
+def _configure_valid_worker(monkeypatch):
+    monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr(settings, "database_url", "postgresql+psycopg://worker:secret@db.example.invalid/app?sslmode=require")
+    monkeypatch.setattr(settings, "media_storage_backend", "s3")
+    monkeypatch.setattr(settings, "s3_bucket", "uceng-private-media")
+    monkeypatch.setattr(settings, "s3_endpoint_url", "")
+    monkeypatch.setattr(settings, "s3_access_key_id", "")
+    monkeypatch.setattr(settings, "s3_secret_access_key", "")
+    monkeypatch.delenv("MIGRATION_DATABASE_URL", raising=False)
+
+
+def test_worker_production_configuration_does_not_require_browser_auth_or_cors(monkeypatch):
+    _configure_valid_worker(monkeypatch)
+    monkeypatch.setattr(settings, "supabase_url", "")
+    monkeypatch.setattr(settings, "supabase_anon_key", "")
+    monkeypatch.setattr(settings, "cors_allowed_origins", "")
+    validate_worker_settings()
+
+
+def test_worker_production_configuration_rejects_local_storage(monkeypatch):
+    _configure_valid_worker(monkeypatch)
+    monkeypatch.setattr(settings, "media_storage_backend", "local")
+    with pytest.raises(RuntimeError, match="MEDIA_STORAGE_BACKEND"):
+        validate_worker_settings()
+
+
+def test_worker_entrypoint_invokes_production_guard(monkeypatch):
+    monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr(settings, "database_url", "")
+    with pytest.raises(RuntimeError, match="Worker DATABASE_URL"):
+        render_worker.run_forever()
