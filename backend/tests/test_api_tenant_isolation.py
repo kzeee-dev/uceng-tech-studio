@@ -3,8 +3,8 @@ from uuid import uuid4
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
-from backend.app import main
-from backend.app.auth import AuthenticatedUser
+from app import main
+from app.auth import AuthenticatedUser
 
 
 def test_api_requires_login_and_isolates_two_accounts(tmp_path, monkeypatch):
