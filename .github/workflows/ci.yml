@@ -76,6 +76,7 @@ jobs:
           docker run --rm -d --name uceng-api-smoke -p 127.0.0.1:18000:8000 uceng-tech-studio-backend:ci
           for attempt in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:18000/api/health; then
+              docker exec uceng-api-smoke python -c "import os; assert os.getuid() == 10001"
               docker rm -f uceng-api-smoke
               exit 0
             fi
