@@ -1,6 +1,6 @@
 # CP-16 — Public Beta Multi-User Readiness
 
-**Status:** IN PROGRESS — audit baseline recorded; implementation and deployment are NOT complete.  
+**Status:** CP-16A COMPLETE — route/data inventory committed. CP-16B–16E remain NOT STARTED.  
 **Working branch:** `feature/public-beta-multiuser`  
 **Base branch:** `feature/intelligent-content-style-engine`
 
@@ -15,8 +15,9 @@ Prepare UCENG TECH STUDIO for invited public-beta users with independent account
 - Persistence: SQLite via `backend/app/database.py`.
 - Media files: local filesystem under `backend/data/media`.
 - The local launcher proxies frontend requests to FastAPI; PWA API-backed features require the local backend.
-- `backend/app/main.py` exposes data and AI endpoints without an authentication dependency in the inspected code.
-- Current SQL tables inspected include generated scripts, trend ideas, research sources, storyboards, media assets, render jobs, publishing packs/items, channel identity, visual asset plans/items, production QA reviews, and custom style presets. Several routes in additional routers must also be audited.
+- `backend/app/main.py`, `style_engine.py`, `style_recommender.py`, and `production_qa.py` were inspected.
+- The route-to-data policy inventory is recorded in `ROUTE-INVENTORY.md`.
+- All inspected user-data and production endpoints currently lack verified account authentication and tenant ownership enforcement.
 - The existing health endpoint reports only a boolean for Gemini configuration; secrets must remain server-side.
 
 ## Security blockers
@@ -42,11 +43,11 @@ Prepare UCENG TECH STUDIO for invited public-beta users with independent account
 
 ## Required implementation sequence
 
-### CP-16A — Route and data inventory
-- Enumerate every FastAPI route, including included routers.
-- Map each route to the tables/files it reads or mutates.
-- Classify public routes (health, auth callback) vs authenticated user routes vs admin routes.
-- Define ownership and migration strategy, including handling existing local owner data.
+### CP-16A — Route and data inventory — COMPLETE
+- Inspected the main API and all three routers included by the current app entry point.
+- Mapped inspected routes to data and security policies in `ROUTE-INVENTORY.md`.
+- Identified the global channel identity singleton and all user-owned tables requiring ownership migration.
+- Full inventory of every route is documented; no authorization code has been changed yet.
 
 ### CP-16B — Authentication foundation
 - Add server-side JWT verification against the configured Supabase project.
@@ -88,4 +89,5 @@ Prepare UCENG TECH STUDIO for invited public-beta users with independent account
 - Work is isolated on `feature/public-beta-multiuser`; the existing feature branch is not modified by this checkpoint.
 - Do not deploy this branch as a public service while any security blocker remains.
 - Do not migrate or delete the owner's existing local SQLite data without a verified backup and explicit migration validation.
+- CP-16A audit branch commit: `34d55d324f70dab6b3c683240c9f9a18f1336226` (route inventory); preceding checkpoint commit: `1eafde49df3cb644e2f4f89909d0bdeb4515198a`.
 - Record each implementation stage, test result, commit, and rollback path in this checkpoint before advancing.
