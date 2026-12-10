@@ -87,6 +87,8 @@ Revision `0002_postgres_tenant_rls` intentionally refuses to run if any applicat
 
 Before inviting beta users, configure provider-managed encrypted backups/PITR for PostgreSQL and versioning or a separate encrypted backup policy for the private object bucket. Keep backup credentials outside the API container.
 
+For logical `pg_dump`, the backup identity must have visibility to every tenant row. Because `FORCE ROW LEVEL SECURITY` also constrains table owners, a normal application role or migration owner may not produce a complete multi-tenant dump. Prefer provider-managed backups/PITR; otherwise use a dedicated backup-only privileged identity (with the provider-required RLS bypass) solely in the protected backup workflow. Never grant that privilege to the API or render-worker role.
+
 Example database backup using a protected operator environment:
 
 ```sh
