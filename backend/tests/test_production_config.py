@@ -59,3 +59,11 @@ def test_production_configuration_rejects_partial_s3_credentials(monkeypatch):
     monkeypatch.setattr(settings, "s3_secret_access_key", "")
     with pytest.raises(RuntimeError, match="S3_ACCESS_KEY_ID"):
         validate_runtime_settings()
+
+
+
+def test_production_configuration_rejects_insecure_custom_s3_endpoint(monkeypatch):
+    _configure_valid_production(monkeypatch)
+    monkeypatch.setattr(settings, "s3_endpoint_url", "http://storage.example.invalid")
+    with pytest.raises(RuntimeError, match="S3_ENDPOINT_URL.*HTTPS"):
+        validate_runtime_settings()
