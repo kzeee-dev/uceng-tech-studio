@@ -53,7 +53,7 @@ def test_whisper_upload_validates_signature_and_streams_file(monkeypatch, tmp_pa
         valid = client.post(
             "/api/whisper/transcribe",
             files={"file": ("voice.wav", audio, "audio/wav")},
-            data={"language": "id"},
+            params={"language": "id"},
             headers={"Authorization": "Bearer whisper-test"},
         )
         invalid = client.post(
