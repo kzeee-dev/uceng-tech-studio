@@ -1,4 +1,6 @@
 from pathlib import Path
+from urllib.parse import urlsplit
+import os
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -49,3 +51,66 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+
+
+def validate_runtime_settings() -> None:
+    """Fail closed when a deployment explicitly runs in production mode."""
+    if settings.app_env.strip().lower() != "production":
+        return
+
+    problems = []
+    database_url = settings.database_url.strip()
+    if not database_url:
+        problems.append("DATABASE_URL must point to managed PostgreSQL")
+    elif urlsplit(database_url).scheme not in {
+        "postgresql", "postgresql+psycopg", "postgres",
+    }:
+        problems.append("DATABASE_URL must use PostgreSQL")
+
+    if settings.media_storage_backend.strip().lower() != "s3":
+        problems.append("MEDIA_STORAGE_BACKEND must be s3 in production")
+    if not settings.s3_bucket.strip():
+        problems.append("S3_BUCKET is required in production")
+
+    supabase = urlsplit(settings.supabase_url.strip())
+    if supabase.scheme != "https" or not supabase.netloc:
+        problems.append("SUPABASE_URL must be an HTTPS URL")
+    if not settings.supabase_anon_key.strip():
+        problems.append("SUPABASE_ANON_KEY is required")
+
+    try:
+        origins = settings.cors_origins
+    except ValueError:
+        origins = []
+        problems.append("CORS_ALLOWED_ORIGINS must not contain wildcard origins")
+    if not origins:
+        problems.append("CORS_ALLOWED_ORIGINS must contain at least one exact HTTPS origin")
+    elif any(
+        urlsplit(origin).scheme != "https"
+        or not urlsplit(origin).netloc
+        or urlsplit(origin).path
+        or urlsplit(origin).query
+        or urlsplit(origin).fragment
+        or urlsplit(origin).hostname in {"localhost", "127.0.0.1", "::1"}
+        for origin in origins
+    ):
+        problems.append("Every production CORS origin must be an exact public HTTPS origin")
+
+    if os.getenv("MIGRATION_DATABASE_URL", "").strip():
+        problems.append("MIGRATION_DATABASE_URL must not be present in the running app environment")
+
+    if any(value <= 0 for value in (
+        settings.media_storage_quota_bytes,
+        settings.ai_requests_per_minute,
+        settings.ai_requests_per_day,
+        settings.whisper_requests_per_minute,
+        settings.whisper_requests_per_day,
+        settings.render_requests_per_minute,
+        settings.render_requests_per_day,
+        settings.tts_requests_per_minute,
+        settings.tts_requests_per_day,
+    )):
+        problems.append("Storage and API usage budgets must all be positive")
+
+    if problems:
+        raise RuntimeError("Invalid production configuration: " + "; ".join(problems))
