@@ -1,6 +1,6 @@
 # ADR-001 — Database portability and migration strategy
 
-**Status:** ACCEPTED; D1 AND D2 IMPLEMENTED; POSTGRESQL RLS FOUNDATION IMPLEMENTED AND UNDER CI INTEGRATION VERIFICATION  
+**Status:** ACCEPTED; D1 AND D2 IMPLEMENTED; POSTGRESQL RLS FOUNDATION AND CORE API INTEGRATION VERIFIED IN CI; PROVIDER/STAGING GATES PENDING  
 **Date:** 2026-12-10  
 **Branch:** `feature/public-beta-multiuser`  
 **Scope:** CP-16D database adapter and PostgreSQL migration
@@ -51,7 +51,7 @@ Implementation note: all SQL callsites in `main.py`, `style_engine.py`, and `pro
 3. Test two-account isolation, render-worker tenant context, media lookup, publishing, visual asset plans, presets, and QA.
 4. Keep the current local database untouched. Never run migration commands against the owner's actual local database as part of CI or development verification.
 
-### D3 — PostgreSQL schema and integration gate — FOUNDATION IMPLEMENTED; FULL API MATRIX IN PROGRESS
+### D3 — PostgreSQL schema and integration gate — FOUNDATION AND CORE API MATRIX VERIFIED; PROVIDER/STAGING PENDING
 1. Add PostgreSQL-compatible Alembic revisions with `user_id` columns, tenant-aware indexes, unique constraints, and composite foreign keys.
 2. Add disposable PostgreSQL integration tests in CI; the PostgreSQL 16 CI service verifies migration upgrade/rollback, all 15 forced-RLS tables, a non-bypass application role, cross-tenant reads, channel identity, composite-FK rejection, transaction-context reset, and API/render isolation. Expand the matrix as remaining API routes are integrated.
 3. Review isolation for every route and background task. If RLS is enabled, set tenant context transaction-locally and test reset behavior on success, exception, and connection reuse.
