@@ -50,3 +50,12 @@ def test_development_configuration_keeps_local_defaults(monkeypatch):
     monkeypatch.setattr(settings, "database_url", "")
     monkeypatch.setattr(settings, "media_storage_backend", "local")
     validate_runtime_settings()
+
+
+
+def test_production_configuration_rejects_partial_s3_credentials(monkeypatch):
+    _configure_valid_production(monkeypatch)
+    monkeypatch.setattr(settings, "s3_access_key_id", "access-only")
+    monkeypatch.setattr(settings, "s3_secret_access_key", "")
+    with pytest.raises(RuntimeError, match="S3_ACCESS_KEY_ID"):
+        validate_runtime_settings()
