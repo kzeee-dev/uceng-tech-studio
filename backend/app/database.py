@@ -246,6 +246,32 @@ def _shared_postgres_engine(database_url: str):
 
 
 @contextmanager
+def verify_postgres_runtime_role() -> None:
+    """Ensure the production runtime login cannot bypass RLS or own application tables."""
+    if not settings.database_url.strip():
+        raise RuntimeError("Production runtime requires a PostgreSQL database role.")
+    with core_database_connection() as connection:
+        if connection.dialect.name != "postgresql":
+            raise RuntimeError("Production runtime database must be PostgreSQL.")
+        role = connection.execute(text("""
+            SELECT r.rolsuper, r.rolbypassrls,
+                   EXISTS (
+                       SELECT 1
+                       FROM pg_class c
+                       JOIN pg_namespace n ON n.oid = c.relnamespace
+                       WHERE n.nspname = current_schema()
+                         AND c.relkind IN ('r', 'p')
+                         AND c.relowner = r.oid
+                   ) AS owns_application_tables
+            FROM pg_roles r
+            WHERE r.rolname = current_user
+        """)).mappings().one_or_none()
+    if role is None or role["rolsuper"] or role["rolbypassrls"] or role["owns_application_tables"]:
+        raise RuntimeError(
+            "Production runtime role must be non-superuser, NOBYPASSRLS, and must not own application tables."
+        )
+
+
 def core_database_connection():
     """Open a tenant-scoped SQLAlchemy Core transaction.
 
