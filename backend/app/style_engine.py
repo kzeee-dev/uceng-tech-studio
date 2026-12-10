@@ -541,12 +541,17 @@ def save_channel_identity(payload: ChannelIdentityRequest):
     if len(identity["palette"]) > 12 or any(len(k) > 32 or len(v) > 32 for k, v in identity["palette"].items()):
         raise HTTPException(status_code=422, detail="Format palet warna tidak valid.")
     with core_database_connection() as conn:
-        conn.execute(
-            text("""INSERT INTO channel_identity (id, identity_json, updated_at)
-            VALUES (1, :identity_json, CURRENT_TIMESTAMP)
-            ON CONFLICT(id) DO UPDATE SET identity_json = excluded.identity_json, updated_at = CURRENT_TIMESTAMP"""),
-            {"identity_json": json.dumps(identity, ensure_ascii=False)},
-        )
+        if conn.dialect.name == "postgresql":
+            upsert = text("""INSERT INTO channel_identity (id, identity_json, updated_at)
+                VALUES (1, :identity_json, CURRENT_TIMESTAMP)
+                ON CONFLICT(user_id, id) DO UPDATE
+                SET identity_json = excluded.identity_json, updated_at = CURRENT_TIMESTAMP""")
+        else:
+            upsert = text("""INSERT INTO channel_identity (id, identity_json, updated_at)
+                VALUES (1, :identity_json, CURRENT_TIMESTAMP)
+                ON CONFLICT(id) DO UPDATE
+                SET identity_json = excluded.identity_json, updated_at = CURRENT_TIMESTAMP""")
+        conn.execute(upsert, {"identity_json": json.dumps(identity, ensure_ascii=False)})
         row = conn.execute(
             text("SELECT updated_at FROM channel_identity WHERE id = 1")
         ).mappings().one()
