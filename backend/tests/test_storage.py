@@ -3,7 +3,7 @@ import io
 import boto3
 import pytest
 
-from app.storage import LocalMediaStorage, S3MediaStorage, tenant_object_key
+from app.storage import LocalMediaStorage, S3MediaStorage, tenant_object_key, validate_media_signature
 
 
 def test_tenant_object_key_uses_verified_uuid_components():
@@ -78,3 +78,36 @@ def test_s3_adapter_rejects_missing_bucket_and_partial_credentials():
         S3MediaStorage(bucket="")
     with pytest.raises(ValueError, match="configured together"):
         S3MediaStorage(bucket="private-bucket", access_key_id="only-half")
+
+
+@pytest.mark.parametrize(
+    ("filename", "header"),
+    [
+        ("photo.jpg", b"\\xff\\xd8\\xff\\xe0" + b"0" * 12),
+        ("photo.png", b"\\x89PNG\\r\\n\\x1a\\n" + b"0" * 8),
+        ("photo.webp", b"RIFF0000WEBP" + b"0" * 4),
+        ("photo.gif", b"GIF89a" + b"0" * 10),
+        ("clip.mp4", b"\\x00\\x00\\x00\\x18ftypisom" + b"0" * 4),
+        ("clip.webm", b"\\x1a\\x45\\xdf\\xa3" + b"0" * 12),
+        ("audio.mp3", b"ID3" + b"0" * 13),
+        ("audio.wav", b"RIFF0000WAVE" + b"0" * 4),
+        ("audio.m4a", b"\\x00\\x00\\x00\\x18ftypM4A " + b"0" * 4),
+        ("audio.ogg", b"OggS" + b"0" * 12),
+        ("audio.aac", b"\\xff\\xf1" + b"0" * 14),
+    ],
+)
+def test_media_signature_accepts_matching_file_headers(filename, header):
+    assert validate_media_signature(filename, header)
+
+
+@pytest.mark.parametrize(
+    ("filename", "header"),
+    [
+        ("photo.png", b"not a real png"),
+        ("clip.mp4", b"account-a-video"),
+        ("audio.mp3", b"plain text pretending to be audio"),
+        ("unknown.exe", b"\\x00\\x00\\x00\\x18ftypisom"),
+    ],
+)
+def test_media_signature_rejects_mismatched_or_unsupported_content(filename, header):
+    assert not validate_media_signature(filename, header)
