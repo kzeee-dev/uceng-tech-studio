@@ -1,6 +1,6 @@
 # CP-16 — Public Beta Multi-User Readiness
 
-**Status:** CP-16A COMPLETE; CP-16B IMPLEMENTED; CP-16C SINGLE-INSTANCE ISOLATION IMPLEMENTED — AUTOMATED VERIFICATION PENDING. CP-16D–16E NOT STARTED.  
+**Status:** CP-16A COMPLETE; CP-16B IMPLEMENTED; CP-16C SINGLE-INSTANCE ISOLATION IMPLEMENTED AND CI VERIFIED (76 backend tests, frontend build, package job PASS); CP-16D IN PROGRESS; CP-16E NOT STARTED.  
 **Working branch:** `feature/public-beta-multiuser`  
 **Base branch:** `feature/intelligent-content-style-engine`
 
@@ -29,7 +29,7 @@ Prepare UCENG TECH STUDIO for invited public-beta users with independent account
 - Each verified Supabase UUID selects a separate SQLite database file under the configured database directory's `tenants/` folder.
 - All existing application database calls (including channel identity, custom presets, visual asset plans, production QA, drafts, research, publishing, media metadata, and render jobs) use the active tenant database through the shared database connection function.
 - The existing local owner database is not implicitly exposed to new accounts and is not migrated or overwritten.
-- Media binaries remain in the shared local media directory, but every media lookup is resolved through the requesting account's isolated database. Stored filenames are generated UUIDs.
+- Media binaries currently remain in a shared local media directory. Media metadata and lookups are resolved through the requesting account's isolated database, and stored filenames are generated UUIDs. This is an interim single-instance arrangement; it has no per-user storage quota and is not durable object storage.
 - Background render jobs explicitly re-enter the originating account's database context before reading or writing records.
 - Added tests for unique tenant database paths and cross-account script isolation.
 
@@ -37,18 +37,20 @@ Prepare UCENG TECH STUDIO for invited public-beta users with independent account
 
 This is an interim **single-instance SQLite isolation model**, not the final production data architecture. It requires a persistent local volume and a single application instance. It is not suitable for horizontally scaled or ephemeral hosting. PostgreSQL and durable object storage remain required for production rollout.
 
-## Verification status — NOT YET VERIFIED
+## Verification status — AUTOMATED CI PASS; REAL SUPABASE E2E PENDING
 
-- Automated tests have been authored but have not been executed in this environment.
-- Frontend TypeScript/build has not been executed in this environment.
-- CI workflow was updated to include this beta branch, but no workflow run is currently visible.
+- GitHub Actions run `48563496170` on commit `b079cec4dab2fa3427428b7fe0fffbe47e4c6ebd`: backend `76 passed`, frontend build PASS, source package/artifact PASS.
+- Production CORS allowlist is now environment-configurable with `CORS_ALLOWED_ORIGINS`; localhost remains the development default. The exact deployed origin still needs configuration and verification.
 - No real Supabase project credentials have been configured or tested.
 - No real two-account end-to-end test has been performed.
-- CORS remains localhost-only and must be configured for the production frontend origin.
 
 Do not announce the app as public-beta ready or invite testers until backend tests, frontend build, real Supabase registration/login, and two-account tests pass.
 
-## CP-16D — Production persistence and operations — NOT STARTED
+## CP-16D — Production persistence and operations — IN PROGRESS
+
+- Completed initial media/render/TTS path audit. Media files are stored locally under one shared root; DB lookup is tenant-scoped, but physical storage is not tenant-separated or durable. Upload/TTS writes have no per-user aggregate quota, and rendering is an in-process background task. Production must move to private object storage and a durable queue.
+- Added environment-configurable CORS origins; see `CORS_ALLOWED_ORIGINS` in `backend/.env.example`.
+
 
 - Migrate tenant databases to PostgreSQL with versioned migrations.
 - Move media to durable object storage with private access controls.
@@ -86,3 +88,7 @@ Do not announce the app as public-beta ready or invite testers until backend tes
 - CP-16C two-account API test: `40f4150aba11cb23b338c41a81e6c37078bdd264`.
 - Backend test import correction: `d0b313145cbff954f215595217ff2d3490286c6e`.
 - Beta branch CI trigger update: `f54f73c94e01b944a01f2617c0336d3615980cdb`.
+
+## Latest changes
+
+- CORS environment configuration: `e21a93215bc6d1218540884d3f4c87f1124cfa99`, `e370f695c25a6fc4fd9eb436a7e498e8a7f4e585`, `322239f72b93c545d22b5a69cf78281bae783168` (CI verification in progress at time of this note).
