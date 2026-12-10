@@ -6,7 +6,7 @@
 
 ## 1. Current implementation boundary
 
-The repository now has a provider-neutral PostgreSQL connection mode, SQLAlchemy Core access, Alembic migrations, tenant ownership columns, composite tenant-aware foreign keys, and forced Row-Level Security (RLS) for all 15 application tables.
+The repository now has a provider-neutral PostgreSQL connection mode, SQLAlchemy Core access, Alembic migrations, tenant ownership columns, composite tenant-aware foreign keys, forced Row-Level Security (RLS) for all 15 application tables, a private local/S3-compatible storage adapter, and a PostgreSQL-backed render queue/worker.
 
 The CI workflow verifies this against a disposable PostgreSQL 16 service. It does not create a production database, select a cloud provider, or migrate the owner's SQLite data.
 
@@ -38,14 +38,24 @@ Do not run the application as the PostgreSQL superuser, migration owner, table o
 2. Configure TLS and create the separate migration-owner and application roles.
 3. Set the migration connection URL only in the protected deployment environment.
 4. Run `alembic upgrade head` from the `backend/` directory using the migration-owner URL.
-5. Verify Alembic revision `0002_postgres_tenant_rls`, all 15 tenant tables, composite foreign keys, and forced RLS policies.
+5. Verify Alembic revisions `0002_postgres_tenant_rls`, `0003_durable_render_queue`, and `0004_render_audio_reference`, all 15 tenant tables, composite foreign keys, forced RLS policies, and the internal render queue.
 6. Grant the application role the minimal schema/table/sequence privileges described above.
 7. Set the backend's `DATABASE_URL` to a `postgresql+psycopg://` URL for the application role.
-8. Configure Supabase Auth and exact production CORS origins separately; then perform the real registration/login and two-account staging tests.
+8. Run the separate worker process with the same protected application-role URL: `python -m app.render_worker` from `backend/`. Keep it supervised as a long-running service; PostgreSQL mode no longer relies on FastAPI in-process `BackgroundTasks` for render jobs.
+9. Configure private S3-compatible storage with `MEDIA_STORAGE_BACKEND=s3`, a private `S3_BUCKET`, endpoint/region, and credentials or workload identity. Keep the bucket private and do not grant public object access.
+10. Configure Supabase Auth and exact production CORS origins separately; then perform the real registration/login and two-account staging tests.
 
 Revision `0002_postgres_tenant_rls` intentionally refuses to run if any application table is non-empty. It is for a new empty schema. Existing SQLite or populated PostgreSQL data requires a separate reviewed migration process.
 
-## 4. Tenant enforcement behavior
+## 4. Media storage and durable render processing
+
+- `MEDIA_STORAGE_BACKEND=local` keeps private local files for development. `MEDIA_STORAGE_BACKEND=s3` selects the S3-compatible adapter. The database row remains the authorization source; a UUID owner prefix is only defense-in-depth.
+- Uploads and downloads go through the storage adapter. Downloads are streamed through the authenticated backend; the app does not create public URLs or set public ACLs.
+- PostgreSQL render requests insert both `render_jobs` and `render_queue` rows in one transaction. The queue table is internal worker metadata and is not exposed through API routes.
+- The worker claims jobs with `FOR UPDATE SKIP LOCKED`, restores the tenant context, renews its lease during long renders, and recovers stale claims after a process restart. SQLite development mode retains its local in-process task path.
+- Run and supervise at least one worker process for PostgreSQL mode. If the worker is stopped, render jobs remain durably queued rather than silently disappearing.
+
+## 5. Tenant enforcement behavior
 
 - The tenant UUID is derived only from the verified Supabase bearer token.
 - The backend sets `app.current_user_id` with transaction-local `set_config(..., true)` on each PostgreSQL transaction.
@@ -54,21 +64,21 @@ Revision `0002_postgres_tenant_rls` intentionally refuses to run if any applicat
 - The `channel_identity` singleton is keyed by `(user_id, id)`, allowing one identity per tenant.
 - The browser must never supply a tenant UUID, schema name, or owner selector.
 
-## 5. Rollback and owner-data safety
+## 6. Rollback and owner-data safety
 
 - Do not downgrade a populated tenant-RLS schema. The migration's downgrade intentionally refuses to remove tenant ownership when any application table contains rows.
 - Recovery for a deployed database must use a verified provider backup or point-in-time restore, not an improvised schema downgrade.
 - Do not point Alembic at the owner's existing local SQLite file during CI or development.
 - Do not import the owner's local SQLite database or media until there is a verified backup, explicit owner-to-auth-UUID mapping, row/checksum verification, and explicit approval.
 
-## 6. Remaining release gates
+## 7. Remaining release gates
 
 This guide does not make the product public-beta ready. Still required:
 
 - Select and configure an actual managed PostgreSQL provider and run the full staging smoke suite.
 - Real Supabase registration, email verification, login, refresh, logout, and two-account API E2E.
-- Move media binaries to private durable object storage; current local shared media storage is interim.
-- Replace in-process render `BackgroundTasks` with a durable queue and worker recovery.
+- Select and configure the actual S3-compatible object storage provider, bucket, region, lifecycle, and backup policy; the adapter exists but no provider is configured.
+- Deploy and supervise the durable render worker in staging; verify restart recovery, worker concurrency, failure retries, and orphan-output cleanup.
 - Add per-user storage, upload, AI, Whisper, render, and concurrency quotas/rate limits.
 - Configure backups and complete a restore drill.
 - Configure HTTPS, production CORS, secret management, observability, and safe logs.
