@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     whisper_requests_per_day: int = 20
     render_requests_per_minute: int = 2
     render_requests_per_day: int = 20
+    render_concurrent_jobs_per_user: int = 2
     tts_requests_per_minute: int = 4
     tts_requests_per_day: int = 40
     s3_bucket: str = ""
@@ -109,6 +110,7 @@ def validate_runtime_settings() -> None:
         settings.whisper_requests_per_day,
         settings.render_requests_per_minute,
         settings.render_requests_per_day,
+        settings.render_concurrent_jobs_per_user,
         settings.tts_requests_per_minute,
         settings.tts_requests_per_day,
     )):
