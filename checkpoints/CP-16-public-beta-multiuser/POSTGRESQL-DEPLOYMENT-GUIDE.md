@@ -56,7 +56,7 @@ Keep both runtime roles non-owner and without RLS bypass. Do not run either serv
 5. Verify Alembic revisions `0002_postgres_tenant_rls` through `0006_api_rate_limits`, all 15 tenant data tables, the RLS-protected operational rate-limit table, composite foreign keys, forced RLS policies, and the internal render queue.
 6. Grant the API role CRUD on tenant tables and `api_rate_limits`, plus INSERT only on `render_queue`. Grant the worker role CRUD on tenant tables and SELECT/UPDATE/DELETE on `render_queue`; apply the SQL privilege split above.
 7. Set the backend's `DATABASE_URL` to a `postgresql+psycopg://` URL for the non-owner application role with `?sslmode=require` (or stronger), set `APP_ENV=production`, and configure Supabase, S3, and exact HTTPS CORS origins. Production startup fails closed if SQLite/local media, missing auth config, insecure CORS, or a migration-owner URL is present.
-8. Run the separate worker process with the dedicated worker-role URL: `python -m app.render_worker` from `backend/`. Keep it supervised as a long-running service; PostgreSQL mode no longer relies on FastAPI in-process `BackgroundTasks` for render jobs.
+8. Run the separate worker process with the dedicated worker-role URL and `APP_ENV=production`: `python -m app.render_worker` from `backend/`. The worker validates PostgreSQL TLS and S3 settings independently, without requiring the API's Supabase/CORS secrets. Keep it supervised as a long-running service; PostgreSQL mode no longer relies on FastAPI in-process `BackgroundTasks` for render jobs.
 9. Configure private S3-compatible storage with `MEDIA_STORAGE_BACKEND=s3`, a private `S3_BUCKET`, endpoint/region, and credentials or workload identity. Keep the bucket private and do not grant public object access.
 10. Configure Supabase Auth and exact production CORS origins separately; then perform the real registration/login and two-account staging tests.
 
@@ -68,7 +68,7 @@ Revision `0002_postgres_tenant_rls` intentionally refuses to run if any applicat
 
 - Migration one-shot command: `alembic upgrade head` with `MIGRATION_DATABASE_URL` set to the migration-owner URL.
 - API service command (default): the image honors the platform `PORT` variable and starts `uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers`.
-- Worker service command: `python -m app.render_worker` with the separate render-worker-role `DATABASE_URL`.
+- Worker service command: `python -m app.render_worker` with the separate render-worker-role `DATABASE_URL` and `APP_ENV=production`. The worker has its own startup guard for PostgreSQL TLS and S3; it does not need Supabase browser-auth or CORS settings.
 - Do not pass `MIGRATION_DATABASE_URL` to the long-running API or worker services.
 - Configure the platform health check to call `GET /api/health`. Deploy the frontend separately as a static site and set its exact HTTPS origin in backend CORS and Supabase redirect allowlists.
 - The image excludes `.env` files, local databases, media data, caches, and tests. Supply all secrets through the host's secret manager, never as image build arguments. Production startup requires PostgreSQL `sslmode=require` (or stronger) and rejects a custom S3 endpoint that is not HTTPS.
