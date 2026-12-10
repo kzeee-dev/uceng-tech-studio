@@ -65,7 +65,7 @@ Revision `0002_postgres_tenant_rls` intentionally refuses to run if any applicat
 - PostgreSQL render requests insert both `render_jobs` and `render_queue` rows in one transaction. The queue table is internal worker metadata and is not exposed through API routes.
 - The worker claims jobs with `FOR UPDATE SKIP LOCKED`, restores the tenant context, renews its lease during long renders, and recovers stale claims after a process restart. SQLite development mode retains its local in-process task path.
 - Run and supervise at least one worker process for PostgreSQL mode. If the worker is stopped, render jobs remain durably queued rather than silently disappearing.
-- Per-tenant minute/day counters are persisted in `api_rate_limits` under forced RLS. Default budgets: AI 8/min and 60/day; Whisper 2/min and 20/day; render 2/min and 20/day; TTS 4/min and 40/day. Configure through the matching `*_REQUESTS_PER_MINUTE` and `*_REQUESTS_PER_DAY` environment variables. These are request budgets, not a billing meter or distributed concurrency semaphore.
+- Per-tenant minute/day counters are persisted in `api_rate_limits` under forced RLS. Default budgets: AI 8/min and 60/day; Whisper 2/min and 20/day; render 2/min and 20/day with at most 2 queued/processing jobs per account; TTS 4/min and 40/day. Configure the concurrency ceiling with `RENDER_CONCURRENT_JOBS_PER_USER`. Configure through the matching `*_REQUESTS_PER_MINUTE` and `*_REQUESTS_PER_DAY` environment variables. These are request budgets, not a billing meter or distributed concurrency semaphore.
 
 ## 5. Tenant enforcement behavior
 
