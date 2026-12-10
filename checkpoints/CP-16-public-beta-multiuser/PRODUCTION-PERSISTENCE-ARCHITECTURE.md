@@ -1,0 +1,117 @@
+# CP-16D-01 — Production Persistence Architecture Proposal
+
+**Status:** DESIGN PROPOSAL — NOT IMPLEMENTED  
+**Branch:** `feature/public-beta-multiuser`  
+**Baseline commit:** `c98904f074053a44288460c9ef90855dc778a6c6`  
+**CI baseline:** run `48564716820` — frontend, backend, and package jobs PASS; backend suite 78 passed.
+
+## 1. Purpose and non-negotiable safety rules
+
+Define a migration path from the current single-instance SQLite/local-filesystem arrangement to production persistence for independent beta accounts.
+
+- Keep all work on the beta feature branch.
+- Do not modify, delete, rename, or bulk-migrate the existing local owner's SQLite database or media directory during the first implementation stages.
+- Do not expose Supabase service-role credentials, storage credentials, or Gemini credentials to browser code.
+- Do not make user media objects public.
+- Never authorize object access using a browser-supplied owner UUID, bucket key, or storage path.
+- Keep the current SQLite implementation available as the development/interim mode until the production path has passed isolated tests.
+
+## 2. Verified baseline
+
+The current `backend/app/database.py` selects either the configured default SQLite file or a per-verified-user SQLite file under `tenants/<uuid>.db`. It exposes a raw SQLite connection context manager and creates the application tables directly with SQLite DDL.
+
+The current configuration exposes `DATABASE_PATH` through Pydantic settings, but no PostgreSQL DSN or storage-provider configuration exists. The dependency list currently has no PostgreSQL driver, migration framework, or object-storage SDK.
+
+The media audit records that media binaries are held in one shared local directory, while metadata is tenant-scoped. Render work is an in-process FastAPI background task. These are interim behaviors, not production durability guarantees.
+
+## 3. Target architecture
+
+### 3.1 Database
+
+Target: managed PostgreSQL with:
+- A single shared relational database.
+- Explicit `user_id` ownership columns on every tenant-owned row.
+- Database indexes beginning with or including `user_id` for tenant access patterns.
+- Foreign keys that include tenant ownership where practical, preventing cross-tenant parent/child references.
+- Versioned, ordered schema migrations with a recorded migration version.
+- Transactions around multi-row state changes.
+- No request-supplied tenant selector. The authenticated server-side Supabase subject remains the sole source of the tenant UUID.
+
+Do not simply point the current raw SQLite connection code at PostgreSQL. The current implementation uses SQLite-specific connection setup, row factories, DDL, and likely positional placeholder assumptions. First introduce and test a database access boundary, inventory all SQL call sites and SQLite-specific behavior, then migrate modules incrementally.
+
+A migration framework should be selected after that inventory. The preferred direction is SQLAlchemy 2.x plus Alembic if the code can be moved to a consistent SQLAlchemy connection/session contract without a risky all-at-once rewrite. A smaller psycopg-based adapter with explicit SQL migrations is an acceptable alternative if the audit demonstrates it is safer and simpler. Record the final decision before adding dependencies.
+
+### 3.2 Object storage
+
+Target: private S3-compatible object storage behind a backend-owned storage interface.
+
+Required interface operations:
+- put/upload a stream to a server-generated object key;
+- open/read an object for an authorized download;
+- delete an object after a verified metadata lookup;
+- inspect object metadata (size, checksum, content type);
+- create a short-lived signed download URL only after authorization, if the selected provider supports it.
+
+Object key format: `<verified-user-uuid>/<random-object-uuid>`. The prefix is defense-in-depth, not the authorization mechanism. Every operation must first resolve a media row in the authenticated user's database scope.
+
+Provider remains unselected. Supabase Storage is a candidate because Supabase Auth is already the identity provider; any S3-compatible provider is also viable. Compare region/data residency, pricing, private bucket controls, signed URL behavior, lifecycle rules, SDK compatibility, and backup/export capability before committing to a vendor.
+
+### 3.3 Media metadata
+
+The media row must store at minimum:
+- stable application media ID;
+- authenticated owner UUID;
+- provider/storage namespace and object key;
+- original display filename (metadata only);
+- validated media category and detected MIME type;
+- byte size and checksum;
+- upload/inspection status;
+- created timestamp and optional retention/deletion state.
+
+Do not trust the client MIME type or filename as proof of content. Validate file signature and inspect media metadata before marking an asset ready. Use a temporary/quarantine state until inspection succeeds.
+
+### 3.4 Render jobs
+
+Do not treat FastAPI in-process `BackgroundTasks` as a durable production queue. Persist a render job state machine and enqueue work to a durable worker system only after the database transaction commits.
+
+Minimum states: `queued`, `processing`, `succeeded`, `failed`, `cancelled`. Store attempt count, timestamps, bounded error details, owner UUID, source/output media IDs, and an idempotency key. Workers must claim jobs atomically, enforce per-user/global concurrency, and recover stale processing jobs after restart. Output objects must be private and registered in the owner's metadata scope.
+
+Queue provider and worker deployment are not selected in this design stage.
+
+## 4. Safe migration sequence
+
+1. Inventory every database call site, SQL dialect dependency, transaction boundary, and table relationship.
+2. Add automated schema snapshot/migration tests while retaining SQLite as the baseline.
+3. Introduce a database adapter/contract and prove existing tests against SQLite without behavior changes.
+4. Add PostgreSQL schema migrations and a dedicated disposable test database. Do not point tests at user data.
+5. Add tenant ownership columns and constraints; test cross-tenant reads, writes, joins, foreign keys, and background jobs.
+6. Add private object storage adapter with a local fake/test implementation and provider integration tests.
+7. Route new uploads to quarantine/object storage; validate, checksum, then commit metadata.
+8. Add authorized download and deletion flows; test guessed IDs and cross-tenant IDs.
+9. Add durable render queue and restart/retry/idempotency tests.
+10. Only after staging verification, design an explicit owner-data migration utility. It must copy, not destructively move; verify row counts, file counts, byte sizes, checksums, and owner mapping; provide rollback; and require a verified backup plus explicit owner approval.
+
+## 5. Required test matrix
+
+- PostgreSQL migrations apply from an empty database and upgrade from the previous schema.
+- Two tenants cannot select, update, delete, join, download, or render one another's records.
+- Tenant-owned foreign keys reject cross-tenant references.
+- Upload validation rejects mismatched extension/signature, malformed media, oversize files, and spoofed MIME types.
+- Interrupted uploads and metadata failures leave recoverable temporary objects and are reconciled.
+- Signed URLs expire and cannot be issued for another tenant's object.
+- Worker restart recovers stale jobs; retries are bounded and idempotent.
+- Per-user storage, upload, AI, Whisper, and render limits are enforced server-side.
+- Backup restore reproduces database metadata and object access; perform a documented restore drill.
+- Existing local SQLite and media fixtures remain byte-for-byte unchanged throughout migration tests.
+
+## 6. Decisions intentionally deferred
+
+No cloud provider, region, bucket, database vendor, queue vendor, hosting platform, or pricing plan is selected here. Do not request or commit secrets in GitHub. Provider selection is a decision gate before integration work, not a reason to block provider-neutral interfaces and test doubles.
+
+## 7. Exit criteria for this design checkpoint
+
+- SQL call-site inventory and database contract are documented.
+- Provider comparison and decision record exist before provider-specific implementation.
+- Migration and rollback plan is reviewed.
+- Existing SQLite mode remains green in CI.
+- No user data is moved or deleted.
