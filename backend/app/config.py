@@ -76,8 +76,11 @@ def validate_runtime_settings() -> None:
         problems.append("MEDIA_STORAGE_BACKEND must be s3 in production")
     if not settings.s3_bucket.strip():
         problems.append("S3_BUCKET is required in production")
-    if settings.s3_endpoint_url.strip() and urlsplit(settings.s3_endpoint_url.strip()).scheme != "https":
-        problems.append("S3_ENDPOINT_URL must use HTTPS in production")
+    s3_endpoint = urlsplit(settings.s3_endpoint_url.strip())
+    if settings.s3_endpoint_url.strip() and (
+        s3_endpoint.scheme != "https" or not s3_endpoint.netloc
+    ):
+        problems.append("S3_ENDPOINT_URL must be a valid HTTPS URL in production")
     if bool(settings.s3_access_key_id.strip()) != bool(settings.s3_secret_access_key.strip()):
         problems.append("S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY must be configured together")
 
