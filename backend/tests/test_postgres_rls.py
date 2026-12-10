@@ -230,7 +230,7 @@ def test_postgres_forced_rls_isolates_accounts_and_tenant_foreign_keys(monkeypat
             uploaded = client.post(
                 "/api/media",
                 headers=headers_a,
-                files={"file": ("source.mp4", b"postgres-private-source", "video/mp4")},
+                files={"file": ("source.mp4", bytes.fromhex("000000186674797069736f6d") + b"postgres-private-source", "video/mp4")},
             )
             assert uploaded.status_code == 201
             media_id = uploaded.json()["id"]
@@ -240,7 +240,7 @@ def test_postgres_forced_rls_isolates_accounts_and_tenant_foreign_keys(monkeypat
             audio_upload = client.post(
                 "/api/media",
                 headers=headers_a,
-                files={"file": ("voice.mp3", b"private voiceover", "audio/mpeg")},
+                files={"file": ("voice.mp3", b"ID3" + b"private voiceover", "audio/mpeg")},
             )
             assert audio_upload.status_code == 201
             rendered = client.post(
