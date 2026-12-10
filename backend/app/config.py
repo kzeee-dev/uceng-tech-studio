@@ -9,6 +9,14 @@ class Settings(BaseSettings):
     database_url: str = ""
     media_storage_backend: str = "local"
     media_storage_quota_bytes: int = 5 * 1024 * 1024 * 1024
+    ai_requests_per_minute: int = 8
+    ai_requests_per_day: int = 60
+    whisper_requests_per_minute: int = 2
+    whisper_requests_per_day: int = 20
+    render_requests_per_minute: int = 2
+    render_requests_per_day: int = 20
+    tts_requests_per_minute: int = 4
+    tts_requests_per_day: int = 40
     s3_bucket: str = ""
     s3_endpoint_url: str = ""
     s3_region: str = "us-east-1"
