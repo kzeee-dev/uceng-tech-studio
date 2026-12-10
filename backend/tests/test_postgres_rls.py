@@ -100,6 +100,20 @@ def test_postgres_forced_rls_isolates_accounts_and_tenant_foreign_keys(monkeypat
         database._shared_postgres_engine.cache_clear()
         database.verify_postgres_runtime_role()
 
+        with admin_engine.begin() as connection:
+            connection.execute(text(f'GRANT CREATE ON SCHEMA "{schema}" TO "{role}"'))
+        with pytest.raises(RuntimeError, match="DDL privileges"):
+            database.verify_postgres_runtime_role()
+        with admin_engine.begin() as connection:
+            connection.execute(text(f'REVOKE CREATE ON SCHEMA "{schema}" FROM "{role}"'))
+            connection.execute(text(f'CREATE TABLE "{schema}".runtime_role_probe (id INTEGER)'))
+            connection.execute(text(f'ALTER TABLE "{schema}".runtime_role_probe OWNER TO "{role}"'))
+        with pytest.raises(RuntimeError, match="non-owner"):
+            database.verify_postgres_runtime_role()
+        with admin_engine.begin() as connection:
+            connection.execute(text(f'DROP TABLE "{schema}".runtime_role_probe'))
+        database.verify_postgres_runtime_role()
+
         monkeypatch.setattr(settings, "database_url", POSTGRES_URL)
         database._shared_postgres_engine.cache_clear()
         with pytest.raises(RuntimeError, match="non-superuser"):
