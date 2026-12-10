@@ -47,6 +47,17 @@ Do not run the application as the PostgreSQL superuser, migration owner, table o
 
 Revision `0002_postgres_tenant_rls` intentionally refuses to run if any application table is non-empty. It is for a new empty schema. Existing SQLite or populated PostgreSQL data requires a separate reviewed migration process.
 
+## 3.1 Container deployment
+
+`backend/Dockerfile` builds one non-root Python 3.11 image containing the API, Alembic migrations, FFmpeg, and the render worker module. The CI package job builds this image to catch Dockerfile regressions.
+
+- Migration one-shot command: `alembic upgrade head` with `MIGRATION_DATABASE_URL` set to the migration-owner URL.
+- API service command (default): `uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers`.
+- Worker service command: `python -m app.render_worker` with the application-role `DATABASE_URL`.
+- Do not pass `MIGRATION_DATABASE_URL` to the long-running API or worker services.
+- Configure the platform health check to call `GET /api/health`. Deploy the frontend separately as a static site and set its exact HTTPS origin in backend CORS and Supabase redirect allowlists.
+- The image excludes `.env` files, local databases, media data, caches, and tests. Supply all secrets through the host's secret manager, never as image build arguments.
+
 ## 4. Media storage and durable render processing
 
 - `MEDIA_STORAGE_BACKEND=local` keeps private local files for development. `MEDIA_STORAGE_BACKEND=s3` selects the S3-compatible adapter. The database row remains the authorization source; a UUID owner prefix is only defense-in-depth.
