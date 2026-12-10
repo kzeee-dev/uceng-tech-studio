@@ -96,6 +96,7 @@ def initialize_database():
                 media_type TEXT NOT NULL,
                 mime_type TEXT NOT NULL,
                 size_bytes INTEGER NOT NULL,
+                upload_status TEXT NOT NULL DEFAULT 'ready',
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )"""
         )
