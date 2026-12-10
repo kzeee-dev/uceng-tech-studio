@@ -1,6 +1,7 @@
 import pytest
 
 from app.config import settings, validate_runtime_settings
+from app import main
 
 
 def _configure_valid_production(monkeypatch):
@@ -83,3 +84,11 @@ def test_production_configuration_rejects_wildcard_subdomain_origin(monkeypatch)
     monkeypatch.setattr(settings, "cors_allowed_origins", "https://*.example.com")
     with pytest.raises(RuntimeError, match="exact public HTTPS"):
         validate_runtime_settings()
+
+
+
+def test_api_startup_invokes_production_configuration_guard(monkeypatch):
+    monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr(settings, "database_url", "")
+    with pytest.raises(RuntimeError, match="DATABASE_URL"):
+        main.startup()
