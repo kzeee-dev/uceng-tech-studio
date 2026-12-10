@@ -39,7 +39,7 @@ This is an interim **single-instance SQLite isolation model**, not the final pro
 
 ## Verification status — AUTOMATED CI PASS; REAL SUPABASE E2E PENDING
 
-- Latest full verification before stale-upload reconciliation: run `48591216081` on commit `f4c33692448607597ea4a1b1347d6b193e8e89a6`; backend `113 passed, 3 warnings`, frontend PASS, clean source package PASS, backend Docker image build PASS, and non-root container `/api/health` smoke test PASS. Artifact `uceng-tech-studio-v0.5.0` uploaded (310,506 bytes). [CI run](https://github.com/kzeee-dev/uceng-tech-studio/actions/runs/48591216081).
+- Latest full verification: run `48596308032` on commit `13015f3db37b7d8026fdf00e201dd4164fed6b44`; backend `126 passed, 3 warnings`, frontend PASS, clean source package PASS, backend Docker image build PASS, and non-root API container smoke test PASS including UID `10001` verification. Artifact `uceng-tech-studio-v0.5.0` uploaded (316,514 bytes). [Latest CI run](https://github.com/kzeee-dev/uceng-tech-studio/actions/runs/48596308032).
 - Production CORS allowlist is now environment-configurable with `CORS_ALLOWED_ORIGINS`; localhost remains the development default. The exact deployed origin still needs configuration and verification.
 - No real Supabase project credentials have been configured or tested.
 - No real two-account end-to-end test has been performed.
@@ -128,7 +128,7 @@ Do not announce the app as public-beta ready or invite testers until backend tes
 - Production PostgreSQL TLS, S3 HTTPS endpoint, and exact-origin validation: `1534986c25c3c2f43f81e30beb32d982b3f2c957`, `9b6567aa75e3d464b70f7678dbdb7728d3c93219`, `426ec1b098b4b940db810c97e468e26a03be64b6`, `b8237c179fa4e4a035a017d031316a8213696f47`, `a30c48fa68467bdbcc516fc05fcb3704334e1e47`, `dffb4facc817ae5275a2f736d80aaf9c2714fc47`, `17dd4062adcce914a582dcfcd198a8e401a31768`.
 - Backup/restore and role-safety runbook: `dcf677e4cf8e5668e713d38488fe69e830ae24e8`, `b10af48987ab99206d40f6e7dcdb860ad4b2b29d`, `bcf4be13f673a6da82682937c12d22ada8f55eed`, `f40a8d91dafc84a994f0dd3abfd30df25d1da6ab`.
 - Alembic migration URL override and regression test: `cffe454fa07d3e2bd95e01d00c99d973c2d993f3`, `588dae37890c51340c74aaf1e851e304b954a653`.
-- Backend container and package completeness: `23439a430054c3c98734f75eae5d15d0187d5b04`, `466e39fb085af11ac238440abae558514623e99c`, `6cca38211df2ed89aa7e34489e52c0c6a9bc0382`, `540a6e36306abf3b15a31e31cdd5a557366346a2`.
+- Backend container and package completeness: `23439a430054c3c98734f75eae5d15d0187d5b04`, `466e39fb085af11ac238440abae558514623e99c`, `6cca38211df2ed89aa7e34489e52c0c6a9bc0382`, `540a6e36306abf3b15a31e31cdd5a557366346a2`; Docker build, health smoke, and dedicated non-root UID checks pass in the latest CI.
 - Per-account concurrent render cap and regression test: `533a693d880352a7dc6f1ccdf991616fc1a0856b`, `41f6037140fa41150bebaf8eaf6d5b3fc61d7995`, `66928572beca229a947e2b1d4fb7929d4be700b5`.
 - Production startup configuration guard and regression tests: `672b68af5c978380a6212677ea0f13ac7e6d85b0`, `eda371872b0ecdbeb8306805a591f71927aff1dd`, `d47a786bc57c5a8d832955f5b4c163adc9be99e4`, `861084f74e28fdf9929ef3f86d39fff074e9edaf`, `a855d28dca9bd9309c18392f3a74e8bd91fc71b6`.
 - Stale per-tenant upload reservation/object reconciliation: `65189db26420210da20876a47f88609f6339d6d5`, `3dc0df9b94f9dc9552fd958efa1c6b9ffad3a9fb`.
