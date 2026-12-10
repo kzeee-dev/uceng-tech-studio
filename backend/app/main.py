@@ -681,5 +681,7 @@ async def create_voiceover(payload: TTSRequest, request: Request):
                 await run_in_threadpool(storage.delete, stored_name)
                 _delete_media_record(media_id)
                 raise
+    except HTTPException:
+        raise
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"TTS gagal: {str(exc)[:300]}") from exc
