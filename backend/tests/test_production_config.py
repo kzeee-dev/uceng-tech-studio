@@ -5,7 +5,7 @@ from app.config import settings, validate_runtime_settings
 
 def _configure_valid_production(monkeypatch):
     monkeypatch.setattr(settings, "app_env", "production")
-    monkeypatch.setattr(settings, "database_url", "postgresql+psycopg://app:secret@db.example.invalid/app")
+    monkeypatch.setattr(settings, "database_url", "postgresql+psycopg://app:secret@db.example.invalid/app?sslmode=require")
     monkeypatch.setattr(settings, "media_storage_backend", "s3")
     monkeypatch.setattr(settings, "s3_bucket", "uceng-private-media")
     monkeypatch.setattr(settings, "supabase_url", "https://project.supabase.co")
@@ -66,4 +66,12 @@ def test_production_configuration_rejects_insecure_custom_s3_endpoint(monkeypatc
     _configure_valid_production(monkeypatch)
     monkeypatch.setattr(settings, "s3_endpoint_url", "http://storage.example.invalid")
     with pytest.raises(RuntimeError, match="S3_ENDPOINT_URL.*HTTPS"):
+        validate_runtime_settings()
+
+
+
+def test_production_configuration_rejects_postgres_without_tls(monkeypatch):
+    _configure_valid_production(monkeypatch)
+    monkeypatch.setattr(settings, "database_url", "postgresql+psycopg://app:secret@db.example.invalid/app")
+    with pytest.raises(RuntimeError, match="PostgreSQL TLS"):
         validate_runtime_settings()
