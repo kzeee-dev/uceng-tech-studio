@@ -91,6 +91,7 @@ media_assets = Table(
     Column("media_type", Text, nullable=False),
     Column("mime_type", Text, nullable=False),
     Column("size_bytes", Integer, nullable=False),
+    Column("upload_status", Text, nullable=False, server_default=text("'ready'")),
     _created(), sqlite_autoincrement=True,
 )
 
