@@ -196,3 +196,24 @@ def database_connection():
         conn.commit()
     finally:
         conn.close()
+
+
+@contextmanager
+def core_database_connection():
+    """Open a bounded SQLAlchemy Core transaction for the active SQLite tenant."""
+    from sqlalchemy import create_engine
+    from sqlalchemy.engine import URL
+    from sqlalchemy.pool import NullPool
+
+    db_path = active_database_path()
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    engine = create_engine(
+        URL.create("sqlite+pysqlite", database=str(db_path)),
+        connect_args={"check_same_thread": False},
+        poolclass=NullPool,
+    )
+    try:
+        with engine.begin() as connection:
+            yield connection
+    finally:
+        engine.dispose()
