@@ -23,25 +23,40 @@ Use separate credentials for schema migration and application traffic.
 - Is used only by a controlled deployment migration step.
 - Is never exposed to the running application or browser.
 
-### Application role
+### API role
 
 - Must be `NOSUPERUSER`, `NOBYPASSRLS`, and must not own tenant tables.
-- Receives only `USAGE` on the application schema, `SELECT/INSERT/UPDATE/DELETE` on application tables, and the required sequence privileges.
-- Must not receive schema ownership, DDL privileges, role-management privileges, or RLS bypass.
-- Is used only by the backend through `DATABASE_URL`.
+- Receives `USAGE` on the application schema, CRUD privileges on tenant data and `api_rate_limits`, and required sequence privileges.
+- Receives **INSERT only** on `render_queue`; it cannot inspect or modify the cross-tenant worker queue.
+- Is used only by the API service through its `DATABASE_URL`.
 
-Do not run the application as the PostgreSQL superuser, migration owner, table owner, or a role with `BYPASSRLS`. `FORCE ROW LEVEL SECURITY` does not constrain superusers or roles with RLS bypass.
+### Render worker role
+
+- Is a separate `NOSUPERUSER`, `NOBYPASSRLS`, non-owner login used only by the supervised worker service.
+- Receives CRUD privileges on tenant data tables under the same forced RLS policies, plus `SELECT/UPDATE/DELETE` on the internal `render_queue`.
+- Does not need `INSERT` on `render_queue`; the API inserts jobs and the worker claims/completes them.
+- Uses its own `DATABASE_URL` in the worker service; never share the worker URL with the API container.
+
+After migrations, an operator can apply the queue privilege split (substitute the actual role names):
+
+```sql
+REVOKE SELECT, UPDATE, DELETE ON TABLE render_queue FROM uceng_api;
+GRANT INSERT ON TABLE render_queue TO uceng_api;
+GRANT SELECT, UPDATE, DELETE ON TABLE render_queue TO uceng_worker;
+```
+
+Keep both runtime roles non-owner and without RLS bypass. Do not run either service as the PostgreSQL superuser, migration owner, table owner, or a role with `BYPASSRLS`. `FORCE ROW LEVEL SECURITY` does not constrain superusers or roles with RLS bypass.
 
 ## 3. Migration procedure for a new empty database
 
 1. Provision a PostgreSQL 16+ database in the selected provider and region. Provider selection remains a separate decision.
-2. Configure TLS and create the separate migration-owner and application roles.
+2. Configure TLS and create separate migration-owner, API, and render-worker roles.
 3. Set `MIGRATION_DATABASE_URL` only in the protected deployment migration step, pointing to the migration-owner URL. The Alembic environment explicitly prefers this variable, then `DATABASE_URL`, then the local config default.
 4. Run `alembic upgrade head` from the `backend/` directory using the migration-owner URL.
 5. Verify Alembic revisions `0002_postgres_tenant_rls` through `0006_api_rate_limits`, all 15 tenant data tables, the RLS-protected operational rate-limit table, composite foreign keys, forced RLS policies, and the internal render queue.
-6. Grant the application role the minimal schema/table/sequence privileges described above, including `api_rate_limits` and `render_queue` for the worker.
+6. Grant the API role CRUD on tenant tables and `api_rate_limits`, plus INSERT only on `render_queue`. Grant the worker role CRUD on tenant tables and SELECT/UPDATE/DELETE on `render_queue`; apply the SQL privilege split above.
 7. Set the backend's `DATABASE_URL` to a `postgresql+psycopg://` URL for the non-owner application role with `?sslmode=require` (or stronger), set `APP_ENV=production`, and configure Supabase, S3, and exact HTTPS CORS origins. Production startup fails closed if SQLite/local media, missing auth config, insecure CORS, or a migration-owner URL is present.
-8. Run the separate worker process with the same protected application-role URL: `python -m app.render_worker` from `backend/`. Keep it supervised as a long-running service; PostgreSQL mode no longer relies on FastAPI in-process `BackgroundTasks` for render jobs.
+8. Run the separate worker process with the dedicated worker-role URL: `python -m app.render_worker` from `backend/`. Keep it supervised as a long-running service; PostgreSQL mode no longer relies on FastAPI in-process `BackgroundTasks` for render jobs.
 9. Configure private S3-compatible storage with `MEDIA_STORAGE_BACKEND=s3`, a private `S3_BUCKET`, endpoint/region, and credentials or workload identity. Keep the bucket private and do not grant public object access.
 10. Configure Supabase Auth and exact production CORS origins separately; then perform the real registration/login and two-account staging tests.
 
@@ -53,7 +68,7 @@ Revision `0002_postgres_tenant_rls` intentionally refuses to run if any applicat
 
 - Migration one-shot command: `alembic upgrade head` with `MIGRATION_DATABASE_URL` set to the migration-owner URL.
 - API service command (default): the image honors the platform `PORT` variable and starts `uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers`.
-- Worker service command: `python -m app.render_worker` with the application-role `DATABASE_URL`.
+- Worker service command: `python -m app.render_worker` with the separate render-worker-role `DATABASE_URL`.
 - Do not pass `MIGRATION_DATABASE_URL` to the long-running API or worker services.
 - Configure the platform health check to call `GET /api/health`. Deploy the frontend separately as a static site and set its exact HTTPS origin in backend CORS and Supabase redirect allowlists.
 - The image excludes `.env` files, local databases, media data, caches, and tests. Supply all secrets through the host's secret manager, never as image build arguments. Production startup requires PostgreSQL `sslmode=require` (or stronger) and rejects a custom S3 endpoint that is not HTTPS.
