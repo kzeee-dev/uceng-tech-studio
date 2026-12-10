@@ -135,3 +135,26 @@ def test_worker_entrypoint_invokes_production_guard(monkeypatch):
     monkeypatch.setattr(settings, "database_url", "")
     with pytest.raises(RuntimeError, match="Worker DATABASE_URL"):
         render_worker.run_forever()
+
+
+
+def test_api_startup_checks_runtime_database_role_after_config_validation(monkeypatch):
+    _configure_valid_production(monkeypatch)
+    calls = []
+    monkeypatch.setattr(main, "initialize_database", lambda: None)
+    monkeypatch.setattr(main, "verify_postgres_runtime_role", lambda: calls.append("verified"))
+    main.startup()
+    assert calls == ["verified"]
+
+
+def test_worker_entrypoint_checks_runtime_database_role_before_processing(monkeypatch):
+    _configure_valid_worker(monkeypatch)
+    calls = []
+    monkeypatch.setattr(render_worker, "verify_postgres_runtime_role", lambda: calls.append("verified"))
+
+    def stop_after_start():
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(render_worker, "process_next_render_job", stop_after_start)
+    render_worker.run_forever()
+    assert calls == ["verified"]
