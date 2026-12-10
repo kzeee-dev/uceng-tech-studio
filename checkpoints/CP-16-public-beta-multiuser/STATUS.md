@@ -1,6 +1,6 @@
 # CP-16 — Public Beta Multi-User Readiness
 
-**Status:** CP-16A COMPLETE; CP-16B IMPLEMENTED; CP-16C SINGLE-INSTANCE ISOLATION IMPLEMENTED AND CI VERIFIED (80 backend tests, frontend build, package job PASS); CP-16D DESIGN BASELINE COMPLETE; D1 IMPLEMENTATION IN PROGRESS (SQLAlchemy Core SQLite adapter, schema metadata/Alembic baseline, production QA and style engine migrated); main API SQL migration and PostgreSQL support remain; CP-16E NOT STARTED.  
+**Status:** CP-16A COMPLETE; CP-16B IMPLEMENTED; CP-16C SINGLE-INSTANCE ISOLATION IMPLEMENTED; CP-16D D1 AND D2 COMPLETE; D3 POSTGRESQL TENANT-RLS FOUNDATION IMPLEMENTED AND VERIFIED ON DISPOSABLE CI; CP-16E NOT STARTED.  
 **Working branch:** `feature/public-beta-multiuser`  
 **Base branch:** `feature/intelligent-content-style-engine`
 
@@ -39,7 +39,7 @@ This is an interim **single-instance SQLite isolation model**, not the final pro
 
 ## Verification status — AUTOMATED CI PASS; REAL SUPABASE E2E PENDING
 
-- Latest complete CI run `48570530123` on commit `6ae01ba3a89a362314af39acab708ac07d301b85`: backend `84 passed, 3 warnings`, frontend build PASS, clean source package PASS. [Latest complete run](https://github.com/kzeee-dev/uceng-tech-studio/actions/runs/48570530123).
+- Latest backend and frontend verification: run `48575199424` on commit `85597c043bfb111485d61981ecdd6bb14aa2d67e` reports backend `89 passed, 3 warnings` and frontend build PASS. The clean source package job is still running at the time of this update. [CI run](https://github.com/kzeee-dev/uceng-tech-studio/actions/runs/48575199424).
 - Production CORS allowlist is now environment-configurable with `CORS_ALLOWED_ORIGINS`; localhost remains the development default. The exact deployed origin still needs configuration and verification.
 - No real Supabase project credentials have been configured or tested.
 - No real two-account end-to-end test has been performed.
@@ -50,17 +50,19 @@ Do not announce the app as public-beta ready or invite testers until backend tes
 
 - Completed initial media/render/TTS path audit; see `MEDIA-STORAGE-AUDIT.md`. Media files are stored locally under one shared root; DB lookup is tenant-scoped, but physical storage is not durable. Upload/TTS writes have no per-user aggregate quota, and rendering is an in-process background task. Production must move to private object storage and a durable queue.
 - Added environment-configurable exact CORS origins; see `CORS_ALLOWED_ORIGINS` in `backend/.env.example`. Wildcard origins are rejected.
-- Added the production persistence architecture proposal at `PRODUCTION-PERSISTENCE-ARCHITECTURE.md`, the database adapter/SQL call-site inventory at `DATABASE-ADAPTER-INVENTORY.md`, and accepted `ADR-001-DATABASE-PORTABILITY.md`. D1 implementation now pins SQLAlchemy 2.0.44 and Alembic 1.17.2, defines Core metadata for all 15 legacy tables, adds an Alembic baseline and disposable SQLite upgrade/downgrade test, and provides a bounded SQLAlchemy Core transaction adapter for the active SQLite tenant. `production_qa.py` and `style_engine.py` persistence callsites have been migrated to named binds, mapping results, and `RETURNING`; `main.py` remains on the legacy sqlite3 contract and is the next migration target. No PostgreSQL provider, production DB, or user-data migration has been configured.
+- Added the production persistence architecture proposal at `PRODUCTION-PERSISTENCE-ARCHITECTURE.md`, the database adapter/SQL call-site inventory at `DATABASE-ADAPTER-INVENTORY.md`, accepted `ADR-001-DATABASE-PORTABILITY.md`, and `POSTGRESQL-DEPLOYMENT-GUIDE.md`. D1 pins SQLAlchemy 2.0.44, Alembic 1.17.2, and psycopg 3.2.13; defines Core metadata for all 15 legacy tables; adds Alembic baseline plus disposable SQLite upgrade/downgrade and schema-parity tests; and provides bounded SQLite and shared PostgreSQL Core transaction modes. All SQL callsites in `main.py`, `style_engine.py`, and `production_qa.py` now use named binds, mapping results, and `RETURNING`; no production route depends on qmark placeholders or `lastrowid`.
+- D3 adds Alembic revision `0002_postgres_tenant_rls`: all 15 tables receive `user_id`, composite tenant-aware keys/foreign keys, and forced RLS. Each PostgreSQL transaction receives only the verified Supabase UUID through transaction-local `set_config`; an absent/empty context denies reads and writes. The migration refuses any non-empty application table, preserving a separate explicit owner-data migration gate. CI now runs against a disposable PostgreSQL 16 service and tests migration upgrade/rollback, RLS flags, non-bypass app role, cross-tenant FK rejection, core API routes, media, publishing, render worker, visual plans, QA, and refusal to migrate populated legacy tables. No managed PostgreSQL provider, production database, or user-data migration has been configured.
 - Added an API regression test proving account B cannot list or download account A's uploaded media and cannot see account A's publishing item. Backend CI reports `80 passed, 3 warnings` on commit `fec8ec4dcfbb704ef5a3a0c71d4d195b6ba33e69`. A second regression test verifies that the background render worker restores account A's tenant context and that account B cannot read its render job or output metadata.
 - Latest CORS hardening and regression test commits: `59f1862a538c8a9602b8780953a830261b91523a`, `c98904f074053a44288460c9ef90855dc778a6c6`.
 
 
-- Inventory all SQL call sites and SQLite-specific assumptions; define and test the database adapter contract.
-- Select PostgreSQL migration framework and provider only after the inventory and provider comparison.
-- Migrate tenant databases to PostgreSQL with versioned migrations.
-- Move media to durable object storage with private access controls.
-- Add backup/restore verification, storage quotas, retention, per-user AI quotas, and global rate/abuse limits.
-- Design a verified migration path for the existing local owner's SQLite data.
+- Select a managed PostgreSQL provider, region, and production deployment plan; no provider is selected.
+- Run real Supabase registration/login and two-account E2E against a staging deployment.
+- Move media binaries to private durable object storage with authorization, checksums, quotas, and orphan cleanup.
+- Replace in-process render `BackgroundTasks` with a durable queue and recoverable worker.
+- Add storage, upload, AI, Whisper, render, concurrency, and abuse quotas/rate limits.
+- Configure backups and complete a restore drill.
+- Design a verified, approval-gated migration path for the existing local owner's SQLite data.
 
 ## CP-16E — Deployment and beta gate — NOT STARTED
 
@@ -102,6 +104,10 @@ Do not announce the app as public-beta ready or invite testers until backend tes
 - Cross-account media and publishing isolation regression test: `8272ebcd62694ccc6facdac2de40ac9df21302f0`.
 - Background render tenant-context isolation regression test: `fec8ec4dcfbb704ef5a3a0c71d4d195b6ba33e69`.
 - Database portability decision (SQLAlchemy Core + Alembic): `dddfcd10f8c64f55e22778f3124eb3097f3d9f05`.
+- Shared PostgreSQL connection mode and psycopg configuration: `3b78565f605fe347271f889a3acadb33f8d5c5f8`, `9982fa286da337e935d270380f5ec8331d08f6e5`.
+- PostgreSQL tenant ownership and forced-RLS migration: `8b4605a5013a27b2f694e18e314649586de01bf6`, hardened empty-context handling `6a1e814ede429b6ff52453dadc5c4334a1d48b29`.
+- PostgreSQL disposable CI service and integration tests: `4a71cb6563323276c53cfb41d08c5cf6666af87d`, `7b6e6fc5c1db500d5b1878179219ffe080da001f`, `26d04ade60d9e97797e42e2cca27a918b5d6838c`, `d12669470550ad75920de61a76fa8c36148a140d`, `85597c043bfb111485d61981ecdd6bb14aa2d67e`.
+- PostgreSQL role safety and deployment guide: `ea2906ecf8c16f83521f18831d50ba853cca4d61`.
 - SQLAlchemy Core legacy schema metadata and parity tests: `4ef39bfac229e3192ba15e7b3db96b62f4448d6b`, `f08e301734b3d0226cbe607d3ebc42b1573e7f60`, `8fea0b24d70d7e3bb542effb64c16519fe955602`.
 - Alembic baseline and disposable SQLite migration tests: `39e1054921b314ade5343d7db046921a6a42a999`, `b045b5d844a7080ee20b4f82c3b4f82d7ce038c1`, `053f5a4be7a600a08fc0dc87b5a5eaaa6e03c460`, `22792905c1e7ea73d4e14e45616925cc15395e0d`, `aac5e8d4a0cafc2bd44178f253911f427e93cea4`.
 - Bounded SQLAlchemy Core SQLite adapter: `04ed38cfa0e6a1caea9734b1f7285b924e53ed62`.
