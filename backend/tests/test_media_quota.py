@@ -54,3 +54,30 @@ def test_media_storage_quota_is_enforced_per_account(monkeypatch, tmp_path):
         assert account_b_upload.status_code == 201
         assert len(client.get("/api/media", headers=headers_a).json()["items"]) == 1
         assert len(client.get("/api/media", headers=headers_b).json()["items"]) == 1
+
+
+
+def test_media_upload_rejects_spoofed_content_before_quota_reservation(monkeypatch, tmp_path):
+    account_id = str(uuid4())
+
+    def fake_auth(authorization):
+        if authorization == "Bearer quota-test":
+            return AuthenticatedUser(id=account_id, email="quota-test@example.invalid")
+        raise HTTPException(status_code=401, detail="Login diperlukan.")
+
+    monkeypatch.setattr(main, "get_current_user", fake_auth)
+    monkeypatch.setattr(settings, "database_path", str(tmp_path / "signature.db"))
+    monkeypatch.setattr(settings, "database_url", "")
+    monkeypatch.setattr(main, "MEDIA_ROOT", tmp_path / "media")
+
+    with TestClient(main.app) as client:
+        response = client.post(
+            "/api/media",
+            headers={"Authorization": "Bearer quota-test"},
+            files={"file": ("spoofed.mp4", bytes.fromhex("89504e470d0a1a0a") + b"not a video", "video/mp4")},
+        )
+        listed = client.get("/api/media", headers={"Authorization": "Bearer quota-test"})
+
+    assert response.status_code == 415
+    assert listed.status_code == 200
+    assert listed.json()["items"] == []
