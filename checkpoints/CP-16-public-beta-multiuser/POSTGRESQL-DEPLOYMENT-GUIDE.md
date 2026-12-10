@@ -6,7 +6,7 @@
 
 ## 1. Current implementation boundary
 
-The repository now has a provider-neutral PostgreSQL connection mode, SQLAlchemy Core access, Alembic migrations, tenant ownership columns, composite tenant-aware foreign keys, forced Row-Level Security (RLS) for all 15 application tables, a private local/S3-compatible storage adapter, and a PostgreSQL-backed render queue/worker.
+The repository now has a provider-neutral PostgreSQL connection mode, SQLAlchemy Core access, Alembic migrations, tenant ownership columns, composite tenant-aware foreign keys, forced Row-Level Security (RLS) for all 15 tenant data tables plus the operational `api_rate_limits` table, a private local/S3-compatible storage adapter, a PostgreSQL-backed render queue/worker, per-account media quotas, and persistent minute/day usage budgets for AI, Whisper, TTS, and rendering.
 
 The CI workflow verifies this against a disposable PostgreSQL 16 service. It does not create a production database, select a cloud provider, or migrate the owner's SQLite data.
 
@@ -36,11 +36,11 @@ Do not run the application as the PostgreSQL superuser, migration owner, table o
 
 1. Provision a PostgreSQL 16+ database in the selected provider and region. Provider selection remains a separate decision.
 2. Configure TLS and create the separate migration-owner and application roles.
-3. Set the migration connection URL only in the protected deployment environment.
+3. Set `MIGRATION_DATABASE_URL` only in the protected deployment migration step, pointing to the migration-owner URL. The Alembic environment explicitly prefers this variable, then `DATABASE_URL`, then the local config default.
 4. Run `alembic upgrade head` from the `backend/` directory using the migration-owner URL.
-5. Verify Alembic revisions `0002_postgres_tenant_rls`, `0003_durable_render_queue`, and `0004_render_audio_reference`, all 15 tenant tables, composite foreign keys, forced RLS policies, and the internal render queue.
-6. Grant the application role the minimal schema/table/sequence privileges described above.
-7. Set the backend's `DATABASE_URL` to a `postgresql+psycopg://` URL for the application role.
+5. Verify Alembic revisions `0002_postgres_tenant_rls` through `0006_api_rate_limits`, all 15 tenant data tables, the RLS-protected operational rate-limit table, composite foreign keys, forced RLS policies, and the internal render queue.
+6. Grant the application role the minimal schema/table/sequence privileges described above, including `api_rate_limits` and `render_queue` for the worker.
+7. Set the backend's `DATABASE_URL` to a `postgresql+psycopg://` URL for the non-owner application role.
 8. Run the separate worker process with the same protected application-role URL: `python -m app.render_worker` from `backend/`. Keep it supervised as a long-running service; PostgreSQL mode no longer relies on FastAPI in-process `BackgroundTasks` for render jobs.
 9. Configure private S3-compatible storage with `MEDIA_STORAGE_BACKEND=s3`, a private `S3_BUCKET`, endpoint/region, and credentials or workload identity. Keep the bucket private and do not grant public object access.
 10. Configure Supabase Auth and exact production CORS origins separately; then perform the real registration/login and two-account staging tests.
@@ -54,6 +54,7 @@ Revision `0002_postgres_tenant_rls` intentionally refuses to run if any applicat
 - PostgreSQL render requests insert both `render_jobs` and `render_queue` rows in one transaction. The queue table is internal worker metadata and is not exposed through API routes.
 - The worker claims jobs with `FOR UPDATE SKIP LOCKED`, restores the tenant context, renews its lease during long renders, and recovers stale claims after a process restart. SQLite development mode retains its local in-process task path.
 - Run and supervise at least one worker process for PostgreSQL mode. If the worker is stopped, render jobs remain durably queued rather than silently disappearing.
+- Per-tenant minute/day counters are persisted in `api_rate_limits` under forced RLS. Default budgets: AI 8/min and 60/day; Whisper 2/min and 20/day; render 2/min and 20/day; TTS 4/min and 40/day. Configure through the matching `*_REQUESTS_PER_MINUTE` and `*_REQUESTS_PER_DAY` environment variables. These are request budgets, not a billing meter or distributed concurrency semaphore.
 
 ## 5. Tenant enforcement behavior
 
