@@ -1,6 +1,6 @@
 # CP-16D-01 — Production Persistence Architecture Proposal
 
-**Status:** DESIGN BASELINE PARTIALLY IMPLEMENTED — PostgreSQL tenant-RLS foundation is in code and disposable CI; object storage, durable queue, provider selection, and deployment remain unimplemented  
+**Status:** IMPLEMENTATION BASELINE — PostgreSQL tenant RLS, private local/S3 storage adapters, durable render queue/worker, per-account media quota, and persistent API usage budgets are implemented and CI-tested; production provider selection and deployment remain pending  
 **Branch:** `feature/public-beta-multiuser`  
 **Baseline commit:** `c98904f074053a44288460c9ef90855dc778a6c6`  
 **CI baseline:** run `48564716820` — frontend, backend, and package jobs PASS; backend suite 78 passed.
