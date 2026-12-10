@@ -1,6 +1,6 @@
 # CP-16D-01 — Production Persistence Architecture Proposal
 
-**Status:** DESIGN PROPOSAL — NOT IMPLEMENTED  
+**Status:** DESIGN BASELINE PARTIALLY IMPLEMENTED — PostgreSQL tenant-RLS foundation is in code and disposable CI; object storage, durable queue, provider selection, and deployment remain unimplemented  
 **Branch:** `feature/public-beta-multiuser`  
 **Baseline commit:** `c98904f074053a44288460c9ef90855dc778a6c6`  
 **CI baseline:** run `48564716820` — frontend, backend, and package jobs PASS; backend suite 78 passed.
@@ -20,7 +20,7 @@ Define a migration path from the current single-instance SQLite/local-filesystem
 
 The current `backend/app/database.py` selects either the configured default SQLite file or a per-verified-user SQLite file under `tenants/<uuid>.db`. It exposes a raw SQLite connection context manager and creates the application tables directly with SQLite DDL.
 
-The current configuration exposes `DATABASE_PATH` through Pydantic settings, but no PostgreSQL DSN or storage-provider configuration exists. The dependency list currently has no PostgreSQL driver, migration framework, or object-storage SDK.
+The configuration now supports optional `DATABASE_URL`, and the backend pins SQLAlchemy Core, Alembic, and psycopg 3. SQLite remains the default local mode. The PostgreSQL engine is provider-neutral and uses a transaction-local verified tenant context. No managed database provider, object-storage provider, or production credentials have been selected or configured.
 
 The media audit records that media binaries are held in one shared local directory, while metadata is tenant-scoped. Render work is an in-process FastAPI background task. These are interim behaviors, not production durability guarantees.
 
@@ -37,9 +37,19 @@ Target: managed PostgreSQL with:
 - Transactions around multi-row state changes.
 - No request-supplied tenant selector. The authenticated server-side Supabase subject remains the sole source of the tenant UUID.
 
+#### Implemented PostgreSQL tenant-RLS foundation
+
+- Alembic revision `0002_postgres_tenant_rls` adds `user_id UUID NOT NULL` to all 15 application tables, with a default derived from the transaction-local tenant setting.
+- Every tenant table has forced Row-Level Security (`ENABLE` + `FORCE`) and a `USING` / `WITH CHECK` policy comparing `user_id` to `current_setting('app.current_user_id', true)::uuid`.
+- The application connection sets that value with `set_config(..., true)` inside each SQLAlchemy transaction. It resets automatically at transaction end; no tenant context means no visible rows and inserts fail closed.
+- Parent/child references use composite `(user_id, id)` constraints. The `channel_identity` singleton is now keyed by `(user_id, id)`.
+- The application DB role must be `NOSUPERUSER NOBYPASSRLS` and must not own tenant tables. Use a separate migration owner for Alembic.
+- Revision `0002` refuses to run if any application table is non-empty. This is intentional: owner data requires a separate, explicit, backup-verified migration process.
+- CI uses an ephemeral PostgreSQL 16 service to test schema upgrade/rollback, RLS policy flags, non-bypass role, account isolation, composite FK rejection, and API/background-render paths. This is not a production provider or deployment.
+
 Do not simply point the current raw SQLite connection code at PostgreSQL. The current implementation uses SQLite-specific connection setup, row factories, DDL, and likely positional placeholder assumptions. First introduce and test a database access boundary, inventory all SQL call sites and SQLite-specific behavior, then migrate modules incrementally.
 
-A migration framework should be selected after that inventory. The preferred direction is SQLAlchemy 2.x plus Alembic if the code can be moved to a consistent SQLAlchemy connection/session contract without a risky all-at-once rewrite. A smaller psycopg-based adapter with explicit SQL migrations is an acceptable alternative if the audit demonstrates it is safer and simpler. Record the final decision before adding dependencies.
+The database decision is recorded in `ADR-001-DATABASE-PORTABILITY.md`: SQLAlchemy 2.x Core plus Alembic. All SQL callsites in `main.py`, `style_engine.py`, and `production_qa.py` now use named binds, mapping results, and generated IDs via `RETURNING`. The SQLite compatibility path remains active by default.
 
 ### 3.2 Object storage
 
@@ -80,11 +90,11 @@ Queue provider and worker deployment are not selected in this design stage.
 
 ## 4. Safe migration sequence
 
-1. Inventory every database call site, SQL dialect dependency, transaction boundary, and table relationship.
-2. Add automated schema snapshot/migration tests while retaining SQLite as the baseline.
-3. Introduce a database adapter/contract and prove existing tests against SQLite without behavior changes.
-4. Add PostgreSQL schema migrations and a dedicated disposable test database. Do not point tests at user data.
-5. Add tenant ownership columns and constraints; test cross-tenant reads, writes, joins, foreign keys, and background jobs.
+1. Inventory every database call site, SQL dialect dependency, transaction boundary, and table relationship. — COMPLETE
+2. Add automated schema snapshot/migration tests while retaining SQLite as the baseline. — COMPLETE
+3. Introduce a database adapter/contract and prove existing tests against SQLite without behavior changes. — COMPLETE
+4. Add PostgreSQL schema migrations and a dedicated disposable test database. Do not point tests at user data. — RLS foundation implemented; disposable CI test active.
+5. Add tenant ownership columns and constraints; test cross-tenant reads, writes, joins, foreign keys, and background jobs. — Core paths verified; expand full API matrix.
 6. Add private object storage adapter with a local fake/test implementation and provider integration tests.
 7. Route new uploads to quarantine/object storage; validate, checksum, then commit metadata.
 8. Add authorized download and deletion flows; test guessed IDs and cross-tenant IDs.
