@@ -178,6 +178,11 @@ def initialize_database():
             FOREIGN KEY(plan_id) REFERENCES visual_asset_plans(id) ON DELETE CASCADE
         )""")
         # Keep existing SQLite workspaces compatible with the additive render schema.
+        media_asset_columns = {
+            row[1] for row in conn.execute("PRAGMA table_info(media_assets)").fetchall()
+        }
+        if "upload_status" not in media_asset_columns:
+            conn.execute("ALTER TABLE media_assets ADD COLUMN upload_status TEXT NOT NULL DEFAULT 'ready'")
         render_job_columns = {
             row[1] for row in conn.execute("PRAGMA table_info(render_jobs)").fetchall()
         }
