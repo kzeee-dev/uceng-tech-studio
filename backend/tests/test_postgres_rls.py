@@ -9,8 +9,11 @@ from alembic.config import Config
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import IntegrityError
+from fastapi import HTTPException
+from fastapi.testclient import TestClient
 
-from app import database
+from app import database, main
+from app.auth import AuthenticatedUser
 from app.config import settings
 from app.style_engine import ChannelIdentityRequest, get_channel_identity, save_channel_identity
 
@@ -32,7 +35,7 @@ def _alembic_config(url: str) -> Config:
     return config
 
 
-def test_postgres_forced_rls_isolates_accounts_and_tenant_foreign_keys(monkeypatch):
+def test_postgres_forced_rls_isolates_accounts_and_tenant_foreign_keys(monkeypatch, tmp_path):
     schema = f"uceng_test_{uuid4().hex[:12]}"
     role = f"uceng_app_{uuid4().hex[:12]}"
     password = uuid4().hex
@@ -156,6 +159,129 @@ def test_postgres_forced_rls_isolates_accounts_and_tenant_foreign_keys(monkeypat
                 connection.execute(text("""INSERT INTO generated_scripts
                     (title, topic, content_format, duration_seconds, tone, script_text)
                     VALUES ('anonymous', 'topic', 'youtube_short', 30, 'plain', 'must fail')"""))
+
+        # Exercise the real FastAPI middleware, SQLAlchemy routes, and background render worker.
+        def fake_auth(authorization):
+            if authorization == "Bearer account-a":
+                return AuthenticatedUser(id=account_a, email="a@example.invalid")
+            if authorization == "Bearer account-b":
+                return AuthenticatedUser(id=account_b, email="b@example.invalid")
+            raise HTTPException(status_code=401, detail="Login diperlukan.")
+
+        def fake_render(source, destination, aspect_ratio, voiceover=None):
+            assert source.is_file()
+            assert aspect_ratio == "9:16"
+            destination.write_bytes(b"postgres-tenant-render")
+
+        monkeypatch.setattr(main, "get_current_user", fake_auth)
+        monkeypatch.setattr(main, "MEDIA_ROOT", tmp_path / "postgres-media")
+        monkeypatch.setattr(main.shutil, "which", lambda name: "/usr/bin/ffmpeg")
+        monkeypatch.setattr(main, "render_video_file", fake_render)
+
+        headers_a = {"Authorization": "Bearer account-a"}
+        headers_b = {"Authorization": "Bearer account-b"}
+        with TestClient(main.app) as client:
+            created_script = client.post(
+                "/api/scripts",
+                headers=headers_a,
+                json={
+                    "topic": "Naskah API PostgreSQL akun A",
+                    "content_format": "youtube_short",
+                    "duration_seconds": 30,
+                    "tone": "informatif",
+                    "script": "Naskah uji integrasi PostgreSQL untuk akun A.",
+                },
+            )
+            assert created_script.status_code == 201
+            assert any(
+                item["title"] == created_script.json()["title"]
+                for item in client.get("/api/scripts", headers=headers_a).json()["items"]
+            )
+            b_scripts = client.get("/api/scripts", headers=headers_b).json()["items"]
+            assert all(item["title"] != created_script.json()["title"] for item in b_scripts)
+
+            publishing = client.post(
+                "/api/publishing/items",
+                headers=headers_a,
+                json={
+                    "title": "Post privat A",
+                    "platform": "youtube",
+                    "content_format": "youtube_short",
+                    "caption": "Hanya akun A",
+                    "scheduled_at": "2026-12-10T18:00:00+07:00",
+                    "status": "draft",
+                },
+            )
+            assert publishing.status_code == 201
+            assert client.get("/api/publishing/items", headers=headers_b).json()["items"] == []
+
+            uploaded = client.post(
+                "/api/media",
+                headers=headers_a,
+                files={"file": ("source.mp4", b"postgres-private-source", "video/mp4")},
+            )
+            assert uploaded.status_code == 201
+            media_id = uploaded.json()["id"]
+            assert client.get("/api/media", headers=headers_b).json()["items"] == []
+            assert client.get(f"/api/media/{media_id}/file", headers=headers_b).status_code == 404
+
+            rendered = client.post(
+                "/api/video/render",
+                headers=headers_a,
+                json={"media_id": media_id, "aspect_ratio": "9:16"},
+            )
+            assert rendered.status_code == 202
+            job_id = rendered.json()["id"]
+            assert client.get(f"/api/video/jobs/{job_id}", headers=headers_a).json()["status"] == "completed"
+            assert client.get(f"/api/video/jobs/{job_id}", headers=headers_b).status_code == 404
+            assert client.get("/api/video/jobs", headers=headers_b).json()["items"] == []
+            assert client.get("/api/media", headers=headers_b).json()["items"] == []
+
+            asset_plan = client.post(
+                "/api/production/visual-assets/plans",
+                headers=headers_a,
+                json={
+                    "title": "Rencana privat A",
+                    "topic": "Uji PostgreSQL",
+                    "content_format": "youtube_short",
+                    "assets": [{
+                        "asset_id": "scene-1",
+                        "scene_number": 1,
+                        "asset_type": "diagram",
+                        "priority": "high",
+                        "reason": "Uji isolasi",
+                        "subject_brief": "Diagram privat",
+                        "generation_or_capture_prompt": "Diagram untuk pengujian",
+                        "continuity_group": "test",
+                        "continuity_requirements": "Konsisten",
+                        "verification_requirements": "Periksa hasil",
+                    }],
+                },
+            )
+            assert asset_plan.status_code == 201
+            plan_id = asset_plan.json()["plan"]["id"]
+            assert client.get(
+                f"/api/production/visual-assets/plans/{plan_id}", headers=headers_b
+            ).status_code == 404
+
+            qa = client.post(
+                "/api/production/qa/reviews",
+                headers=headers_a,
+                json={
+                    "plan_id": plan_id,
+                    "title": "QA privat A",
+                    "target_platform": "youtube",
+                    "video_reference": "render lokal",
+                    "scene_reviews": [{"scene_number": 1}],
+                    "global_review": {},
+                    "reviewer_attested": False,
+                },
+            )
+            assert qa.status_code == 201
+            assert client.get(
+                f"/api/production/qa/reviews/{qa.json()['id']}", headers=headers_b
+            ).status_code == 404
+            assert client.get("/api/production/qa/reviews", headers=headers_b).json()["items"] == []
 
     finally:
         if app_engine_url:
