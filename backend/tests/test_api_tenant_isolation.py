@@ -68,7 +68,7 @@ def test_api_isolates_media_upload_download_and_publishing_between_accounts(tmp_
         uploaded = client.post(
             "/api/media",
             headers={"Authorization": "Bearer account-a"},
-            files={"file": ("private-a.png", b"account-a-private-media", "image/png")},
+            files={"file": ("private-a.png", bytes.fromhex("89504e470d0a1a0a") + b"account-a-private-media", "image/png")},
         )
         assert uploaded.status_code == 201
         media_id = uploaded.json()["id"]
@@ -89,7 +89,7 @@ def test_api_isolates_media_upload_download_and_publishing_between_accounts(tmp_
             headers={"Authorization": "Bearer account-b"},
         )
         assert account_a_download.status_code == 200
-        assert account_a_download.content == b"account-a-private-media"
+        assert account_a_download.content == bytes.fromhex("89504e470d0a1a0a") + b"account-a-private-media"
         assert account_b_download.status_code == 404
 
         publishing = client.post(
@@ -139,7 +139,7 @@ def test_api_isolates_render_jobs_and_background_output_between_accounts(tmp_pat
         uploaded = client.post(
             "/api/media",
             headers={"Authorization": "Bearer account-a"},
-            files={"file": ("source.mp4", b"account-a-video", "video/mp4")},
+            files={"file": ("source.mp4", bytes.fromhex("000000186674797069736f6d") + b"account-a-video", "video/mp4")},
         )
         assert uploaded.status_code == 201
         rendered = client.post(
