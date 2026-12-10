@@ -50,7 +50,7 @@ Do not announce the app as public-beta ready or invite testers until backend tes
 
 - Completed initial media/render/TTS path audit; see `MEDIA-STORAGE-AUDIT.md`. Media files are stored locally under one shared root; DB lookup is tenant-scoped, but physical storage is not durable. Upload/TTS writes have no per-user aggregate quota, and rendering is an in-process background task. Production must move to private object storage and a durable queue.
 - Added environment-configurable exact CORS origins; see `CORS_ALLOWED_ORIGINS` in `backend/.env.example`. Wildcard origins are rejected.
-- Added the production persistence architecture proposal at `PRODUCTION-PERSISTENCE-ARCHITECTURE.md`. It defines a safe staged path for PostgreSQL, private object storage, durable render jobs, migration, rollback, and test gates. This is a design document only; no provider integration or user-data migration has begun.
+- Added the production persistence architecture proposal at `PRODUCTION-PERSISTENCE-ARCHITECTURE.md` and the database adapter/SQL call-site inventory at `DATABASE-ADAPTER-INVENTORY.md`. Together they define the staged PostgreSQL, private object storage, durable render, migration, rollback, and test strategy. These are design/audit documents only; no provider integration or user-data migration has begun.
 - Latest CORS hardening and regression test commits: `59f1862a538c8a9602b8780953a830261b91523a`, `c98904f074053a44288460c9ef90855dc778a6c6`.
 
 
@@ -97,5 +97,6 @@ Do not announce the app as public-beta ready or invite testers until backend tes
 
 - Media/render/TTS production-readiness audit: `ad1ec39bfb405ab8f70fd8976b75f0641a371981`.
 - Production persistence architecture proposal: `45dad189b1de5b2777c70c25fd290926e9d071d3`.
+- Database adapter and SQL call-site inventory: `dc2c3bf2aa53cf8d1ca8426ade9693515b139548`.
 
 - CORS environment configuration: `e21a93215bc6d1218540884d3f4c87f1124cfa99`, `e370f695c25a6fc4fd9eb436a7e498e8a7f4e585`, `322239f72b93c545d22b5a69cf78281bae783168` (CI verification in progress at time of this note).
