@@ -20,6 +20,8 @@ Close the gap between isolated CP-16–23 tests by exercising the production flo
 
 ## Validation plan
 
+CI validation is being run against `main` as the comparison base so this stacked feature is checked against the complete current application baseline.
+
 ### Automated CI
 - Backend: full pytest suite, including the new CP-24 API integration test.
 - Frontend: TypeScript project build and Vite production build.
