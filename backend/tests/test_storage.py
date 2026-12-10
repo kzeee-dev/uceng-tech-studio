@@ -80,20 +80,21 @@ def test_s3_adapter_rejects_missing_bucket_and_partial_credentials():
         S3MediaStorage(bucket="private-bucket", access_key_id="only-half")
 
 
+
 @pytest.mark.parametrize(
     ("filename", "header"),
     [
-        ("photo.jpg", b"\\xff\\xd8\\xff\\xe0" + b"0" * 12),
-        ("photo.png", b"\\x89PNG\\r\\n\\x1a\\n" + b"0" * 8),
+        ("photo.jpg", bytes.fromhex("ffd8ffe0") + b"0" * 12),
+        ("photo.png", bytes.fromhex("89504e470d0a1a0a") + b"0" * 8),
         ("photo.webp", b"RIFF0000WEBP" + b"0" * 4),
         ("photo.gif", b"GIF89a" + b"0" * 10),
-        ("clip.mp4", b"\\x00\\x00\\x00\\x18ftypisom" + b"0" * 4),
-        ("clip.webm", b"\\x1a\\x45\\xdf\\xa3" + b"0" * 12),
+        ("clip.mp4", bytes.fromhex("000000186674797069736f6d") + b"0" * 4),
+        ("clip.webm", bytes.fromhex("1a45dfa3") + b"0" * 12),
         ("audio.mp3", b"ID3" + b"0" * 13),
         ("audio.wav", b"RIFF0000WAVE" + b"0" * 4),
-        ("audio.m4a", b"\\x00\\x00\\x00\\x18ftypM4A " + b"0" * 4),
+        ("audio.m4a", bytes.fromhex("00000018667479704d344120") + b"0" * 4),
         ("audio.ogg", b"OggS" + b"0" * 12),
-        ("audio.aac", b"\\xff\\xf1" + b"0" * 14),
+        ("audio.aac", bytes.fromhex("fff1") + b"0" * 14),
     ],
 )
 def test_media_signature_accepts_matching_file_headers(filename, header):
@@ -106,7 +107,7 @@ def test_media_signature_accepts_matching_file_headers(filename, header):
         ("photo.png", b"not a real png"),
         ("clip.mp4", b"account-a-video"),
         ("audio.mp3", b"plain text pretending to be audio"),
-        ("unknown.exe", b"\\x00\\x00\\x00\\x18ftypisom"),
+        ("unknown.exe", bytes.fromhex("000000186674797069736f6d")),
     ],
 )
 def test_media_signature_rejects_mismatched_or_unsupported_content(filename, header):
