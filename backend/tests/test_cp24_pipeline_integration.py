@@ -22,6 +22,13 @@ def test_cp24_complete_script_to_muse_assets_and_qa_flow(monkeypatch, tmp_path):
             "visual_direction": "Tampilkan bukti pengaturan privasi yang relevan.",
             "on_screen_text": "Periksa privasi",
         },
+        {
+            "scene_number": 3,
+            "duration_seconds": 8,
+            "narration": "Aktifkan fitur setelah memahami pilihan dan risikonya.",
+            "visual_direction": "Tampilkan ringkasan langkah dan ajakan memeriksa ulang.",
+            "on_screen_text": "Gunakan dengan bijak",
+        },
     ]
     monkeypatch.setattr(main, "generate_storyboard", lambda script_text, scene_count: scenes)
 
@@ -44,10 +51,10 @@ def test_cp24_complete_script_to_muse_assets_and_qa_flow(monkeypatch, tmp_path):
             "script_id": script_id,
             "title": "Panduan AI Android",
             "script_text": saved_script.json()["script_text"],
-            "scene_count": 2,
+            "scene_count": 3,
         })
         assert storyboard.status_code == 201
-        assert len(storyboard.json()["scenes"]) == 2
+        assert len(storyboard.json()["scenes"]) == 3
         assert client.get("/api/storyboards").json()["items"][0]["id"] == storyboard.json()["id"]
 
         identity = client.get("/api/channel-identity")
@@ -65,8 +72,8 @@ def test_cp24_complete_script_to_muse_assets_and_qa_flow(monkeypatch, tmp_path):
         })
         assert muse_pack.status_code == 200
         pack = muse_pack.json()
-        assert len(pack["scene_directions"]) == 2
-        assert len(pack["visual_asset_plan"]) == 2
+        assert len(pack["scene_directions"]) == 3
+        assert len(pack["visual_asset_plan"]) == 3
         assert "Muse dipakai secara manual" in pack["limitations"][0]
 
         asset_plan = client.post("/api/production/visual-assets/plans", json={
@@ -78,7 +85,7 @@ def test_cp24_complete_script_to_muse_assets_and_qa_flow(monkeypatch, tmp_path):
         assert asset_plan.status_code == 201
         plan_id = asset_plan.json()["plan"]["id"]
         asset_items = asset_plan.json()["items"]
-        assert len(asset_items) == 2
+        assert len(asset_items) == 3
 
         for item in asset_items:
             verified = client.patch(f"/api/production/visual-assets/items/{item['id']}", json={
