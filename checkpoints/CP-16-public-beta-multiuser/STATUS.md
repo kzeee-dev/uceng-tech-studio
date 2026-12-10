@@ -60,7 +60,7 @@ Do not announce the app as public-beta ready or invite testers until backend tes
 
 - Select a managed PostgreSQL provider, region, and production deployment plan; no provider is selected.
 - Run real Supabase registration/login and two-account E2E against a staging deployment.
-- Select and configure the actual private S3-compatible provider/bucket, enable lifecycle and backup controls, and implement checksum verification plus stale-pending/orphan reconciliation.
+- Select and configure the actual private S3-compatible provider/bucket, enable lifecycle and backup controls, and implement checksum verification plus bucket-wide orphan inventory; per-tenant stale upload reservations older than 24 hours are already reconciled on authenticated API activity.
 - Deploy/supervise the durable PostgreSQL render worker and validate concurrency, restart recovery, idempotency, retry limits, and output cleanup.
 - Add render compute-time/concurrency budgets, AI token/cost metering, distributed abuse controls, and alerting; request-rate budgets are already implemented.
 - Configure backups and complete a restore drill.
