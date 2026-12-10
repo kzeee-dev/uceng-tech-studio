@@ -71,6 +71,8 @@ def validate_runtime_settings() -> None:
         problems.append("MEDIA_STORAGE_BACKEND must be s3 in production")
     if not settings.s3_bucket.strip():
         problems.append("S3_BUCKET is required in production")
+    if bool(settings.s3_access_key_id.strip()) != bool(settings.s3_secret_access_key.strip()):
+        problems.append("S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY must be configured together")
 
     supabase = urlsplit(settings.supabase_url.strip())
     if supabase.scheme != "https" or not supabase.netloc:
