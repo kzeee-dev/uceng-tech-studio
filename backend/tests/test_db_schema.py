@@ -39,3 +39,21 @@ def test_legacy_metadata_keeps_sqlite_autoincrement_tables():
             assert second.lastrowid == 2
     finally:
         engine.dispose()
+
+
+def test_metadata_matches_existing_sqlite_initializer(tmp_path, monkeypatch):
+    from app.config import settings
+    from app.database import active_database_path, initialize_database
+
+    monkeypatch.setattr(settings, "database_path", str(tmp_path / "owner.db"))
+    initialize_database()
+    engine = create_engine(f"sqlite+pysqlite:///{active_database_path()}")
+    try:
+        inspector = inspect(engine)
+        assert set(inspector.get_table_names()) == LEGACY_TABLE_NAMES
+        for table_name in LEGACY_TABLE_NAMES:
+            legacy_columns = [column["name"] for column in inspector.get_columns(table_name)]
+            metadata_columns = list(metadata.tables[table_name].columns.keys())
+            assert legacy_columns == metadata_columns, table_name
+    finally:
+        engine.dispose()
