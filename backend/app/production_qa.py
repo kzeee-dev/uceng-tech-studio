@@ -7,7 +7,9 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from .database import database_connection
+from sqlalchemy import text
+
+from .database import core_database_connection
 
 router = APIRouter(prefix="/api/production/qa", tags=["production-qa"])
 
@@ -104,29 +106,35 @@ def _review_dict(row):
 
 @router.post("/reviews", status_code=201)
 def create_qa_review(payload: QAReviewCreate):
-    with database_connection() as conn:
-        plan = conn.execute("SELECT * FROM visual_asset_plans WHERE id = ?", (payload.plan_id,)).fetchone()
+    with core_database_connection() as conn:
+        plan = conn.execute(text("SELECT * FROM visual_asset_plans WHERE id = :plan_id"), {"plan_id": payload.plan_id}).mappings().first()
         if plan is None:
             raise HTTPException(status_code=404, detail="Rencana aset tidak ditemukan.")
         items = conn.execute(
-            "SELECT * FROM visual_asset_items WHERE plan_id = ? ORDER BY scene_number, id",
-            (payload.plan_id,),
-        ).fetchall()
+            text("SELECT * FROM visual_asset_items WHERE plan_id = :plan_id ORDER BY scene_number, id"),
+            {"plan_id": payload.plan_id},
+        ).mappings().all()
         if not items:
             raise HTTPException(status_code=422, detail="Rencana aset tidak memiliki adegan untuk diperiksa.")
         item_dicts = [dict(item) for item in items]
         evaluation = _evaluate(item_dicts, payload.scene_reviews, payload.global_review, payload.reviewer_attested)
-        cursor = conn.execute(
-            """INSERT INTO production_qa_reviews
+        row = conn.execute(
+            text("""INSERT INTO production_qa_reviews
             (plan_id, title, target_platform, video_reference, duration_seconds,
              scene_reviews_json, global_review_json, reviewer_attested, status, evaluation_json)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-            (payload.plan_id, payload.title.strip(), payload.target_platform, payload.video_reference.strip(),
-             payload.duration_seconds, json.dumps([scene.model_dump() for scene in payload.scene_reviews], ensure_ascii=False),
-             json.dumps(payload.global_review.model_dump(), ensure_ascii=False), int(payload.reviewer_attested),
-             evaluation["status"], json.dumps(evaluation, ensure_ascii=False)),
-        )
-        row = conn.execute("SELECT * FROM production_qa_reviews WHERE id = ?", (cursor.lastrowid,)).fetchone()
+            VALUES (:plan_id, :title, :target_platform, :video_reference, :duration_seconds,
+                    :scene_reviews_json, :global_review_json, :reviewer_attested, :status, :evaluation_json)
+            RETURNING *"""),
+            {
+                "plan_id": payload.plan_id, "title": payload.title.strip(),
+                "target_platform": payload.target_platform, "video_reference": payload.video_reference.strip(),
+                "duration_seconds": payload.duration_seconds,
+                "scene_reviews_json": json.dumps([scene.model_dump() for scene in payload.scene_reviews], ensure_ascii=False),
+                "global_review_json": json.dumps(payload.global_review.model_dump(), ensure_ascii=False),
+                "reviewer_attested": int(payload.reviewer_attested), "status": evaluation["status"],
+                "evaluation_json": json.dumps(evaluation, ensure_ascii=False),
+            },
+        ).mappings().one()
     result = _review_dict(row)
     result["evaluation"] = evaluation
     return result
@@ -134,22 +142,22 @@ def create_qa_review(payload: QAReviewCreate):
 
 @router.get("/reviews")
 def list_qa_reviews():
-    with database_connection() as conn:
+    with core_database_connection() as conn:
         rows = conn.execute(
-            """SELECT q.*, p.title AS asset_plan_title FROM production_qa_reviews q
-            JOIN visual_asset_plans p ON p.id = q.plan_id ORDER BY q.id DESC LIMIT 100"""
-        ).fetchall()
+            text("""SELECT q.*, p.title AS asset_plan_title FROM production_qa_reviews q
+            JOIN visual_asset_plans p ON p.id = q.plan_id ORDER BY q.id DESC LIMIT 100""")
+        ).mappings().all()
     return {"items": [_review_dict(row) for row in rows]}
 
 
 @router.get("/reviews/{review_id}")
 def get_qa_review(review_id: int):
-    with database_connection() as conn:
+    with core_database_connection() as conn:
         row = conn.execute(
-            """SELECT q.*, p.title AS asset_plan_title FROM production_qa_reviews q
-            JOIN visual_asset_plans p ON p.id = q.plan_id WHERE q.id = ?""",
-            (review_id,),
-        ).fetchone()
+            text("""SELECT q.*, p.title AS asset_plan_title FROM production_qa_reviews q
+            JOIN visual_asset_plans p ON p.id = q.plan_id WHERE q.id = :review_id"""),
+            {"review_id": review_id},
+        ).mappings().first()
     if row is None:
         raise HTTPException(status_code=404, detail="Review QA tidak ditemukan.")
     return _review_dict(row)
