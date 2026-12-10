@@ -18,7 +18,8 @@ def authenticated_test_account(monkeypatch, request):
     user = AuthenticatedUser(id=str(uuid4()), email="api-test@example.invalid")
     monkeypatch.setattr(main, "get_current_user", lambda authorization: user)
     if request.module.__name__.endswith("test_tenant_isolation"):
-        return user
+        yield user
+        return
 
     tenant_token = main.set_database_tenant(user.id)
     try:
