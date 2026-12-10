@@ -305,6 +305,43 @@ ALLOWED_MEDIA_EXTENSIONS = {
 }
 
 
+def _reserve_media_asset(owner_id: str, original_name: str, stored_name: str,
+                         media_type: str, mime_type: str, size_bytes: int) -> int:
+    with core_database_connection() as conn:
+        if conn.dialect.name == "postgresql":
+            conn.execute(
+                text("SELECT pg_advisory_xact_lock(hashtextextended(:owner_id, 0))"),
+                {"owner_id": owner_id},
+            )
+        used_bytes = conn.execute(
+            text("SELECT COALESCE(SUM(size_bytes), 0) FROM media_assets")
+        ).scalar_one()
+        if used_bytes + size_bytes > settings.media_storage_quota_bytes:
+            raise HTTPException(status_code=413, detail="Kuota penyimpanan akun sudah penuh.")
+        return conn.execute(
+            text("""INSERT INTO media_assets
+            (original_name, stored_name, media_type, mime_type, size_bytes, upload_status)
+            VALUES (:original_name, :stored_name, :media_type, :mime_type, :size_bytes, 'uploading')
+            RETURNING id"""),
+            {"original_name": original_name, "stored_name": stored_name,
+             "media_type": media_type, "mime_type": mime_type, "size_bytes": size_bytes},
+        ).scalar_one()
+
+
+def _mark_media_ready(media_id: int):
+    with core_database_connection() as conn:
+        row = conn.execute(
+            text("UPDATE media_assets SET upload_status = 'ready' WHERE id = :media_id RETURNING *"),
+            {"media_id": media_id},
+        ).mappings().one()
+    return dict(row)
+
+
+def _delete_media_record(media_id: int):
+    with core_database_connection() as conn:
+        conn.execute(text("DELETE FROM media_assets WHERE id = :media_id"), {"media_id": media_id})
+
+
 @app.post("/api/media", status_code=201)
 async def upload_media(request: Request, file: UploadFile = File(...)):
     original_name = Path(file.filename or "upload").name[:240]
@@ -322,30 +359,33 @@ async def upload_media(request: Request, file: UploadFile = File(...)):
     storage = get_media_storage(MEDIA_ROOT)
     stored_name = tenant_object_key(request.state.user.id, str(uuid4()), suffix)
     mime_type = file.content_type or "application/octet-stream"
-    await run_in_threadpool(storage.put_stream, stored_name, io.BytesIO(content), mime_type)
+    media_id = _reserve_media_asset(
+        request.state.user.id, original_name, stored_name, media_type, mime_type, len(content)
+    )
     try:
-        with core_database_connection() as conn:
-            row = conn.execute(text("""INSERT INTO media_assets (original_name, stored_name, media_type, mime_type, size_bytes)
-                VALUES (:original_name, :stored_name, :media_type, :mime_type, :size_bytes) RETURNING *"""),
-                {"original_name": original_name, "stored_name": stored_name, "media_type": media_type,
-                 "mime_type": mime_type, "size_bytes": len(content)}).mappings().one()
-    except Exception:
-        await run_in_threadpool(storage.delete, stored_name)
-        raise
-    return dict(row)
+        await run_in_threadpool(storage.put_stream, stored_name, io.BytesIO(content), mime_type)
+        return _mark_media_ready(media_id)
+    except Exception as exc:
+        try:
+            await run_in_threadpool(storage.delete, stored_name)
+        finally:
+            _delete_media_record(media_id)
+        if isinstance(exc, HTTPException):
+            raise
+        raise HTTPException(status_code=503, detail="Penyimpanan media sedang tidak tersedia.") from exc
 
 
 @app.get("/api/media")
 def list_media():
     with core_database_connection() as conn:
-        rows = conn.execute(text("SELECT * FROM media_assets ORDER BY id DESC LIMIT 200")).mappings().all()
+        rows = conn.execute(text("SELECT * FROM media_assets WHERE upload_status = 'ready' ORDER BY id DESC LIMIT 200")).mappings().all()
     return {"items": [dict(row) for row in rows]}
 
 
 @app.get("/api/media/{media_id}/file")
 def get_media_file(media_id: int):
     with core_database_connection() as conn:
-        row = conn.execute(text("SELECT * FROM media_assets WHERE id = :media_id"), {"media_id": media_id}).mappings().first()
+        row = conn.execute(text("SELECT * FROM media_assets WHERE id = :media_id AND upload_status = 'ready'"), {"media_id": media_id}).mappings().first()
     if row is None:
         raise HTTPException(status_code=404, detail="Media tidak ditemukan.")
     storage = get_media_storage(MEDIA_ROOT)
@@ -382,7 +422,7 @@ def process_render_job(job_id: int, media_id: int, aspect_ratio: str, audio_medi
     tenant_token = set_database_tenant(owner_id) if owner_id else None
     try:
         with core_database_connection() as conn:
-            row = conn.execute(text("SELECT * FROM media_assets WHERE id = :media_id"), {"media_id": media_id}).mappings().first()
+            row = conn.execute(text("SELECT * FROM media_assets WHERE id = :media_id AND upload_status = 'ready'"), {"media_id": media_id}).mappings().first()
             audio_row = conn.execute(text("SELECT * FROM media_assets WHERE id = :media_id"), {"media_id": audio_media_id}).mappings().first() if audio_media_id else None
             conn.execute(text("UPDATE render_jobs SET status = 'processing', updated_at = CURRENT_TIMESTAMP WHERE id = :job_id"), {"job_id": job_id})
         if row is None or row["media_type"] != "video":
@@ -407,19 +447,22 @@ def process_render_job(job_id: int, media_id: int, aspect_ratio: str, audio_medi
                     storage.download_to_path(audio_row["stored_name"], voiceover)
                 render_video_file(source, destination, aspect_ratio, voiceover)
                 size_bytes = destination.stat().st_size
+                output_media_id = _reserve_media_asset(
+                    owner_id, f"uceng-render-{job_id}.mp4", output_key, "video", "video/mp4", size_bytes
+                )
                 with destination.open("rb") as output_stream:
                     storage.put_stream(output_key, output_stream, "video/mp4")
             try:
                 with core_database_connection() as conn:
-                    output_media_id = conn.execute(text("""INSERT INTO media_assets
-                        (original_name, stored_name, media_type, mime_type, size_bytes)
-                        VALUES (:original_name, :stored_name, 'video', 'video/mp4', :size_bytes) RETURNING id"""),
-                        {"original_name": f"uceng-render-{job_id}.mp4", "stored_name": output_key,
-                         "size_bytes": size_bytes}).scalar_one()
+                    conn.execute(
+                        text("UPDATE media_assets SET upload_status = 'ready' WHERE id = :media_id"),
+                        {"media_id": output_media_id},
+                    )
                     conn.execute(text("UPDATE render_jobs SET status = 'completed', output_media_id = :output_media_id, updated_at = CURRENT_TIMESTAMP WHERE id = :job_id"),
                         {"output_media_id": output_media_id, "job_id": job_id})
             except Exception:
                 storage.delete(output_key)
+                _delete_media_record(output_media_id)
                 raise
         except Exception as exc:
             with core_database_connection() as conn:
@@ -625,17 +668,17 @@ async def create_voiceover(payload: TTSRequest, request: Request):
             destination = Path(temp_dir) / "voiceover.mp3"
             await synthesize_voice(text_value, payload.voice, destination)
             size_bytes = destination.stat().st_size
-            with destination.open("rb") as stream:
-                await run_in_threadpool(storage.put_stream, stored_name, stream, "audio/mpeg")
-        try:
-            with core_database_connection() as conn:
-                row = conn.execute(text("""INSERT INTO media_assets (original_name, stored_name, media_type, mime_type, size_bytes)
-                    VALUES (:original_name, :stored_name, 'audio', 'audio/mpeg', :size_bytes) RETURNING *"""),
-                    {"original_name": f"voiceover-{payload.voice}.mp3", "stored_name": stored_name,
-                     "size_bytes": size_bytes}).mappings().one()
-        except Exception:
-            await run_in_threadpool(storage.delete, stored_name)
-            raise
-        return dict(row)
+            media_id = _reserve_media_asset(
+                request.state.user.id, f"voiceover-{payload.voice}.mp3",
+                stored_name, "audio", "audio/mpeg", size_bytes,
+            )
+            try:
+                with destination.open("rb") as stream:
+                    await run_in_threadpool(storage.put_stream, stored_name, stream, "audio/mpeg")
+                return _mark_media_ready(media_id)
+            except Exception:
+                await run_in_threadpool(storage.delete, stored_name)
+                _delete_media_record(media_id)
+                raise
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"TTS gagal: {str(exc)[:300]}") from exc
