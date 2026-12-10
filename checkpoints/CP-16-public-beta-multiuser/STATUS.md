@@ -48,7 +48,7 @@ Do not announce the app as public-beta ready or invite testers until backend tes
 
 ## CP-16D — Production persistence and operations — IN PROGRESS
 
-- Completed initial media/render/TTS path audit. Media files are stored locally under one shared root; DB lookup is tenant-scoped, but physical storage is not tenant-separated or durable. Upload/TTS writes have no per-user aggregate quota, and rendering is an in-process background task. Production must move to private object storage and a durable queue.
+- Completed initial media/render/TTS path audit; see `MEDIA-STORAGE-AUDIT.md`. Media files are stored locally under one shared root; DB lookup is tenant-scoped, but physical storage is not durable. Upload/TTS writes have no per-user aggregate quota, and rendering is an in-process background task. Production must move to private object storage and a durable queue.
 - Added environment-configurable CORS origins; see `CORS_ALLOWED_ORIGINS` in `backend/.env.example`.
 
 
@@ -90,5 +90,7 @@ Do not announce the app as public-beta ready or invite testers until backend tes
 - Beta branch CI trigger update: `f54f73c94e01b944a01f2617c0336d3615980cdb`.
 
 ## Latest changes
+
+- Media/render/TTS production-readiness audit: `ad1ec39bfb405ab8f70fd8976b75f0641a371981`.
 
 - CORS environment configuration: `e21a93215bc6d1218540884d3f4c87f1124cfa99`, `e370f695c25a6fc4fd9eb436a7e498e8a7f4e585`, `322239f72b93c545d22b5a69cf78281bae783168` (CI verification in progress at time of this note).
