@@ -1,12 +1,37 @@
 import sqlite3
 from contextlib import contextmanager
+from contextvars import ContextVar, Token
+from uuid import UUID
+
+from pathlib import Path
 
 from .config import settings
 
 
+_tenant_id: ContextVar[str | None] = ContextVar("uceng_tenant_id", default=None)
+
+
+def set_database_tenant(user_id: str) -> Token:
+    """Select an isolated SQLite file using a verified Supabase UUID."""
+    normalized = str(UUID(user_id))
+    return _tenant_id.set(normalized)
+
+
+def reset_database_tenant(token: Token) -> None:
+    _tenant_id.reset(token)
+
+
+def active_database_path() -> Path:
+    tenant_id = _tenant_id.get()
+    if tenant_id is None:
+        return settings.db_path
+    return settings.db_path.parent / "tenants" / f"{tenant_id}.db"
+
+
 def initialize_database():
-    settings.db_path.parent.mkdir(parents=True, exist_ok=True)
-    with sqlite3.connect(settings.db_path) as conn:
+    db_path = active_database_path()
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(db_path) as conn:
         conn.execute(
             "CREATE TABLE IF NOT EXISTS projects (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, topic TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'draft', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"
         )
@@ -162,8 +187,9 @@ def initialize_database():
 
 @contextmanager
 def database_connection():
-    settings.db_path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(settings.db_path)
+    db_path = active_database_path()
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
     try:
         yield conn
