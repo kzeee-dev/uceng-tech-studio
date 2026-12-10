@@ -64,7 +64,7 @@ Required interface operations:
 
 Object key format: `<verified-user-uuid>/<random-object-uuid>`. The prefix is defense-in-depth, not the authorization mechanism. Every operation must first resolve a media row in the authenticated user's database scope.
 
-Provider remains unselected. Supabase Storage is a candidate because Supabase Auth is already the identity provider; any S3-compatible provider is also viable. Compare region/data residency, pricing, private bucket controls, signed URL behavior, lifecycle rules, SDK compatibility, and backup/export capability before committing to a vendor.
+A provider-neutral S3-compatible adapter is implemented, alongside the local adapter. Upload, download, render input/output, and TTS now pass through the storage interface; downloads are streamed through the authenticated backend and no public ACL or public URL is created. Provider remains unselected and unconfigured. Compare region/data residency, pricing, private bucket controls, lifecycle rules, SDK compatibility, and backup/export capability before committing to a vendor.
 
 ### 3.3 Media metadata
 
@@ -86,7 +86,7 @@ Do not treat FastAPI in-process `BackgroundTasks` as a durable production queue.
 
 Minimum states: `queued`, `processing`, `succeeded`, `failed`, `cancelled`. Store attempt count, timestamps, bounded error details, owner UUID, source/output media IDs, and an idempotency key. Workers must claim jobs atomically, enforce per-user/global concurrency, and recover stale processing jobs after restart. Output objects must be private and registered in the owner's metadata scope.
 
-Queue provider and worker deployment are not selected in this design stage.
+A durable PostgreSQL `render_queue` table and separate `python -m app.render_worker` process are implemented. The worker claims with `FOR UPDATE SKIP LOCKED`, restores tenant context, renews a lease during long renders, and reclaims stale claims after restart. SQLite development mode retains local in-process tasks. The worker has not been deployed or supervised in staging; provider/hosting and operational verification remain pending.
 
 ## 4. Safe migration sequence
 
@@ -95,10 +95,10 @@ Queue provider and worker deployment are not selected in this design stage.
 3. Introduce a database adapter/contract and prove existing tests against SQLite without behavior changes. — COMPLETE
 4. Add PostgreSQL schema migrations and a dedicated disposable test database. Do not point tests at user data. — RLS foundation implemented; disposable CI test active.
 5. Add tenant ownership columns and constraints; test cross-tenant reads, writes, joins, foreign keys, and background jobs. — Core paths verified; expand full API matrix.
-6. Add private object storage adapter with a local fake/test implementation and provider integration tests.
+6. Add private object storage adapter with a local fake/test implementation and provider integration tests. — Provider-neutral local/S3 adapter and fake-client tests implemented; real provider integration pending.
 7. Route new uploads to quarantine/object storage; validate, checksum, then commit metadata.
 8. Add authorized download and deletion flows; test guessed IDs and cross-tenant IDs.
-9. Add durable render queue and restart/retry/idempotency tests.
+9. Add durable PostgreSQL render queue, separate worker, lease renewal, and stale-claim recovery. — Implemented and exercised in disposable PostgreSQL API integration tests; staging restart/retry/idempotency drill pending.
 10. Only after staging verification, design an explicit owner-data migration utility. It must copy, not destructively move; verify row counts, file counts, byte sizes, checksums, and owner mapping; provide rollback; and require a verified backup plus explicit owner approval.
 
 ## 5. Required test matrix
