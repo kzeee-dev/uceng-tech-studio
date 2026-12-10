@@ -1,6 +1,6 @@
 # ADR-001 — Database portability and migration strategy
 
-**Status:** ACCEPTED FOR IMPLEMENTATION PLANNING; NO RUNTIME CODE CHANGED  
+**Status:** ACCEPTED; D1 AND D2 IMPLEMENTED; POSTGRESQL RLS FOUNDATION IMPLEMENTED AND UNDER CI INTEGRATION VERIFICATION  
 **Date:** 2026-12-10  
 **Branch:** `feature/public-beta-multiuser`  
 **Scope:** CP-16D database adapter and PostgreSQL migration
@@ -30,12 +30,12 @@ SQLAlchemy Core supplies tested SQLite and PostgreSQL dialect handling, transact
 - PostgreSQL production mode uses one shared database and explicit `user_id` ownership columns on every tenant-owned row.
 - Authenticated identity continues to come only from the verified Supabase token. The server derives the tenant UUID; no request parameter or client header may select a tenant.
 - PostgreSQL constraints must prevent cross-tenant relationships. For tenant-owned parent/child records, use composite uniqueness and composite foreign keys that include `user_id`, not merely application-side checks.
-- PostgreSQL Row-Level Security may be added as defense in depth after transaction-scoped tenant context is proven. It must not replace verified identity or tenant-aware queries/constraints.
+- PostgreSQL Row-Level Security is implemented as a database enforcement layer: every tenant table receives a `user_id`, `FORCE ROW LEVEL SECURITY`, and a policy keyed to transaction-local `app.current_user_id`. The application role must be `NOSUPERUSER NOBYPASSRLS` and must not own the tables. Verified Supabase identity remains the only source of the tenant UUID; RLS does not replace the authentication check.
 - SQLite's current per-user-file isolation remains available during transition. Engine/connection lifecycle must be bounded and safe under concurrent requests; do not create an unbounded per-tenant engine cache.
 
 ## Required implementation sequence
 
-### D1 — Persistence contract and compatibility tests
+### D1 — Persistence contract and compatibility tests — IMPLEMENTED
 1. Introduce a small database module boundary for connection/transaction lifecycle, execution, mapping, and generated IDs.
 2. Add SQLAlchemy Core and Alembic dependencies with pinned compatible versions.
 3. Port schema definitions into SQLAlchemy metadata and add an Alembic baseline for the current SQLite schema.
@@ -43,18 +43,20 @@ SQLAlchemy Core supplies tested SQLite and PostgreSQL dialect handling, transact
 5. Convert all SQL callsites to named binds/Core expressions and explicit mapping access; replace every `lastrowid` dependency.
 6. Re-run the complete existing API and tenant-isolation suite. No API response shape or user-visible behavior should change.
 
-### D2 — SQLite migration and regression gate
+Implementation note: all SQL callsites in `main.py`, `style_engine.py`, and `production_qa.py` now use SQLAlchemy Core named binds, mapping results, and `RETURNING`. SQLite remains per-account-file mode; the shared PostgreSQL engine sets tenant context with `set_config(..., true)` inside each transaction.
+
+### D2 — SQLite migration and regression gate — IMPLEMENTED
 1. Test fresh SQLite database creation from Alembic revisions.
 2. Test upgrade of a disposable copy of a pre-existing SQLite database; compare table/column/index definitions and row counts.
 3. Test two-account isolation, render-worker tenant context, media lookup, publishing, visual asset plans, presets, and QA.
 4. Keep the current local database untouched. Never run migration commands against the owner's actual local database as part of CI or development verification.
 
-### D3 — PostgreSQL schema and integration gate
+### D3 — PostgreSQL schema and integration gate — FOUNDATION IMPLEMENTED; FULL API MATRIX IN PROGRESS
 1. Add PostgreSQL-compatible Alembic revisions with `user_id` columns, tenant-aware indexes, unique constraints, and composite foreign keys.
-2. Add disposable PostgreSQL integration tests in CI; run the same API behavior and tenant-isolation tests against SQLite and PostgreSQL.
+2. Add disposable PostgreSQL integration tests in CI; the PostgreSQL 16 CI service verifies migration upgrade/rollback, all 15 forced-RLS tables, a non-bypass application role, cross-tenant reads, channel identity, composite-FK rejection, transaction-context reset, and API/render isolation. Expand the matrix as remaining API routes are integrated.
 3. Review isolation for every route and background task. If RLS is enabled, set tenant context transaction-locally and test reset behavior on success, exception, and connection reuse.
 4. Validate generated IDs, JSON/text handling, timestamps, upserts, pagination, and delete/cascade semantics against PostgreSQL.
-5. Only then select/configure a managed PostgreSQL provider and deploy a staging environment.
+5. Only then select/configure a managed PostgreSQL provider and deploy a staging environment. No managed provider is selected or configured yet.
 
 ### D4 — Owner-data migration (separate, approval-gated project)
 1. Inventory the owner's local SQLite databases and media references without modifying them.
