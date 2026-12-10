@@ -28,6 +28,6 @@ def test_alembic_upgrade_and_downgrade_on_disposable_sqlite(tmp_path):
     command.downgrade(config, "base")
     engine = create_engine(f"sqlite+pysqlite:///{database_path}")
     try:
-        assert inspect(engine).get_table_names() == []
+        assert set(inspect(engine).get_table_names()) == {"alembic_version"}
     finally:
         engine.dispose()
