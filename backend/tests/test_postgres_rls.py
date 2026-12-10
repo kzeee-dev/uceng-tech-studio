@@ -98,6 +98,15 @@ def test_postgres_forced_rls_isolates_accounts_and_tenant_foreign_keys(monkeypat
         app_engine_url = app_url
         monkeypatch.setattr(settings, "database_url", app_url)
         database._shared_postgres_engine.cache_clear()
+        database.verify_postgres_runtime_role()
+
+        monkeypatch.setattr(settings, "database_url", POSTGRES_URL)
+        database._shared_postgres_engine.cache_clear()
+        with pytest.raises(RuntimeError, match="non-superuser"):
+            database.verify_postgres_runtime_role()
+        monkeypatch.setattr(settings, "database_url", app_url)
+        database._shared_postgres_engine.cache_clear()
+        database.verify_postgres_runtime_role()
 
         account_a, account_b = str(uuid4()), str(uuid4())
         token_a = database.set_database_tenant(account_a)
