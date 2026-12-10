@@ -13,12 +13,13 @@ from starlette.requests import Request
 from fastapi import FastAPI, HTTPException, UploadFile, File, BackgroundTasks
 from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy import text
+from sqlalchemy import text
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, HttpUrl
 
 from .ai import generate_script, generate_ideas, generate_storyboard, generate_publishing_pack
 from .config import settings
-from .database import initialize_database, database_connection, core_database_connection, set_database_tenant, reset_database_tenant
+from .database import initialize_database, core_database_connection, set_database_tenant, reset_database_tenant
 from .auth import get_current_user
 from .video_factory import render_video_file
 from .tts import synthesize_voice
@@ -103,7 +104,7 @@ def startup():
 @app.get("/api/health")
 def health():
     initialize_database()
-    with core_database_connection() as conn:
+    with core_core_database_connection() as conn:
         conn.execute(text("SELECT 1")).scalar_one()
     return {
         "status": "ok",
@@ -141,7 +142,7 @@ async def transcribe_media(file: UploadFile = File(...), language: str = "auto",
 
 @app.get("/api/dashboard")
 def dashboard():
-    with core_database_connection() as conn:
+    with core_core_database_connection() as conn:
         count = conn.execute(text("SELECT COUNT(*) AS total FROM projects")).scalar_one()
         scripts = conn.execute(text("SELECT COUNT(*) AS total FROM generated_scripts")).scalar_one()
         ideas = conn.execute(text("SELECT COUNT(*) AS total FROM trend_ideas")).scalar_one()
@@ -179,7 +180,7 @@ def create_script(payload: ScriptRequest):
 @app.post("/api/scripts", status_code=201)
 def save_script(payload: SaveScriptRequest):
     title = payload.topic.strip()[:120]
-    with core_database_connection() as conn:
+    with core_core_database_connection() as conn:
         row = conn.execute(text("""INSERT INTO generated_scripts
             (title, topic, content_format, duration_seconds, tone, script_text)
             VALUES (:title, :topic, :content_format, :duration_seconds, :tone, :script_text)
@@ -192,7 +193,7 @@ def save_script(payload: SaveScriptRequest):
 
 @app.get("/api/scripts")
 def list_scripts():
-    with core_database_connection() as conn:
+    with core_core_database_connection() as conn:
         rows = conn.execute(text("SELECT id, title, topic, content_format, duration_seconds, tone, script_text, created_at FROM generated_scripts ORDER BY id DESC LIMIT 100")).mappings().all()
     return {"items": [dict(row) for row in rows]}
 
@@ -212,7 +213,7 @@ def create_ideas(payload: TrendIdeaRequest):
     except RuntimeError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     saved = []
-    with core_database_connection() as conn:
+    with core_core_database_connection() as conn:
         for idea in ideas:
             row = conn.execute(text("""INSERT INTO trend_ideas
                 (title, angle, audience, content_format, hook, validation_note, niche, source_type)
@@ -227,7 +228,7 @@ def create_ideas(payload: TrendIdeaRequest):
 
 @app.get("/api/ideas")
 def list_ideas():
-    with core_database_connection() as conn:
+    with core_core_database_connection() as conn:
         rows = conn.execute(text("SELECT * FROM trend_ideas ORDER BY id DESC LIMIT 100")).mappings().all()
     return {"items": [dict(row) for row in rows]}
 
@@ -240,7 +241,7 @@ class ResearchSourceRequest(BaseModel):
 
 @app.post("/api/research/sources", status_code=201)
 def add_research_source(payload: ResearchSourceRequest):
-    with core_database_connection() as conn:
+    with core_core_database_connection() as conn:
         row = conn.execute(text("INSERT INTO research_sources (title, source_url, notes) VALUES (:title, :source_url, :notes) RETURNING *"),
             {"title": payload.title.strip(), "source_url": str(payload.source_url), "notes": payload.notes.strip()}).mappings().one()
     return dict(row)
@@ -248,7 +249,7 @@ def add_research_source(payload: ResearchSourceRequest):
 
 @app.get("/api/research/sources")
 def list_research_sources():
-    with core_database_connection() as conn:
+    with core_core_database_connection() as conn:
         rows = conn.execute(text("SELECT * FROM research_sources ORDER BY id DESC LIMIT 200")).mappings().all()
     return {"items": [dict(row) for row in rows]}
 
@@ -270,7 +271,7 @@ def create_storyboard(payload: StoryboardRequest):
     except RuntimeError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     import json
-    with core_database_connection() as conn:
+    with core_core_database_connection() as conn:
         row = conn.execute(text("INSERT INTO storyboards (script_id, title, storyboard_json) VALUES (:script_id, :title, :storyboard_json) RETURNING *"),
             {"script_id": payload.script_id, "title": payload.title.strip(),
              "storyboard_json": json.dumps(scenes, ensure_ascii=False)}).mappings().one()
@@ -282,7 +283,7 @@ def create_storyboard(payload: StoryboardRequest):
 @app.get("/api/storyboards")
 def list_storyboards():
     import json
-    with core_database_connection() as conn:
+    with core_core_database_connection() as conn:
         rows = conn.execute(text("SELECT * FROM storyboards ORDER BY id DESC LIMIT 100")).mappings().all()
     items = []
     for row in rows:
@@ -320,7 +321,7 @@ async def upload_media(file: UploadFile = File(...)):
     stored_name = f"{uuid4().hex}{suffix}"
     destination = MEDIA_ROOT / stored_name
     destination.write_bytes(content)
-    with core_database_connection() as conn:
+    with core_core_database_connection() as conn:
         row = conn.execute(text("""INSERT INTO media_assets (original_name, stored_name, media_type, mime_type, size_bytes)
             VALUES (:original_name, :stored_name, :media_type, :mime_type, :size_bytes) RETURNING *"""),
             {"original_name": original_name, "stored_name": stored_name, "media_type": media_type,
@@ -330,14 +331,14 @@ async def upload_media(file: UploadFile = File(...)):
 
 @app.get("/api/media")
 def list_media():
-    with core_database_connection() as conn:
+    with core_core_database_connection() as conn:
         rows = conn.execute(text("SELECT * FROM media_assets ORDER BY id DESC LIMIT 200")).mappings().all()
     return {"items": [dict(row) for row in rows]}
 
 
 @app.get("/api/media/{media_id}/file")
 def get_media_file(media_id: int):
-    with core_database_connection() as conn:
+    with core_core_database_connection() as conn:
         row = conn.execute(text("SELECT * FROM media_assets WHERE id = :media_id"), {"media_id": media_id}).mappings().first()
     if row is None:
         raise HTTPException(status_code=404, detail="Media tidak ditemukan.")
@@ -356,13 +357,13 @@ class RenderRequest(BaseModel):
 def process_render_job(job_id: int, media_id: int, aspect_ratio: str, audio_media_id: int | None = None, owner_id: str | None = None):
     tenant_token = set_database_tenant(owner_id) if owner_id else None
     try:
-        with database_connection() as conn:
-            row = conn.execute("SELECT * FROM media_assets WHERE id = ?", (media_id,)).fetchone()
-            audio_row = conn.execute("SELECT * FROM media_assets WHERE id = ?", (audio_media_id,)).fetchone() if audio_media_id else None
-            conn.execute("UPDATE render_jobs SET status = 'processing', updated_at = CURRENT_TIMESTAMP WHERE id = ?", (job_id,))
+        with core_database_connection() as conn:
+            row = conn.execute(text("SELECT * FROM media_assets WHERE id = :media_id"), {"media_id": media_id}).mappings().first()
+            audio_row = conn.execute(text("SELECT * FROM media_assets WHERE id = :media_id"), {"media_id": audio_media_id}).mappings().first() if audio_media_id else None
+            conn.execute(text("UPDATE render_jobs SET status = 'processing', updated_at = CURRENT_TIMESTAMP WHERE id = :job_id"), {"job_id": job_id})
         if row is None or row["media_type"] != "video":
-            with database_connection() as conn:
-                conn.execute("UPDATE render_jobs SET status = 'failed', error_message = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", ("Sumber bukan video yang valid.", job_id))
+            with core_database_connection() as conn:
+                conn.execute(text("UPDATE render_jobs SET status = 'failed', error_message = :error_message, updated_at = CURRENT_TIMESTAMP WHERE id = :job_id"), {"error_message": "Sumber bukan video yang valid.", "job_id": job_id})
             return
         source = MEDIA_ROOT / row["stored_name"]
         output_name = f"render-{uuid4().hex}.mp4"
@@ -371,22 +372,19 @@ def process_render_job(job_id: int, media_id: int, aspect_ratio: str, audio_medi
             voiceover = MEDIA_ROOT / audio_row["stored_name"] if audio_row else None
             render_video_file(source, destination, aspect_ratio, voiceover)
             size_bytes = destination.stat().st_size
-            with database_connection() as conn:
-                cursor = conn.execute(
-                    "INSERT INTO media_assets (original_name, stored_name, media_type, mime_type, size_bytes) VALUES (?, ?, 'video', 'video/mp4', ?)",
-                    (f"uceng-render-{job_id}.mp4", output_name, size_bytes),
-                )
-                conn.execute(
-                    "UPDATE render_jobs SET status = 'completed', output_media_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-                    (cursor.lastrowid, job_id),
-                )
+            with core_database_connection() as conn:
+                output_media_id = conn.execute(text("""INSERT INTO media_assets
+                    (original_name, stored_name, media_type, mime_type, size_bytes)
+                    VALUES (:original_name, :stored_name, 'video', 'video/mp4', :size_bytes) RETURNING id"""),
+                    {"original_name": f"uceng-render-{job_id}.mp4", "stored_name": output_name,
+                     "size_bytes": size_bytes}).scalar_one()
+                conn.execute(text("UPDATE render_jobs SET status = 'completed', output_media_id = :output_media_id, updated_at = CURRENT_TIMESTAMP WHERE id = :job_id"),
+                    {"output_media_id": output_media_id, "job_id": job_id})
         except Exception as exc:
             destination.unlink(missing_ok=True)
-            with database_connection() as conn:
-                conn.execute(
-                    "UPDATE render_jobs SET status = 'failed', error_message = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-                    (str(exc)[:500], job_id),
-                )
+            with core_database_connection() as conn:
+                conn.execute(text("UPDATE render_jobs SET status = 'failed', error_message = :error_message, updated_at = CURRENT_TIMESTAMP WHERE id = :job_id"),
+                    {"error_message": str(exc)[:500], "job_id": job_id})
     finally:
         if tenant_token is not None:
             reset_database_tenant(tenant_token)
@@ -397,50 +395,43 @@ def create_render(payload: RenderRequest, background_tasks: BackgroundTasks, req
     if not shutil.which("ffmpeg"):
         raise HTTPException(status_code=503, detail="FFmpeg belum terpasang pada server ini.")
     if payload.audio_media_id is not None:
-        with database_connection() as conn:
-            audio = conn.execute("SELECT * FROM media_assets WHERE id = ?", (payload.audio_media_id,)).fetchone()
+        with core_database_connection() as conn:
+            audio = conn.execute(text("SELECT * FROM media_assets WHERE id = :media_id"), {"media_id": payload.audio_media_id}).mappings().first()
         if audio is None:
             raise HTTPException(status_code=404, detail="File voice-over tidak ditemukan.")
         if audio["media_type"] != "audio":
             raise HTTPException(status_code=415, detail="Pilih file audio dari Media Library sebagai voice-over.")
-    with database_connection() as conn:
-        source = conn.execute("SELECT * FROM media_assets WHERE id = ?", (payload.media_id,)).fetchone()
+    with core_database_connection() as conn:
+        source = conn.execute(text("SELECT * FROM media_assets WHERE id = :media_id"), {"media_id": payload.media_id}).mappings().first()
         if source is None:
             raise HTTPException(status_code=404, detail="Media sumber tidak ditemukan.")
         if source["media_type"] != "video":
             raise HTTPException(status_code=415, detail="Pilih file video dari Media Library.")
-        cursor = conn.execute(
-            "INSERT INTO render_jobs (source_media_id, status, aspect_ratio) VALUES (?, 'queued', ?)",
-            (payload.media_id, payload.aspect_ratio),
-        )
-        job_id = cursor.lastrowid
+        job_id = conn.execute(text("INSERT INTO render_jobs (source_media_id, status, aspect_ratio) VALUES (:source_media_id, 'queued', :aspect_ratio) RETURNING id"),
+            {"source_media_id": payload.media_id, "aspect_ratio": payload.aspect_ratio}).scalar_one()
     background_tasks.add_task(process_render_job, job_id, payload.media_id, payload.aspect_ratio, payload.audio_media_id, request.state.user.id)
     return {"id": job_id, "status": "queued", "aspect_ratio": payload.aspect_ratio}
 
 
 @app.get("/api/video/jobs")
 def list_render_jobs():
-    with database_connection() as conn:
-        rows = conn.execute(
-            """SELECT j.*, m.original_name AS source_name, o.original_name AS output_name
+    with core_database_connection() as conn:
+        rows = conn.execute(text("""SELECT j.*, m.original_name AS source_name, o.original_name AS output_name
             FROM render_jobs j
             LEFT JOIN media_assets m ON m.id = j.source_media_id
             LEFT JOIN media_assets o ON o.id = j.output_media_id
-            ORDER BY j.id DESC LIMIT 100"""
-        ).fetchall()
+            ORDER BY j.id DESC LIMIT 100""")).mappings().all()
     return {"items": [dict(row) for row in rows]}
 
 
 @app.get("/api/video/jobs/{job_id}")
 def get_render_job(job_id: int):
-    with database_connection() as conn:
-        row = conn.execute(
-            """SELECT j.*, m.original_name AS source_name, o.original_name AS output_name
+    with core_database_connection() as conn:
+        row = conn.execute(text("""SELECT j.*, m.original_name AS source_name, o.original_name AS output_name
             FROM render_jobs j
             LEFT JOIN media_assets m ON m.id = j.source_media_id
             LEFT JOIN media_assets o ON o.id = j.output_media_id
-            WHERE j.id = ?""", (job_id,)
-        ).fetchone()
+            WHERE j.id = :job_id"""), {"job_id": job_id}).mappings().first()
     if row is None:
         raise HTTPException(status_code=404, detail="Render job tidak ditemukan.")
     return dict(row)
@@ -455,8 +446,8 @@ class PublishingPackRequest(BaseModel):
 def create_publishing_pack(payload: PublishingPackRequest):
     if not settings.gemini_api_key:
         raise HTTPException(status_code=503, detail="Gemini belum dikonfigurasi di server.")
-    with database_connection() as conn:
-        script = conn.execute("SELECT * FROM generated_scripts WHERE id = ?", (payload.script_id,)).fetchone()
+    with core_database_connection() as conn:
+        script = conn.execute(text("SELECT * FROM generated_scripts WHERE id = :script_id"), {"script_id": payload.script_id}).mappings().first()
     if script is None:
         raise HTTPException(status_code=404, detail="Draft naskah tidak ditemukan.")
     if payload.platform == "youtube":
@@ -467,12 +458,11 @@ def create_publishing_pack(payload: PublishingPackRequest):
         pack = generate_publishing_pack(script["script_text"], payload.platform, content_format)
     except RuntimeError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
-    with database_connection() as conn:
-        cursor = conn.execute(
-            "INSERT INTO publishing_packs (script_id, platform, pack_json) VALUES (?, ?, ?)",
-            (payload.script_id, payload.platform, json.dumps(pack, ensure_ascii=False)),
-        )
-        row = conn.execute("SELECT id, script_id, platform, pack_json, created_at FROM publishing_packs WHERE id = ?", (cursor.lastrowid,)).fetchone()
+    with core_database_connection() as conn:
+        row = conn.execute(text("""INSERT INTO publishing_packs (script_id, platform, pack_json)
+            VALUES (:script_id, :platform, :pack_json) RETURNING id, script_id, platform, pack_json, created_at"""),
+            {"script_id": payload.script_id, "platform": payload.platform,
+             "pack_json": json.dumps(pack, ensure_ascii=False)}).mappings().one()
     result = dict(row)
     result["pack"] = json.loads(result.pop("pack_json"))
     return result
@@ -480,8 +470,8 @@ def create_publishing_pack(payload: PublishingPackRequest):
 
 @app.get("/api/publishing/packs")
 def list_publishing_packs():
-    with database_connection() as conn:
-        rows = conn.execute("SELECT id, script_id, platform, pack_json, created_at FROM publishing_packs ORDER BY id DESC LIMIT 100").fetchall()
+    with core_database_connection() as conn:
+        rows = conn.execute(text("SELECT id, script_id, platform, pack_json, created_at FROM publishing_packs ORDER BY id DESC LIMIT 100")).mappings().all()
     items = []
     for row in rows:
         item = dict(row)
@@ -516,35 +506,30 @@ def validate_schedule(value: str):
 @app.post("/api/publishing/items", status_code=201)
 def create_publishing_item(payload: PublishingItemRequest):
     scheduled_at = validate_schedule(payload.scheduled_at)
-    with database_connection() as conn:
-        cursor = conn.execute(
-            """INSERT INTO publishing_items
+    with core_database_connection() as conn:
+        row = conn.execute(text("""INSERT INTO publishing_items
             (title, platform, content_format, caption, scheduled_at, status)
-            VALUES (?, ?, ?, ?, ?, ?)""",
-            (payload.title.strip(), payload.platform, payload.content_format,
-             payload.caption.strip(), scheduled_at, payload.status),
-        )
-        row = conn.execute("SELECT * FROM publishing_items WHERE id = ?", (cursor.lastrowid,)).fetchone()
+            VALUES (:title, :platform, :content_format, :caption, :scheduled_at, :status) RETURNING *"""),
+            {"title": payload.title.strip(), "platform": payload.platform, "content_format": payload.content_format,
+             "caption": payload.caption.strip(), "scheduled_at": scheduled_at, "status": payload.status}).mappings().one()
     return dict(row)
 
 
 @app.get("/api/publishing/items")
 def list_publishing_items():
-    with database_connection() as conn:
-        rows = conn.execute("SELECT * FROM publishing_items ORDER BY scheduled_at ASC, id DESC LIMIT 300").fetchall()
+    with core_database_connection() as conn:
+        rows = conn.execute(text("SELECT * FROM publishing_items ORDER BY scheduled_at ASC, id DESC LIMIT 300")).mappings().all()
     return {"items": [dict(row) for row in rows]}
 
 
 @app.patch("/api/publishing/items/{item_id}")
 def update_publishing_item(item_id: int, payload: PublishingStatusRequest):
-    with database_connection() as conn:
-        cursor = conn.execute(
-            "UPDATE publishing_items SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-            (payload.status, item_id),
-        )
-        if cursor.rowcount == 0:
+    with core_database_connection() as conn:
+        result = conn.execute(text("UPDATE publishing_items SET status = :status, updated_at = CURRENT_TIMESTAMP WHERE id = :item_id"),
+            {"status": payload.status, "item_id": item_id})
+        if result.rowcount == 0:
             raise HTTPException(status_code=404, detail="Jadwal publikasi tidak ditemukan.")
-        row = conn.execute("SELECT * FROM publishing_items WHERE id = ?", (item_id,)).fetchone()
+        row = conn.execute(text("SELECT * FROM publishing_items WHERE id = :item_id"), {"item_id": item_id}).mappings().one()
     return dict(row)
 
 
@@ -592,10 +577,9 @@ async def create_voiceover(payload: TTSRequest):
         destination.unlink(missing_ok=True)
         raise HTTPException(status_code=502, detail=f"TTS gagal: {str(exc)[:300]}") from exc
     size_bytes = destination.stat().st_size
-    with database_connection() as conn:
-        cursor = conn.execute(
-            "INSERT INTO media_assets (original_name, stored_name, media_type, mime_type, size_bytes) VALUES (?, ?, 'audio', 'audio/mpeg', ?)",
-            (f"voiceover-{payload.voice}.mp3", stored_name, size_bytes),
-        )
-        row = conn.execute("SELECT * FROM media_assets WHERE id = ?", (cursor.lastrowid,)).fetchone()
+    with core_database_connection() as conn:
+        row = conn.execute(text("""INSERT INTO media_assets (original_name, stored_name, media_type, mime_type, size_bytes)
+            VALUES (:original_name, :stored_name, 'audio', 'audio/mpeg', :size_bytes) RETURNING *"""),
+            {"original_name": f"voiceover-{payload.voice}.mp3", "stored_name": stored_name,
+             "size_bytes": size_bytes}).mappings().one()
     return dict(row)
