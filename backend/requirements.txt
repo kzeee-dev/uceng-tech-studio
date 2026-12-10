@@ -6,3 +6,5 @@ httpx==0.28.1
 google-genai==1.11.0
 python-multipart==0.0.20
 edge-tts==7.4.2
+SQLAlchemy==2.0.44
+alembic==1.17.2
