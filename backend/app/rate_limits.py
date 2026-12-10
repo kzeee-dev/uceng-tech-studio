@@ -10,12 +10,12 @@ from .database import core_database_connection
 
 def _consume_window(user_id: str, bucket_key: str, limit: int, window_seconds: int) -> tuple[bool, int]:
     now = int(time.time())
-    window_id = now // window_seconds
+    window_id = now - (now % window_seconds)
     with core_database_connection() as connection:
         # Keep only the current and previous day for this tenant.
         connection.execute(
             text("DELETE FROM api_rate_limits WHERE window_id < :cutoff"),
-            {"cutoff": (now // 86400) - 1},
+            {"cutoff": now - (2 * 86400)},
         )
         count = connection.execute(
             text("""
