@@ -4,6 +4,7 @@ The browser may hold a Supabase session, but the API never trusts browser-suppli
 user IDs. Each protected route must depend on get_current_user.
 """
 from dataclasses import dataclass
+from uuid import UUID
 from typing import Any
 
 import httpx
@@ -86,5 +87,13 @@ def get_current_user(authorization: str | None = Header(default=None)) -> Authen
             detail="Identitas sesi tidak valid.",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    try:
+        verified_id = str(UUID(user_id))
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Format identitas akun tidak valid.",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from exc
 
-    return AuthenticatedUser(id=user_id, email=email if isinstance(email, str) else None)
+    return AuthenticatedUser(id=verified_id, email=email if isinstance(email, str) else None)
