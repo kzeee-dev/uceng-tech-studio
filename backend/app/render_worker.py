@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import time
+from threading import Event, Thread
 
 from sqlalchemy import text
 
@@ -47,6 +48,21 @@ def _claim_one():
         return dict(row)
 
 
+def _renew_claim(queue_id: int, stop_event: Event):
+    while not stop_event.wait(60):
+        try:
+            with core_database_connection() as connection:
+                result = connection.execute(
+                    text("UPDATE render_queue SET claimed_at = CURRENT_TIMESTAMP WHERE id = :queue_id"),
+                    {"queue_id": queue_id},
+                )
+                if result.rowcount == 0:
+                    return
+        except Exception:
+            logger.exception("Could not renew render queue lease %s", queue_id)
+            return
+
+
 def process_next_render_job() -> bool:
     """Claim and process one job. Returns False when the queue is currently empty."""
     claimed = _claim_one()
@@ -57,6 +73,9 @@ def process_next_render_job() -> bool:
     job_id = claimed["job_id"]
     owner_id = str(claimed["user_id"])
     attempt_count = int(claimed["attempt_count"]) + 1
+    stop_heartbeat = Event()
+    heartbeat = Thread(target=_renew_claim, args=(queue_id, stop_heartbeat), daemon=True)
+    heartbeat.start()
     tenant_token = set_database_tenant(owner_id)
     try:
         with core_database_connection() as connection:
@@ -141,6 +160,8 @@ def process_next_render_job() -> bool:
                 )
         return True
     finally:
+        stop_heartbeat.set()
+        heartbeat.join(timeout=2)
         reset_database_tenant(tenant_token)
 
 
