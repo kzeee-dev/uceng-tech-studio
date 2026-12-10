@@ -19,6 +19,31 @@ class MediaStorage(Protocol):
     def delete(self, key: str) -> None: ...
 
 
+
+_MEDIA_SIGNATURES = {
+    ".jpg": lambda data: data.startswith(b"\xff\xd8\xff"),
+    ".jpeg": lambda data: data.startswith(b"\xff\xd8\xff"),
+    ".png": lambda data: data.startswith(b"\x89PNG\r\n\x1a\n"),
+    ".webp": lambda data: len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP",
+    ".gif": lambda data: data.startswith((b"GIF87a", b"GIF89a")),
+    ".mp4": lambda data: len(data) >= 12 and data[4:8] == b"ftyp",
+    ".m4v": lambda data: len(data) >= 12 and data[4:8] == b"ftyp",
+    ".mov": lambda data: len(data) >= 12 and data[4:8] == b"ftyp",
+    ".webm": lambda data: data.startswith(b"\x1a\x45\xdf\xa3"),
+    ".mp3": lambda data: data.startswith(b"ID3") or (len(data) >= 2 and data[0] == 0xff and data[1] & 0xe0 == 0xe0),
+    ".wav": lambda data: len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WAVE",
+    ".m4a": lambda data: len(data) >= 12 and data[4:8] == b"ftyp",
+    ".ogg": lambda data: data.startswith(b"OggS"),
+    ".aac": lambda data: len(data) >= 2 and data[0] == 0xff and data[1] & 0xf6 == 0xf0,
+}
+
+
+def validate_media_signature(filename: str, header: bytes) -> bool:
+    """Check file content against the allowed extension; MIME headers are untrusted."""
+    suffix = Path(filename or "").suffix.lower()
+    validator = _MEDIA_SIGNATURES.get(suffix)
+    return bool(validator and validator(header[:16]))
+
 def tenant_object_key(owner_id: str, object_id: str, suffix: str = "") -> str:
     owner = str(UUID(owner_id))
     object_name = str(UUID(object_id))
