@@ -53,8 +53,20 @@ def test_postgres_forced_rls_isolates_accounts_and_tenant_foreign_keys(monkeypat
         admin_schema_url = _schema_url(POSTGRES_URL, schema)
         config = _alembic_config(admin_schema_url)
         command.upgrade(config, "head")
+        # Prove an empty PostgreSQL tenant schema can be rolled back and rebuilt.
+        command.downgrade(config, "base")
+        command.upgrade(config, "head")
 
         with admin_engine.begin() as connection:
+            policy_rows = connection.execute(text("""
+                SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity
+                FROM pg_class c
+                JOIN pg_namespace n ON n.oid = c.relnamespace
+                WHERE n.nspname = :schema AND c.relkind = 'r'
+                  AND c.relname <> 'alembic_version'
+            """), {"schema": schema}).mappings().all()
+            assert len(policy_rows) == 15
+            assert all(row["relrowsecurity"] and row["relforcerowsecurity"] for row in policy_rows)
             connection.execute(text(
                 f'GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA "{schema}" TO "{role}"'
             ))
