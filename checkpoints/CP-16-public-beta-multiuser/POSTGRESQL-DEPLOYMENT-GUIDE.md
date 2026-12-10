@@ -100,7 +100,7 @@ pg_restore --list "$BACKUP_FILE" > "$BACKUP_FILE.contents.txt"
 Restore only into a new isolated recovery/staging database; do not restore over production during a drill:
 
 ```sh
-createdb "$RESTORE_DATABASE_NAME"
+createdb --maintenance-db="$RESTORE_ADMIN_DATABASE_URL" "$RESTORE_DATABASE_NAME"
 pg_restore --no-owner --no-acl --dbname "$RESTORE_DATABASE_URL" "$BACKUP_FILE"
 ```
 
