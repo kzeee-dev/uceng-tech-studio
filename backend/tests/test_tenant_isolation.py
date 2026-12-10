@@ -1,7 +1,7 @@
 import sqlite3
 from uuid import uuid4
 
-from backend.app import database
+from app import database
 
 
 def test_each_verified_user_gets_a_separate_database(tmp_path, monkeypatch):
