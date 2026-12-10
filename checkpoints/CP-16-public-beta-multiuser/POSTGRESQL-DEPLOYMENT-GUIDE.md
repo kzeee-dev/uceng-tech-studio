@@ -101,7 +101,7 @@ Restore only into a new isolated recovery/staging database; do not restore over 
 
 ```sh
 createdb --maintenance-db="$RESTORE_ADMIN_DATABASE_URL" "$RESTORE_DATABASE_NAME"
-pg_restore --no-owner --no-acl --dbname "$RESTORE_DATABASE_URL" "$BACKUP_FILE"
+pg_restore --exit-on-error --no-owner --no-acl --dbname "$RESTORE_DATABASE_URL" "$BACKUP_FILE"
 ```
 
 After restore, reapply the separate application-role grants, confirm `alembic current`, verify all tenant tables and forced-RLS policies, and run the two-account smoke suite. Restore matching media objects into a private recovery bucket, then verify media metadata, object existence, download authorization, and representative render inputs/outputs. Record backup timestamp, object inventory/checksums, restore duration, and any missing rows/files. A backup is not considered verified until the application-level checks pass.
