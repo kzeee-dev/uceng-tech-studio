@@ -42,6 +42,8 @@ The branch now includes two supported data modes:
 
 Private media storage supports local development and an S3-compatible backend. PostgreSQL render requests use a durable database queue and a separately supervised worker. Media storage quotas and persistent per-account minute/day budgets for AI, Whisper, TTS, and rendering are enforced by the backend.
 
+- Set `APP_ENV=production` only after PostgreSQL, private S3, Supabase Auth, and exact HTTPS CORS origins are configured. The backend validates these settings at startup and refuses to run in production with SQLite/local media, missing Supabase configuration, wildcard or non-HTTPS CORS, or migration-owner credentials in the app environment.
+
 Before public deployment:
 - provision managed PostgreSQL and a private S3-compatible bucket; no production provider or credentials are configured in this repository;
 - deploy the backend API and render worker as separate supervised services, with HTTPS and exact CORS/redirect origins;
