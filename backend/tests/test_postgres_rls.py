@@ -297,3 +297,40 @@ def test_postgres_forced_rls_isolates_accounts_and_tenant_foreign_keys(monkeypat
             if role_created:
                 connection.execute(text(f'DROP ROLE IF EXISTS "{role}"'))
         admin_engine.dispose()
+
+
+def test_postgres_tenant_migration_refuses_nonempty_legacy_schema():
+    schema = f"uceng_legacy_{uuid4().hex[:12]}"
+    admin_engine = create_engine(POSTGRES_URL, pool_pre_ping=True)
+    try:
+        with admin_engine.begin() as connection:
+            connection.execute(text(f'CREATE SCHEMA "{schema}"'))
+        schema_url = _schema_url(POSTGRES_URL, schema)
+        config = _alembic_config(schema_url)
+        command.upgrade(config, "0001_legacy_schema")
+
+        scoped_engine = create_engine(schema_url)
+        try:
+            with scoped_engine.begin() as connection:
+                connection.execute(text("""INSERT INTO generated_scripts
+                    (title, topic, content_format, duration_seconds, tone, script_text)
+                    VALUES ('legacy-owner-row', 'topic', 'youtube_short', 30, 'plain', 'must remain unmapped')"""))
+        finally:
+            scoped_engine.dispose()
+
+        with pytest.raises(DBAPIError):
+            command.upgrade(config, "head")
+
+        scoped_engine = create_engine(schema_url)
+        try:
+            from sqlalchemy import inspect
+
+            assert "user_id" not in {
+                column["name"] for column in inspect(scoped_engine).get_columns("projects")
+            }
+        finally:
+            scoped_engine.dispose()
+    finally:
+        with admin_engine.begin() as connection:
+            connection.execute(text(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE'))
+        admin_engine.dispose()
