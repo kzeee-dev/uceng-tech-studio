@@ -52,7 +52,7 @@ Revision `0002_postgres_tenant_rls` intentionally refuses to run if any applicat
 `backend/Dockerfile` builds one non-root Python 3.11 image containing the API, Alembic migrations, FFmpeg, and the render worker module. The CI package job builds this image to catch Dockerfile regressions.
 
 - Migration one-shot command: `alembic upgrade head` with `MIGRATION_DATABASE_URL` set to the migration-owner URL.
-- API service command (default): `uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers`.
+- API service command (default): the image honors the platform `PORT` variable and starts `uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers`.
 - Worker service command: `python -m app.render_worker` with the application-role `DATABASE_URL`.
 - Do not pass `MIGRATION_DATABASE_URL` to the long-running API or worker services.
 - Configure the platform health check to call `GET /api/health`. Deploy the frontend separately as a static site and set its exact HTTPS origin in backend CORS and Supabase redirect allowlists.
