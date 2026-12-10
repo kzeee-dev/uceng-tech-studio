@@ -306,7 +306,7 @@ ALLOWED_MEDIA_EXTENSIONS = {
 
 
 @app.post("/api/media", status_code=201)
-async def upload_media(file: UploadFile = File(...), request: Request = None):
+async def upload_media(request: Request, file: UploadFile = File(...)):
     original_name = Path(file.filename or "upload").name[:240]
     suffix = Path(original_name).suffix.lower()
     if suffix not in ALLOWED_MEDIA_EXTENSIONS:
