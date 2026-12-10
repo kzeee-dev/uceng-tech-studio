@@ -126,16 +126,25 @@ async def transcribe_media(file: UploadFile = File(...), language: str = "auto",
     suffix = Path(file.filename or "media.wav").suffix.lower()
     if suffix not in {".wav", ".mp3", ".m4a", ".aac", ".ogg", ".flac", ".mp4", ".mov", ".mkv", ".webm"}:
         raise HTTPException(status_code=415, detail="Format audio/video tidak didukung.")
-    content = await file.read(100 * 1024 * 1024 + 1)
-    if not content:
+    upload_stream = file.file
+    upload_stream.seek(0, 2)
+    size_bytes = upload_stream.tell()
+    upload_stream.seek(0)
+    if size_bytes <= 0:
         raise HTTPException(status_code=400, detail="File kosong.")
-    if len(content) > 100 * 1024 * 1024:
+    if size_bytes > 100 * 1024 * 1024:
         raise HTTPException(status_code=413, detail="Ukuran file maksimal 100 MB.")
+    header = await file.read(16)
+    await file.seek(0)
+    if not validate_media_signature(file.filename or "media.wav", header):
+        raise HTTPException(status_code=415, detail="Isi file tidak sesuai dengan format audio/video.")
     try:
         with tempfile.NamedTemporaryFile(prefix="uceng-whisper-", suffix=suffix) as temp:
-            temp.write(content)
+            await run_in_threadpool(shutil.copyfileobj, upload_stream, temp, 1024 * 1024)
             temp.flush()
-            result = transcribe_file(Path(temp.name), language=language, backend=backend)
+            result = await run_in_threadpool(
+                transcribe_file, Path(temp.name), language=language, backend=backend
+            )
         return result
     except (RuntimeError, ValueError) as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
