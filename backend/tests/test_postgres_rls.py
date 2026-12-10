@@ -17,6 +17,7 @@ from app.auth import AuthenticatedUser
 from app.render_worker import process_next_render_job
 from app.config import settings
 from app.style_engine import ChannelIdentityRequest, get_channel_identity, save_channel_identity
+from app.rate_limits import enforce_usage_limit
 
 POSTGRES_URL = os.getenv("TEST_POSTGRES_URL", "")
 pytestmark = pytest.mark.skipif(not POSTGRES_URL, reason="TEST_POSTGRES_URL is not configured")
@@ -114,6 +115,10 @@ def test_postgres_forced_rls_isolates_accounts_and_tenant_foreign_keys(monkeypat
                 ).scalar_one()
             save_channel_identity(ChannelIdentityRequest(channel_name="Channel A"))
             assert get_channel_identity()["identity"]["channel_name"] == "Channel A"
+            assert enforce_usage_limit(account_a, "integration", 1, 10)[0] is True
+            blocked, retry_after = enforce_usage_limit(account_a, "integration", 1, 10)
+            assert blocked is False
+            assert retry_after >= 1
         finally:
             database.reset_database_tenant(token_a)
 
@@ -141,6 +146,7 @@ def test_postgres_forced_rls_isolates_accounts_and_tenant_foreign_keys(monkeypat
                         )
             save_channel_identity(ChannelIdentityRequest(channel_name="Channel B"))
             assert get_channel_identity()["identity"]["channel_name"] == "Channel B"
+            assert enforce_usage_limit(account_b, "integration", 1, 10)[0] is True
         finally:
             database.reset_database_tenant(token_b)
 
