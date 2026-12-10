@@ -17,6 +17,7 @@ from .database import (
     core_database_connection,
     reset_database_tenant,
     set_database_tenant,
+    verify_postgres_runtime_role,
 )
 
 logger = logging.getLogger("uceng.render_worker")
@@ -167,6 +168,8 @@ def process_next_render_job() -> bool:
 
 def run_forever():
     validate_worker_settings()
+    if settings.app_env.strip().lower() == "production":
+        verify_postgres_runtime_role()
     if not settings.database_url.strip():
         raise RuntimeError("The durable render worker requires PostgreSQL DATABASE_URL.")
     logging.basicConfig(level=logging.INFO)
