@@ -9,7 +9,9 @@ from typing import Any, Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from .database import database_connection
+from sqlalchemy import text
+
+from .database import core_database_connection
 
 router = APIRouter(tags=["content-style"])
 CATALOG_DIR = Path(__file__).resolve().parent / "style_catalog"
@@ -105,49 +107,68 @@ class VisualAssetItemUpdate(BaseModel):
 
 @router.post("/api/production/visual-assets/plans", status_code=201)
 def save_visual_asset_plan(payload: VisualAssetPlanSaveRequest):
-    with database_connection() as conn:
-        cursor = conn.execute(
-            "INSERT INTO visual_asset_plans (title, topic, content_format) VALUES (?, ?, ?)",
-            (payload.title, payload.topic, payload.content_format),
-        )
-        plan_id = cursor.lastrowid
+    with core_database_connection() as conn:
+        plan_id = conn.execute(
+            text("INSERT INTO visual_asset_plans (title, topic, content_format) VALUES (:title, :topic, :content_format) RETURNING id"),
+            {"title": payload.title, "topic": payload.topic, "content_format": payload.content_format},
+        ).scalar_one()
         for asset in payload.assets:
             conn.execute(
-                """INSERT INTO visual_asset_items (
+                text("""INSERT INTO visual_asset_items (
                     plan_id, asset_id, scene_number, asset_type, priority, reason,
                     subject_brief, generation_or_capture_prompt, continuity_group,
                     continuity_requirements, verification_requirements
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                (plan_id, asset.asset_id, asset.scene_number, asset.asset_type, asset.priority,
-                 asset.reason, asset.subject_brief, asset.generation_or_capture_prompt,
-                 asset.continuity_group, asset.continuity_requirements, asset.verification_requirements),
+                ) VALUES (
+                    :plan_id, :asset_id, :scene_number, :asset_type, :priority, :reason,
+                    :subject_brief, :generation_or_capture_prompt, :continuity_group,
+                    :continuity_requirements, :verification_requirements
+                )"""),
+                {
+                    "plan_id": plan_id, "asset_id": asset.asset_id, "scene_number": asset.scene_number,
+                    "asset_type": asset.asset_type, "priority": asset.priority, "reason": asset.reason,
+                    "subject_brief": asset.subject_brief,
+                    "generation_or_capture_prompt": asset.generation_or_capture_prompt,
+                    "continuity_group": asset.continuity_group,
+                    "continuity_requirements": asset.continuity_requirements,
+                    "verification_requirements": asset.verification_requirements,
+                },
             )
-        rows = conn.execute("SELECT * FROM visual_asset_items WHERE plan_id = ? ORDER BY scene_number, id", (plan_id,)).fetchall()
-        plan = conn.execute("SELECT * FROM visual_asset_plans WHERE id = ?", (plan_id,)).fetchone()
+        rows = conn.execute(
+            text("SELECT * FROM visual_asset_items WHERE plan_id = :plan_id ORDER BY scene_number, id"),
+            {"plan_id": plan_id},
+        ).mappings().all()
+        plan = conn.execute(
+            text("SELECT * FROM visual_asset_plans WHERE id = :plan_id"),
+            {"plan_id": plan_id},
+        ).mappings().one()
     return {"plan": dict(plan), "items": [dict(row) for row in rows]}
 
 
 @router.get("/api/production/visual-assets/plans")
 def list_visual_asset_plans():
-    with database_connection() as conn:
+    with core_database_connection() as conn:
         rows = conn.execute(
-            """SELECT p.*, COUNT(i.id) AS asset_count,
+            text("""SELECT p.*, COUNT(i.id) AS asset_count,
                 SUM(CASE WHEN i.status = 'verified' THEN 1 ELSE 0 END) AS verified_count
                 FROM visual_asset_plans p LEFT JOIN visual_asset_items i ON i.plan_id = p.id
-                GROUP BY p.id ORDER BY p.id DESC"""
-        ).fetchall()
+                GROUP BY p.id ORDER BY p.id DESC""")
+        ).mappings().all()
     return {"items": [dict(row) for row in rows]}
 
 
 @router.get("/api/production/visual-assets/plans/{plan_id}")
 def get_visual_asset_plan(plan_id: int):
-    with database_connection() as conn:
-        plan = conn.execute("SELECT * FROM visual_asset_plans WHERE id = ?", (plan_id,)).fetchone()
+    with core_database_connection() as conn:
+        plan = conn.execute(
+            text("SELECT * FROM visual_asset_plans WHERE id = :plan_id"),
+            {"plan_id": plan_id},
+        ).mappings().first()
         if not plan:
             raise HTTPException(status_code=404, detail="Rencana aset tidak ditemukan.")
         items = conn.execute(
-            "SELECT * FROM visual_asset_items WHERE plan_id = ? ORDER BY scene_number, id", (plan_id,)
-        ).fetchall()
+            text("SELECT * FROM visual_asset_items WHERE plan_id = :plan_id ORDER BY scene_number, id"),
+            {"plan_id": plan_id},
+        ).mappings().all()
     return {"plan": dict(plan), "items": [dict(row) for row in items]}
 
 
@@ -155,18 +176,24 @@ def get_visual_asset_plan(plan_id: int):
 def update_visual_asset_item(item_id: int, payload: VisualAssetItemUpdate):
     if payload.status == "verified" and (not payload.source_reference.strip() or not payload.verification_notes.strip()):
         raise HTTPException(status_code=422, detail="Aset hanya dapat diverifikasi jika referensi sumber/file dan catatan verifikasi diisi.")
-    with database_connection() as conn:
-        cursor = conn.execute(
-            """UPDATE visual_asset_items SET status = ?, source_reference = ?, license_notes = ?,
-                verification_notes = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?""",
-            (payload.status, payload.source_reference.strip(), payload.license_notes.strip(),
-             payload.verification_notes.strip(), item_id),
+    with core_database_connection() as conn:
+        result = conn.execute(
+            text("""UPDATE visual_asset_items SET status = :status, source_reference = :source_reference,
+                license_notes = :license_notes, verification_notes = :verification_notes,
+                updated_at = CURRENT_TIMESTAMP WHERE id = :item_id"""),
+            {
+                "status": payload.status, "source_reference": payload.source_reference.strip(),
+                "license_notes": payload.license_notes.strip(),
+                "verification_notes": payload.verification_notes.strip(), "item_id": item_id,
+            },
         )
-        if cursor.rowcount == 0:
+        if result.rowcount == 0:
             raise HTTPException(status_code=404, detail="Aset tidak ditemukan.")
-        row = conn.execute("SELECT * FROM visual_asset_items WHERE id = ?", (item_id,)).fetchone()
+        row = conn.execute(
+            text("SELECT * FROM visual_asset_items WHERE id = :item_id"),
+            {"item_id": item_id},
+        ).mappings().one()
     return dict(row)
-
 
 
 # CP-20: deterministic scene-level direction; no external image/video generation.
@@ -492,13 +519,15 @@ def _validate_style_pair(narrative_id: str, visual_id: str) -> None:
 
 @router.get("/api/channel-identity")
 def get_channel_identity():
-    with database_connection() as conn:
-        row = conn.execute("SELECT identity_json, updated_at FROM channel_identity WHERE id = 1").fetchone()
+    with core_database_connection() as conn:
+        row = conn.execute(
+            text("SELECT identity_json, updated_at FROM channel_identity WHERE id = 1")
+        ).mappings().first()
         if row is None:
             identity = dict(IDENTITY_DEFAULTS)
             conn.execute(
-                "INSERT INTO channel_identity (id, identity_json) VALUES (1, ?)",
-                (json.dumps(identity, ensure_ascii=False),),
+                text("INSERT INTO channel_identity (id, identity_json) VALUES (1, :identity_json)"),
+                {"identity_json": json.dumps(identity, ensure_ascii=False)},
             )
             return {"identity": identity, "updated_at": None}
     return {"identity": json.loads(row["identity_json"]), "updated_at": row["updated_at"]}
@@ -511,35 +540,44 @@ def save_channel_identity(payload: ChannelIdentityRequest):
     identity["topic_categories"] = [item.strip() for item in identity["topic_categories"] if item.strip()]
     if len(identity["palette"]) > 12 or any(len(k) > 32 or len(v) > 32 for k, v in identity["palette"].items()):
         raise HTTPException(status_code=422, detail="Format palet warna tidak valid.")
-    with database_connection() as conn:
+    with core_database_connection() as conn:
         conn.execute(
-            """INSERT INTO channel_identity (id, identity_json, updated_at) VALUES (1, ?, CURRENT_TIMESTAMP)
-            ON CONFLICT(id) DO UPDATE SET identity_json = excluded.identity_json, updated_at = CURRENT_TIMESTAMP""",
-            (json.dumps(identity, ensure_ascii=False),),
+            text("""INSERT INTO channel_identity (id, identity_json, updated_at)
+            VALUES (1, :identity_json, CURRENT_TIMESTAMP)
+            ON CONFLICT(id) DO UPDATE SET identity_json = excluded.identity_json, updated_at = CURRENT_TIMESTAMP"""),
+            {"identity_json": json.dumps(identity, ensure_ascii=False)},
         )
-        row = conn.execute("SELECT updated_at FROM channel_identity WHERE id = 1").fetchone()
+        row = conn.execute(
+            text("SELECT updated_at FROM channel_identity WHERE id = 1")
+        ).mappings().one()
     return {"identity": identity, "updated_at": row["updated_at"]}
 
 
 @router.get("/api/styles/custom-presets")
 def list_custom_presets():
-    with database_connection() as conn:
-        rows = conn.execute("SELECT * FROM custom_style_presets ORDER BY updated_at DESC, id DESC").fetchall()
+    with core_database_connection() as conn:
+        rows = conn.execute(
+            text("SELECT * FROM custom_style_presets ORDER BY updated_at DESC, id DESC")
+        ).mappings().all()
     return {"items": [{**dict(row), "overrides": json.loads(row["overrides_json"])} for row in rows]}
 
 
 @router.post("/api/styles/custom-presets", status_code=201)
 def create_custom_preset(payload: CustomPresetRequest):
     _validate_style_pair(payload.narrative_style_id, payload.visual_profile_id)
-    with database_connection() as conn:
-        cursor = conn.execute(
-            """INSERT INTO custom_style_presets
+    with core_database_connection() as conn:
+        row = conn.execute(
+            text("""INSERT INTO custom_style_presets
             (name, description, narrative_style_id, visual_profile_id, overrides_json)
-            VALUES (?, ?, ?, ?, ?)""",
-            (payload.name.strip(), payload.description.strip(), payload.narrative_style_id,
-             payload.visual_profile_id, json.dumps(payload.overrides, ensure_ascii=False)),
-        )
-        row = conn.execute("SELECT * FROM custom_style_presets WHERE id = ?", (cursor.lastrowid,)).fetchone()
+            VALUES (:name, :description, :narrative_style_id, :visual_profile_id, :overrides_json)
+            RETURNING *"""),
+            {
+                "name": payload.name.strip(), "description": payload.description.strip(),
+                "narrative_style_id": payload.narrative_style_id,
+                "visual_profile_id": payload.visual_profile_id,
+                "overrides_json": json.dumps(payload.overrides, ensure_ascii=False),
+            },
+        ).mappings().one()
     result = dict(row)
     result["overrides"] = json.loads(result.pop("overrides_json"))
     return result
@@ -548,16 +586,25 @@ def create_custom_preset(payload: CustomPresetRequest):
 @router.put("/api/styles/custom-presets/{preset_id}")
 def update_custom_preset(preset_id: int, payload: CustomPresetRequest):
     _validate_style_pair(payload.narrative_style_id, payload.visual_profile_id)
-    with database_connection() as conn:
-        cursor = conn.execute(
-            """UPDATE custom_style_presets SET name = ?, description = ?, narrative_style_id = ?,
-            visual_profile_id = ?, overrides_json = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?""",
-            (payload.name.strip(), payload.description.strip(), payload.narrative_style_id,
-             payload.visual_profile_id, json.dumps(payload.overrides, ensure_ascii=False), preset_id),
+    with core_database_connection() as conn:
+        result = conn.execute(
+            text("""UPDATE custom_style_presets SET name = :name, description = :description,
+            narrative_style_id = :narrative_style_id, visual_profile_id = :visual_profile_id,
+            overrides_json = :overrides_json, updated_at = CURRENT_TIMESTAMP WHERE id = :preset_id"""),
+            {
+                "name": payload.name.strip(), "description": payload.description.strip(),
+                "narrative_style_id": payload.narrative_style_id,
+                "visual_profile_id": payload.visual_profile_id,
+                "overrides_json": json.dumps(payload.overrides, ensure_ascii=False),
+                "preset_id": preset_id,
+            },
         )
-        if cursor.rowcount == 0:
+        if result.rowcount == 0:
             raise HTTPException(status_code=404, detail="Preset kustom tidak ditemukan.")
-        row = conn.execute("SELECT * FROM custom_style_presets WHERE id = ?", (preset_id,)).fetchone()
+        row = conn.execute(
+            text("SELECT * FROM custom_style_presets WHERE id = :preset_id"),
+            {"preset_id": preset_id},
+        ).mappings().one()
     result = dict(row)
     result["overrides"] = json.loads(result.pop("overrides_json"))
     return result
@@ -565,8 +612,11 @@ def update_custom_preset(preset_id: int, payload: CustomPresetRequest):
 
 @router.delete("/api/styles/custom-presets/{preset_id}", status_code=204)
 def delete_custom_preset(preset_id: int):
-    with database_connection() as conn:
-        cursor = conn.execute("DELETE FROM custom_style_presets WHERE id = ?", (preset_id,))
-        if cursor.rowcount == 0:
+    with core_database_connection() as conn:
+        result = conn.execute(
+            text("DELETE FROM custom_style_presets WHERE id = :preset_id"),
+            {"preset_id": preset_id},
+        )
+        if result.rowcount == 0:
             raise HTTPException(status_code=404, detail="Preset kustom tidak ditemukan.")
     return None
