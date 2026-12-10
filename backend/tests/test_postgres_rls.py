@@ -12,14 +12,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app import database
 from app.config import settings
-from app.style_engine import (
-    ChannelIdentityRequest,
-    VisualAssetItemInput,
-    VisualAssetPlanSaveRequest,
-    get_channel_identity,
-    save_channel_identity,
-    save_visual_asset_plan,
-)
+from app.style_engine import ChannelIdentityRequest, get_channel_identity, save_channel_identity
 
 POSTGRES_URL = os.getenv("TEST_POSTGRES_URL", "")
 pytestmark = pytest.mark.skipif(not POSTGRES_URL, reason="TEST_POSTGRES_URL is not configured")
@@ -92,7 +85,7 @@ def test_postgres_forced_rls_isolates_accounts_and_tenant_foreign_keys(monkeypat
                     text("""INSERT INTO visual_asset_plans (title, topic, content_format)
                     VALUES ('Plan A', 'topic A', 'youtube_short') RETURNING id""")
                 ).scalar_one()
-            identity_a = save_channel_identity(ChannelIdentityRequest(channel_name="Channel A"))
+            save_channel_identity(ChannelIdentityRequest(channel_name="Channel A"))
             assert get_channel_identity()["identity"]["channel_name"] == "Channel A"
         finally:
             database.reset_database_tenant(token_a)
@@ -109,15 +102,16 @@ def test_postgres_forced_rls_isolates_accounts_and_tenant_foreign_keys(monkeypat
                     VALUES ('B', 'topic B', 'youtube_short', 30, 'plain', 'script B')"""
                 ))
                 with pytest.raises(IntegrityError):
-                    connection.execute(
-                        text("""INSERT INTO visual_asset_items
+                    with connection.begin_nested():
+                        connection.execute(
+                            text("""INSERT INTO visual_asset_items
                         (plan_id, asset_id, scene_number, asset_type, priority, reason, subject_brief,
                          generation_or_capture_prompt, continuity_group, continuity_requirements,
                          verification_requirements)
                         VALUES (:plan_id, 'foreign-plan', 1, 'diagram', 'high', 'reason', 'brief',
                                 'prompt', 'group', 'continuity', 'verify')"""),
-                        {"plan_id": plan_a},
-                    )
+                            {"plan_id": plan_a},
+                        )
             save_channel_identity(ChannelIdentityRequest(channel_name="Channel B"))
             assert get_channel_identity()["identity"]["channel_name"] == "Channel B"
         finally:
