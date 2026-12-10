@@ -6,15 +6,17 @@ import shutil
 import subprocess
 import json
 import tempfile
+import io
 from uuid import uuid4
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 
 from fastapi import FastAPI, HTTPException, UploadFile, File, BackgroundTasks
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from sqlalchemy import text
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, HttpUrl
+from urllib.parse import quote
 
 from .ai import generate_script, generate_ideas, generate_storyboard, generate_publishing_pack
 from .config import settings
@@ -23,6 +25,7 @@ from .auth import get_current_user
 from .video_factory import render_video_file
 from .tts import synthesize_voice
 from .whisper_service import whisper_status, transcribe_file
+from .storage import get_media_storage, tenant_object_key
 from .style_engine import router as style_router
 from .style_recommender import router as style_recommendation_router
 from .production_qa import router as production_qa_router
@@ -303,7 +306,7 @@ ALLOWED_MEDIA_EXTENSIONS = {
 
 
 @app.post("/api/media", status_code=201)
-async def upload_media(file: UploadFile = File(...)):
+async def upload_media(file: UploadFile = File(...), request: Request = None):
     original_name = Path(file.filename or "upload").name[:240]
     suffix = Path(original_name).suffix.lower()
     if suffix not in ALLOWED_MEDIA_EXTENSIONS:
@@ -316,15 +319,19 @@ async def upload_media(file: UploadFile = File(...)):
         raise HTTPException(status_code=400, detail="File kosong.")
     if len(content) > MAX_MEDIA_BYTES:
         raise HTTPException(status_code=413, detail="Ukuran file maksimal 100 MB.")
-    MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
-    stored_name = f"{uuid4().hex}{suffix}"
-    destination = MEDIA_ROOT / stored_name
-    destination.write_bytes(content)
-    with core_database_connection() as conn:
-        row = conn.execute(text("""INSERT INTO media_assets (original_name, stored_name, media_type, mime_type, size_bytes)
-            VALUES (:original_name, :stored_name, :media_type, :mime_type, :size_bytes) RETURNING *"""),
-            {"original_name": original_name, "stored_name": stored_name, "media_type": media_type,
-             "mime_type": file.content_type or "application/octet-stream", "size_bytes": len(content)}).mappings().one()
+    storage = get_media_storage(MEDIA_ROOT)
+    stored_name = tenant_object_key(request.state.user.id, str(uuid4()), suffix)
+    mime_type = file.content_type or "application/octet-stream"
+    await run_in_threadpool(storage.put_stream, stored_name, io.BytesIO(content), mime_type)
+    try:
+        with core_database_connection() as conn:
+            row = conn.execute(text("""INSERT INTO media_assets (original_name, stored_name, media_type, mime_type, size_bytes)
+                VALUES (:original_name, :stored_name, :media_type, :mime_type, :size_bytes) RETURNING *"""),
+                {"original_name": original_name, "stored_name": stored_name, "media_type": media_type,
+                 "mime_type": mime_type, "size_bytes": len(content)}).mappings().one()
+    except Exception:
+        await run_in_threadpool(storage.delete, stored_name)
+        raise
     return dict(row)
 
 
@@ -341,10 +348,28 @@ def get_media_file(media_id: int):
         row = conn.execute(text("SELECT * FROM media_assets WHERE id = :media_id"), {"media_id": media_id}).mappings().first()
     if row is None:
         raise HTTPException(status_code=404, detail="Media tidak ditemukan.")
-    path = MEDIA_ROOT / row["stored_name"]
-    if not path.is_file():
-        raise HTTPException(status_code=404, detail="File media tidak ditemukan.")
-    return FileResponse(path, media_type=row["mime_type"], filename=row["original_name"])
+    storage = get_media_storage(MEDIA_ROOT)
+    try:
+        stream = storage.open_stream(row["stored_name"])
+    except Exception as exc:
+        raise HTTPException(status_code=404, detail="File media tidak ditemukan.") from exc
+
+    def chunks():
+        try:
+            while True:
+                chunk = stream.read(1024 * 1024)
+                if not chunk:
+                    break
+                yield chunk
+        finally:
+            stream.close()
+
+    filename = quote(row["original_name"], safe="")
+    return StreamingResponse(
+        chunks(),
+        media_type=row["mime_type"],
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{filename}"},
+    )
 
 
 class RenderRequest(BaseModel):
@@ -362,25 +387,41 @@ def process_render_job(job_id: int, media_id: int, aspect_ratio: str, audio_medi
             conn.execute(text("UPDATE render_jobs SET status = 'processing', updated_at = CURRENT_TIMESTAMP WHERE id = :job_id"), {"job_id": job_id})
         if row is None or row["media_type"] != "video":
             with core_database_connection() as conn:
-                conn.execute(text("UPDATE render_jobs SET status = 'failed', error_message = :error_message, updated_at = CURRENT_TIMESTAMP WHERE id = :job_id"), {"error_message": "Sumber bukan video yang valid.", "job_id": job_id})
+                conn.execute(text("UPDATE render_jobs SET status = 'failed', error_message = :error_message, updated_at = CURRENT_TIMESTAMP WHERE id = :job_id"),
+                    {"error_message": "Sumber bukan video yang valid.", "job_id": job_id})
             return
-        source = MEDIA_ROOT / row["stored_name"]
-        output_name = f"render-{uuid4().hex}.mp4"
-        destination = MEDIA_ROOT / output_name
+
+        storage = get_media_storage(MEDIA_ROOT)
+        output_key = tenant_object_key(owner_id, str(uuid4()), ".mp4")
         try:
-            voiceover = MEDIA_ROOT / audio_row["stored_name"] if audio_row else None
-            render_video_file(source, destination, aspect_ratio, voiceover)
-            size_bytes = destination.stat().st_size
-            with core_database_connection() as conn:
-                output_media_id = conn.execute(text("""INSERT INTO media_assets
-                    (original_name, stored_name, media_type, mime_type, size_bytes)
-                    VALUES (:original_name, :stored_name, 'video', 'video/mp4', :size_bytes) RETURNING id"""),
-                    {"original_name": f"uceng-render-{job_id}.mp4", "stored_name": output_name,
-                     "size_bytes": size_bytes}).scalar_one()
-                conn.execute(text("UPDATE render_jobs SET status = 'completed', output_media_id = :output_media_id, updated_at = CURRENT_TIMESTAMP WHERE id = :job_id"),
-                    {"output_media_id": output_media_id, "job_id": job_id})
+            with tempfile.TemporaryDirectory(prefix=f"uceng-render-{job_id}-") as temp_dir:
+                workdir = Path(temp_dir)
+                source = workdir / f"source{Path(row['original_name']).suffix.lower() or '.mp4'}"
+                destination = workdir / "render-output.mp4"
+                storage.download_to_path(row["stored_name"], source)
+                voiceover = None
+                if audio_media_id:
+                    if audio_row is None or audio_row["media_type"] != "audio":
+                        raise RuntimeError("File voice-over tidak tersedia pada workspace ini.")
+                    voiceover = workdir / f"voiceover{Path(audio_row['original_name']).suffix.lower() or '.mp3'}"
+                    storage.download_to_path(audio_row["stored_name"], voiceover)
+                render_video_file(source, destination, aspect_ratio, voiceover)
+                size_bytes = destination.stat().st_size
+                with destination.open("rb") as output_stream:
+                    storage.put_stream(output_key, output_stream, "video/mp4")
+            try:
+                with core_database_connection() as conn:
+                    output_media_id = conn.execute(text("""INSERT INTO media_assets
+                        (original_name, stored_name, media_type, mime_type, size_bytes)
+                        VALUES (:original_name, :stored_name, 'video', 'video/mp4', :size_bytes) RETURNING id"""),
+                        {"original_name": f"uceng-render-{job_id}.mp4", "stored_name": output_key,
+                         "size_bytes": size_bytes}).scalar_one()
+                    conn.execute(text("UPDATE render_jobs SET status = 'completed', output_media_id = :output_media_id, updated_at = CURRENT_TIMESTAMP WHERE id = :job_id"),
+                        {"output_media_id": output_media_id, "job_id": job_id})
+            except Exception:
+                storage.delete(output_key)
+                raise
         except Exception as exc:
-            destination.unlink(missing_ok=True)
             with core_database_connection() as conn:
                 conn.execute(text("UPDATE render_jobs SET status = 'failed', error_message = :error_message, updated_at = CURRENT_TIMESTAMP WHERE id = :job_id"),
                     {"error_message": str(exc)[:500], "job_id": job_id})
@@ -545,7 +586,7 @@ def system_status():
                 ffmpeg_version = result.stdout.splitlines()[0][:180]
         except Exception:
             ffmpeg_version = "Terpasang, versi tidak dapat dibaca"
-    disk = shutil.disk_usage(MEDIA_ROOT.parent)
+    disk = shutil.disk_usage(MEDIA_ROOT.parent) if settings.media_storage_backend == "local" else None
     return {
         "app": settings.app_name,
         "database": "ok",
@@ -553,8 +594,8 @@ def system_status():
         "gemini_model": settings.gemini_model,
         "ffmpeg_available": bool(ffmpeg_path),
         "ffmpeg_version": ffmpeg_version,
-        "media_root": str(MEDIA_ROOT),
-        "free_storage_bytes": disk.free,
+        "media_storage_backend": settings.media_storage_backend,
+        "free_storage_bytes": disk.free if disk else None,
     }
 
 
@@ -564,21 +605,28 @@ class TTSRequest(BaseModel):
 
 
 @app.post("/api/tts/generate", status_code=201)
-async def create_voiceover(payload: TTSRequest):
+async def create_voiceover(payload: TTSRequest, request: Request):
     text_value = payload.text.strip()
     if len(text_value) < 20:
         raise HTTPException(status_code=422, detail="Naskah suara minimal 20 karakter.")
-    stored_name = f"voice-{uuid4().hex}.mp3"
-    destination = MEDIA_ROOT / stored_name
+    storage = get_media_storage(MEDIA_ROOT)
+    stored_name = tenant_object_key(request.state.user.id, str(uuid4()), ".mp3")
     try:
-        await synthesize_voice(text_value, payload.voice, destination)
+        with tempfile.TemporaryDirectory(prefix="uceng-tts-") as temp_dir:
+            destination = Path(temp_dir) / "voiceover.mp3"
+            await synthesize_voice(text_value, payload.voice, destination)
+            size_bytes = destination.stat().st_size
+            with destination.open("rb") as stream:
+                await run_in_threadpool(storage.put_stream, stored_name, stream, "audio/mpeg")
+        try:
+            with core_database_connection() as conn:
+                row = conn.execute(text("""INSERT INTO media_assets (original_name, stored_name, media_type, mime_type, size_bytes)
+                    VALUES (:original_name, :stored_name, 'audio', 'audio/mpeg', :size_bytes) RETURNING *"""),
+                    {"original_name": f"voiceover-{payload.voice}.mp3", "stored_name": stored_name,
+                     "size_bytes": size_bytes}).mappings().one()
+        except Exception:
+            await run_in_threadpool(storage.delete, stored_name)
+            raise
+        return dict(row)
     except Exception as exc:
-        destination.unlink(missing_ok=True)
         raise HTTPException(status_code=502, detail=f"TTS gagal: {str(exc)[:300]}") from exc
-    size_bytes = destination.stat().st_size
-    with core_database_connection() as conn:
-        row = conn.execute(text("""INSERT INTO media_assets (original_name, stored_name, media_type, mime_type, size_bytes)
-            VALUES (:original_name, :stored_name, 'audio', 'audio/mpeg', :size_bytes) RETURNING *"""),
-            {"original_name": f"voiceover-{payload.voice}.mp3", "stored_name": stored_name,
-             "size_bytes": size_bytes}).mappings().one()
-    return dict(row)
