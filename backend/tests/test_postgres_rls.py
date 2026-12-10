@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 
 from app import database, main
 from app.auth import AuthenticatedUser
+from app.render_worker import process_next_render_job
 from app.config import settings
 from app.style_engine import ChannelIdentityRequest, get_channel_identity, save_channel_identity
 
@@ -181,6 +182,7 @@ def test_postgres_forced_rls_isolates_accounts_and_tenant_foreign_keys(monkeypat
         def fake_render(source, destination, aspect_ratio, voiceover=None):
             assert source.is_file()
             assert aspect_ratio == "9:16"
+            assert voiceover is not None and voiceover.is_file()
             destination.write_bytes(b"postgres-tenant-render")
 
         monkeypatch.setattr(main, "get_current_user", fake_auth)
@@ -235,14 +237,23 @@ def test_postgres_forced_rls_isolates_accounts_and_tenant_foreign_keys(monkeypat
             assert client.get("/api/media", headers=headers_b).json()["items"] == []
             assert client.get(f"/api/media/{media_id}/file", headers=headers_b).status_code == 404
 
+            audio_upload = client.post(
+                "/api/media",
+                headers=headers_a,
+                files={"file": ("voice.mp3", b"private voiceover", "audio/mpeg")},
+            )
+            assert audio_upload.status_code == 201
             rendered = client.post(
                 "/api/video/render",
                 headers=headers_a,
-                json={"media_id": media_id, "aspect_ratio": "9:16"},
+                json={"media_id": media_id, "audio_media_id": audio_upload.json()["id"], "aspect_ratio": "9:16"},
             )
             assert rendered.status_code == 202
             job_id = rendered.json()["id"]
+            assert rendered.json()["status"] == "queued"
+            assert process_next_render_job() is True
             assert client.get(f"/api/video/jobs/{job_id}", headers=headers_a).json()["status"] == "completed"
+            assert process_next_render_job() is False
             assert client.get(f"/api/video/jobs/{job_id}", headers=headers_b).status_code == 404
             assert client.get("/api/video/jobs", headers=headers_b).json()["items"] == []
             assert client.get("/api/media", headers=headers_b).json()["items"] == []
