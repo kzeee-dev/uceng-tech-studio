@@ -12,7 +12,7 @@ from threading import Event, Thread
 
 from sqlalchemy import text
 
-from .config import settings
+from .config import settings, validate_worker_settings
 from .database import (
     core_database_connection,
     reset_database_tenant,
@@ -166,6 +166,7 @@ def process_next_render_job() -> bool:
 
 
 def run_forever():
+    validate_worker_settings()
     if not settings.database_url.strip():
         raise RuntimeError("The durable render worker requires PostgreSQL DATABASE_URL.")
     logging.basicConfig(level=logging.INFO)
