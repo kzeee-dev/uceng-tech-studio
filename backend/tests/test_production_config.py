@@ -92,3 +92,11 @@ def test_api_startup_invokes_production_configuration_guard(monkeypatch):
     monkeypatch.setattr(settings, "database_url", "")
     with pytest.raises(RuntimeError, match="DATABASE_URL"):
         main.startup()
+
+
+
+def test_production_configuration_rejects_malformed_https_s3_endpoint(monkeypatch):
+    _configure_valid_production(monkeypatch)
+    monkeypatch.setattr(settings, "s3_endpoint_url", "https:")
+    with pytest.raises(RuntimeError, match="S3_ENDPOINT_URL"):
+        validate_runtime_settings()
