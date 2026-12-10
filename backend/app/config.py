@@ -1,5 +1,5 @@
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 import os
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -67,6 +67,10 @@ def validate_runtime_settings() -> None:
         "postgresql", "postgresql+psycopg", "postgres",
     }:
         problems.append("DATABASE_URL must use PostgreSQL")
+    elif parse_qs(urlsplit(database_url).query).get("sslmode", [""])[0].lower() not in {
+        "require", "verify-ca", "verify-full",
+    }:
+        problems.append("DATABASE_URL must require PostgreSQL TLS with sslmode=require or stronger")
 
     if settings.media_storage_backend.strip().lower() != "s3":
         problems.append("MEDIA_STORAGE_BACKEND must be s3 in production")
