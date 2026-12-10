@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field, HttpUrl
 from urllib.parse import quote
 
 from .ai import generate_script, generate_ideas, generate_storyboard, generate_publishing_pack
-from .config import settings
+from .config import settings, validate_runtime_settings
 from .database import initialize_database, database_connection, core_database_connection, set_database_tenant, reset_database_tenant
 from .auth import get_current_user
 from .video_factory import render_video_file
@@ -130,6 +130,7 @@ class SaveScriptRequest(BaseModel):
 
 @app.on_event("startup")
 def startup():
+    validate_runtime_settings()
     initialize_database()
 
 
