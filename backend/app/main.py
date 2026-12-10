@@ -447,8 +447,11 @@ def create_render(payload: RenderRequest, background_tasks: BackgroundTasks, req
             raise HTTPException(status_code=404, detail="Media sumber tidak ditemukan.")
         if source["media_type"] != "video":
             raise HTTPException(status_code=415, detail="Pilih file video dari Media Library.")
-        job_id = conn.execute(text("INSERT INTO render_jobs (source_media_id, status, aspect_ratio) VALUES (:source_media_id, 'queued', :aspect_ratio) RETURNING id"),
-            {"source_media_id": payload.media_id, "aspect_ratio": payload.aspect_ratio}).scalar_one()
+        job_id = conn.execute(text("""INSERT INTO render_jobs
+            (source_media_id, audio_media_id, status, aspect_ratio)
+            VALUES (:source_media_id, :audio_media_id, 'queued', :aspect_ratio) RETURNING id"""),
+            {"source_media_id": payload.media_id, "audio_media_id": payload.audio_media_id,
+             "aspect_ratio": payload.aspect_ratio}).scalar_one()
     background_tasks.add_task(process_render_job, job_id, payload.media_id, payload.aspect_ratio, payload.audio_media_id, request.state.user.id)
     return {"id": job_id, "status": "queued", "aspect_ratio": payload.aspect_ratio}
 
