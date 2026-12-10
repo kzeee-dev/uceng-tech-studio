@@ -27,20 +27,22 @@ Prepare UCENG TECH STUDIO for invited public-beta users with independent account
 
 ## CP-16B — Authentication foundation — IN PROGRESS
 
-### Implemented in this stage
+### Implemented
 
-- Added `backend/app/auth.py` with a typed `AuthenticatedUser` and `get_current_user` dependency.
-- Bearer tokens are validated server-to-server against Supabase Auth's `/auth/v1/user` endpoint. The API does not accept a user ID from the browser as identity.
+- Added `backend/app/auth.py` with typed `AuthenticatedUser` and `get_current_user`.
+- Bearer tokens are validated server-to-server against Supabase Auth's `/auth/v1/user` endpoint. Browser-supplied user IDs are never trusted.
 - Missing/malformed/expired tokens are rejected; unavailable or misconfigured auth service fails closed with 503.
-- Added `SUPABASE_URL` and `SUPABASE_ANON_KEY` backend settings. The anon key is not a service-role secret; no secret is added to frontend build variables.
-- `httpx` is already pinned in backend requirements, so no new dependency is needed.
+- Added backend settings `SUPABASE_URL` and `SUPABASE_ANON_KEY`. The anon key is not a service-role secret; no service-role key is added to frontend build variables.
+- `httpx` is already pinned in backend requirements.
+- Added focused tests for missing/malformed credentials, successful identity extraction, expired tokens, unavailable auth service, and missing configuration.
 
-### Not yet complete — do not deploy
+### Verification boundary — do not deploy
 
-- The dependency has not yet been attached to every protected route/router.
-- Frontend registration, login, logout, password reset, session persistence, and bearer-token API transport are not yet implemented.
-- No authorization or tenant ownership is claimed by this foundation alone.
-- Route enforcement must be applied comprehensively in a subsequent change, followed by anonymous/expired-token tests.
+- Tests were authored but have **not yet been executed** in this environment.
+- The dependency has **not yet been attached** to every protected route/router.
+- Frontend registration, login, logout, password reset, session persistence, and bearer-token API transport are **not yet implemented**.
+- No authorization or tenant isolation is claimed by this foundation alone.
+- Next CP-16B work must wire the frontend and protect every non-public API route, then run the complete anonymous/invalid/expired-token test matrix.
 
 ## CP-16C — Ownership and isolation — NOT STARTED
 
@@ -76,3 +78,6 @@ Prepare UCENG TECH STUDIO for invited public-beta users with independent account
 - Do not deploy while any security blocker remains.
 - Do not migrate/delete local owner data without a verified backup and explicit owner mapping.
 - CP-16A route inventory commit: `34d55d324f70dab6b3c683240c9f9a18f1336226`.
+- CP-16B auth module commit: `329d548bd67a671bdc5c0d33a6574bf0cdf3bcdf`.
+- CP-16B tests commit: `b484a321a0bc1a80167f0b3ecd51e65258eb6052`.
+- CP-16B settings commit: `95f88a0e1ac16cd22ea0a35f4950c1d4dc455b92`.
