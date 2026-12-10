@@ -12,12 +12,13 @@ from starlette.requests import Request
 
 from fastapi import FastAPI, HTTPException, UploadFile, File, BackgroundTasks
 from fastapi.responses import FileResponse, JSONResponse
+from sqlalchemy import text
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, HttpUrl
 
 from .ai import generate_script, generate_ideas, generate_storyboard, generate_publishing_pack
 from .config import settings
-from .database import initialize_database, database_connection, set_database_tenant, reset_database_tenant
+from .database import initialize_database, database_connection, core_database_connection, set_database_tenant, reset_database_tenant
 from .auth import get_current_user
 from .video_factory import render_video_file
 from .tts import synthesize_voice
@@ -102,8 +103,8 @@ def startup():
 @app.get("/api/health")
 def health():
     initialize_database()
-    with database_connection() as conn:
-        conn.execute("SELECT 1").fetchone()
+    with core_database_connection() as conn:
+        conn.execute(text("SELECT 1")).scalar_one()
     return {
         "status": "ok",
         "app": settings.app_name,
@@ -140,13 +141,13 @@ async def transcribe_media(file: UploadFile = File(...), language: str = "auto",
 
 @app.get("/api/dashboard")
 def dashboard():
-    with database_connection() as conn:
-        count = conn.execute("SELECT COUNT(*) AS total FROM projects").fetchone()["total"]
-        scripts = conn.execute("SELECT COUNT(*) AS total FROM generated_scripts").fetchone()["total"]
-        ideas = conn.execute("SELECT COUNT(*) AS total FROM trend_ideas").fetchone()["total"]
-        videos = conn.execute("SELECT COUNT(*) AS total FROM media_assets WHERE media_type = 'video'").fetchone()["total"]
-        planned = conn.execute("SELECT COUNT(*) AS total FROM publishing_items").fetchone()["total"]
-        completed_renders = conn.execute("SELECT COUNT(*) AS total FROM render_jobs WHERE status = 'completed'").fetchone()["total"]
+    with core_database_connection() as conn:
+        count = conn.execute(text("SELECT COUNT(*) AS total FROM projects")).scalar_one()
+        scripts = conn.execute(text("SELECT COUNT(*) AS total FROM generated_scripts")).scalar_one()
+        ideas = conn.execute(text("SELECT COUNT(*) AS total FROM trend_ideas")).scalar_one()
+        videos = conn.execute(text("SELECT COUNT(*) AS total FROM media_assets WHERE media_type = 'video'")).scalar_one()
+        planned = conn.execute(text("SELECT COUNT(*) AS total FROM publishing_items")).scalar_one()
+        completed_renders = conn.execute(text("SELECT COUNT(*) AS total FROM render_jobs WHERE status = 'completed'")).scalar_one()
     return {
         "projects": count,
         "saved_scripts": scripts,
@@ -178,33 +179,21 @@ def create_script(payload: ScriptRequest):
 @app.post("/api/scripts", status_code=201)
 def save_script(payload: SaveScriptRequest):
     title = payload.topic.strip()[:120]
-    with database_connection() as conn:
-        cursor = conn.execute(
-            """INSERT INTO generated_scripts
+    with core_database_connection() as conn:
+        row = conn.execute(text("""INSERT INTO generated_scripts
             (title, topic, content_format, duration_seconds, tone, script_text)
-            VALUES (?, ?, ?, ?, ?, ?)""",
-            (
-                title,
-                payload.topic.strip(),
-                payload.content_format,
-                payload.duration_seconds,
-                payload.tone.strip(),
-                payload.script.strip(),
-            ),
-        )
-        row = conn.execute(
-            "SELECT id, title, topic, content_format, duration_seconds, tone, script_text, created_at FROM generated_scripts WHERE id = ?",
-            (cursor.lastrowid,),
-        ).fetchone()
+            VALUES (:title, :topic, :content_format, :duration_seconds, :tone, :script_text)
+            RETURNING id, title, topic, content_format, duration_seconds, tone, script_text, created_at"""),
+            {"title": title, "topic": payload.topic.strip(), "content_format": payload.content_format,
+             "duration_seconds": payload.duration_seconds, "tone": payload.tone.strip(),
+             "script_text": payload.script.strip()}).mappings().one()
     return dict(row)
 
 
 @app.get("/api/scripts")
 def list_scripts():
-    with database_connection() as conn:
-        rows = conn.execute(
-            "SELECT id, title, topic, content_format, duration_seconds, tone, script_text, created_at FROM generated_scripts ORDER BY id DESC LIMIT 100"
-        ).fetchall()
+    with core_database_connection() as conn:
+        rows = conn.execute(text("SELECT id, title, topic, content_format, duration_seconds, tone, script_text, created_at FROM generated_scripts ORDER BY id DESC LIMIT 100")).mappings().all()
     return {"items": [dict(row) for row in rows]}
 
 
@@ -223,24 +212,23 @@ def create_ideas(payload: TrendIdeaRequest):
     except RuntimeError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     saved = []
-    with database_connection() as conn:
+    with core_database_connection() as conn:
         for idea in ideas:
-            cursor = conn.execute(
-                """INSERT INTO trend_ideas
+            row = conn.execute(text("""INSERT INTO trend_ideas
                 (title, angle, audience, content_format, hook, validation_note, niche, source_type)
-                VALUES (?, ?, ?, ?, ?, ?, ?, 'ai_idea')""",
-                (idea["title"], idea["angle"], idea["audience"], idea["format"],
-                 idea["hook"], idea["validation_note"], payload.niche.strip()),
-            )
-            row = conn.execute("SELECT * FROM trend_ideas WHERE id = ?", (cursor.lastrowid,)).fetchone()
+                VALUES (:title, :angle, :audience, :content_format, :hook, :validation_note, :niche, 'ai_idea')
+                RETURNING *"""),
+                {"title": idea["title"], "angle": idea["angle"], "audience": idea["audience"],
+                 "content_format": idea["format"], "hook": idea["hook"],
+                 "validation_note": idea["validation_note"], "niche": payload.niche.strip()}).mappings().one()
             saved.append(dict(row))
     return {"items": saved, "kind": "ai_ideas_not_live_trends", "model": settings.gemini_model}
 
 
 @app.get("/api/ideas")
 def list_ideas():
-    with database_connection() as conn:
-        rows = conn.execute("SELECT * FROM trend_ideas ORDER BY id DESC LIMIT 100").fetchall()
+    with core_database_connection() as conn:
+        rows = conn.execute(text("SELECT * FROM trend_ideas ORDER BY id DESC LIMIT 100")).mappings().all()
     return {"items": [dict(row) for row in rows]}
 
 
@@ -252,19 +240,16 @@ class ResearchSourceRequest(BaseModel):
 
 @app.post("/api/research/sources", status_code=201)
 def add_research_source(payload: ResearchSourceRequest):
-    with database_connection() as conn:
-        cursor = conn.execute(
-            "INSERT INTO research_sources (title, source_url, notes) VALUES (?, ?, ?)",
-            (payload.title.strip(), str(payload.source_url), payload.notes.strip()),
-        )
-        row = conn.execute("SELECT * FROM research_sources WHERE id = ?", (cursor.lastrowid,)).fetchone()
+    with core_database_connection() as conn:
+        row = conn.execute(text("INSERT INTO research_sources (title, source_url, notes) VALUES (:title, :source_url, :notes) RETURNING *"),
+            {"title": payload.title.strip(), "source_url": str(payload.source_url), "notes": payload.notes.strip()}).mappings().one()
     return dict(row)
 
 
 @app.get("/api/research/sources")
 def list_research_sources():
-    with database_connection() as conn:
-        rows = conn.execute("SELECT * FROM research_sources ORDER BY id DESC LIMIT 200").fetchall()
+    with core_database_connection() as conn:
+        rows = conn.execute(text("SELECT * FROM research_sources ORDER BY id DESC LIMIT 200")).mappings().all()
     return {"items": [dict(row) for row in rows]}
 
 
@@ -285,12 +270,10 @@ def create_storyboard(payload: StoryboardRequest):
     except RuntimeError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     import json
-    with database_connection() as conn:
-        cursor = conn.execute(
-            "INSERT INTO storyboards (script_id, title, storyboard_json) VALUES (?, ?, ?)",
-            (payload.script_id, payload.title.strip(), json.dumps(scenes, ensure_ascii=False)),
-        )
-        row = conn.execute("SELECT * FROM storyboards WHERE id = ?", (cursor.lastrowid,)).fetchone()
+    with core_database_connection() as conn:
+        row = conn.execute(text("INSERT INTO storyboards (script_id, title, storyboard_json) VALUES (:script_id, :title, :storyboard_json) RETURNING *"),
+            {"script_id": payload.script_id, "title": payload.title.strip(),
+             "storyboard_json": json.dumps(scenes, ensure_ascii=False)}).mappings().one()
     result = dict(row)
     result["scenes"] = scenes
     return result
@@ -299,8 +282,8 @@ def create_storyboard(payload: StoryboardRequest):
 @app.get("/api/storyboards")
 def list_storyboards():
     import json
-    with database_connection() as conn:
-        rows = conn.execute("SELECT * FROM storyboards ORDER BY id DESC LIMIT 100").fetchall()
+    with core_database_connection() as conn:
+        rows = conn.execute(text("SELECT * FROM storyboards ORDER BY id DESC LIMIT 100")).mappings().all()
     items = []
     for row in rows:
         item = dict(row)
@@ -337,26 +320,25 @@ async def upload_media(file: UploadFile = File(...)):
     stored_name = f"{uuid4().hex}{suffix}"
     destination = MEDIA_ROOT / stored_name
     destination.write_bytes(content)
-    with database_connection() as conn:
-        cursor = conn.execute(
-            "INSERT INTO media_assets (original_name, stored_name, media_type, mime_type, size_bytes) VALUES (?, ?, ?, ?, ?)",
-            (original_name, stored_name, media_type, file.content_type or "application/octet-stream", len(content)),
-        )
-        row = conn.execute("SELECT * FROM media_assets WHERE id = ?", (cursor.lastrowid,)).fetchone()
+    with core_database_connection() as conn:
+        row = conn.execute(text("""INSERT INTO media_assets (original_name, stored_name, media_type, mime_type, size_bytes)
+            VALUES (:original_name, :stored_name, :media_type, :mime_type, :size_bytes) RETURNING *"""),
+            {"original_name": original_name, "stored_name": stored_name, "media_type": media_type,
+             "mime_type": file.content_type or "application/octet-stream", "size_bytes": len(content)}).mappings().one()
     return dict(row)
 
 
 @app.get("/api/media")
 def list_media():
-    with database_connection() as conn:
-        rows = conn.execute("SELECT * FROM media_assets ORDER BY id DESC LIMIT 200").fetchall()
+    with core_database_connection() as conn:
+        rows = conn.execute(text("SELECT * FROM media_assets ORDER BY id DESC LIMIT 200")).mappings().all()
     return {"items": [dict(row) for row in rows]}
 
 
 @app.get("/api/media/{media_id}/file")
 def get_media_file(media_id: int):
-    with database_connection() as conn:
-        row = conn.execute("SELECT * FROM media_assets WHERE id = ?", (media_id,)).fetchone()
+    with core_database_connection() as conn:
+        row = conn.execute(text("SELECT * FROM media_assets WHERE id = :media_id"), {"media_id": media_id}).mappings().first()
     if row is None:
         raise HTTPException(status_code=404, detail="Media tidak ditemukan.")
     path = MEDIA_ROOT / row["stored_name"]
