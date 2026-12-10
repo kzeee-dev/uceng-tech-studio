@@ -13,7 +13,6 @@ from starlette.requests import Request
 from fastapi import FastAPI, HTTPException, UploadFile, File, BackgroundTasks
 from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy import text
-from sqlalchemy import text
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, HttpUrl
 
@@ -104,7 +103,7 @@ def startup():
 @app.get("/api/health")
 def health():
     initialize_database()
-    with core_core_database_connection() as conn:
+    with core_database_connection() as conn:
         conn.execute(text("SELECT 1")).scalar_one()
     return {
         "status": "ok",
@@ -142,7 +141,7 @@ async def transcribe_media(file: UploadFile = File(...), language: str = "auto",
 
 @app.get("/api/dashboard")
 def dashboard():
-    with core_core_database_connection() as conn:
+    with core_database_connection() as conn:
         count = conn.execute(text("SELECT COUNT(*) AS total FROM projects")).scalar_one()
         scripts = conn.execute(text("SELECT COUNT(*) AS total FROM generated_scripts")).scalar_one()
         ideas = conn.execute(text("SELECT COUNT(*) AS total FROM trend_ideas")).scalar_one()
@@ -180,7 +179,7 @@ def create_script(payload: ScriptRequest):
 @app.post("/api/scripts", status_code=201)
 def save_script(payload: SaveScriptRequest):
     title = payload.topic.strip()[:120]
-    with core_core_database_connection() as conn:
+    with core_database_connection() as conn:
         row = conn.execute(text("""INSERT INTO generated_scripts
             (title, topic, content_format, duration_seconds, tone, script_text)
             VALUES (:title, :topic, :content_format, :duration_seconds, :tone, :script_text)
@@ -193,7 +192,7 @@ def save_script(payload: SaveScriptRequest):
 
 @app.get("/api/scripts")
 def list_scripts():
-    with core_core_database_connection() as conn:
+    with core_database_connection() as conn:
         rows = conn.execute(text("SELECT id, title, topic, content_format, duration_seconds, tone, script_text, created_at FROM generated_scripts ORDER BY id DESC LIMIT 100")).mappings().all()
     return {"items": [dict(row) for row in rows]}
 
@@ -213,7 +212,7 @@ def create_ideas(payload: TrendIdeaRequest):
     except RuntimeError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     saved = []
-    with core_core_database_connection() as conn:
+    with core_database_connection() as conn:
         for idea in ideas:
             row = conn.execute(text("""INSERT INTO trend_ideas
                 (title, angle, audience, content_format, hook, validation_note, niche, source_type)
@@ -228,7 +227,7 @@ def create_ideas(payload: TrendIdeaRequest):
 
 @app.get("/api/ideas")
 def list_ideas():
-    with core_core_database_connection() as conn:
+    with core_database_connection() as conn:
         rows = conn.execute(text("SELECT * FROM trend_ideas ORDER BY id DESC LIMIT 100")).mappings().all()
     return {"items": [dict(row) for row in rows]}
 
@@ -241,7 +240,7 @@ class ResearchSourceRequest(BaseModel):
 
 @app.post("/api/research/sources", status_code=201)
 def add_research_source(payload: ResearchSourceRequest):
-    with core_core_database_connection() as conn:
+    with core_database_connection() as conn:
         row = conn.execute(text("INSERT INTO research_sources (title, source_url, notes) VALUES (:title, :source_url, :notes) RETURNING *"),
             {"title": payload.title.strip(), "source_url": str(payload.source_url), "notes": payload.notes.strip()}).mappings().one()
     return dict(row)
@@ -249,7 +248,7 @@ def add_research_source(payload: ResearchSourceRequest):
 
 @app.get("/api/research/sources")
 def list_research_sources():
-    with core_core_database_connection() as conn:
+    with core_database_connection() as conn:
         rows = conn.execute(text("SELECT * FROM research_sources ORDER BY id DESC LIMIT 200")).mappings().all()
     return {"items": [dict(row) for row in rows]}
 
@@ -271,7 +270,7 @@ def create_storyboard(payload: StoryboardRequest):
     except RuntimeError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     import json
-    with core_core_database_connection() as conn:
+    with core_database_connection() as conn:
         row = conn.execute(text("INSERT INTO storyboards (script_id, title, storyboard_json) VALUES (:script_id, :title, :storyboard_json) RETURNING *"),
             {"script_id": payload.script_id, "title": payload.title.strip(),
              "storyboard_json": json.dumps(scenes, ensure_ascii=False)}).mappings().one()
@@ -283,7 +282,7 @@ def create_storyboard(payload: StoryboardRequest):
 @app.get("/api/storyboards")
 def list_storyboards():
     import json
-    with core_core_database_connection() as conn:
+    with core_database_connection() as conn:
         rows = conn.execute(text("SELECT * FROM storyboards ORDER BY id DESC LIMIT 100")).mappings().all()
     items = []
     for row in rows:
@@ -321,7 +320,7 @@ async def upload_media(file: UploadFile = File(...)):
     stored_name = f"{uuid4().hex}{suffix}"
     destination = MEDIA_ROOT / stored_name
     destination.write_bytes(content)
-    with core_core_database_connection() as conn:
+    with core_database_connection() as conn:
         row = conn.execute(text("""INSERT INTO media_assets (original_name, stored_name, media_type, mime_type, size_bytes)
             VALUES (:original_name, :stored_name, :media_type, :mime_type, :size_bytes) RETURNING *"""),
             {"original_name": original_name, "stored_name": stored_name, "media_type": media_type,
@@ -331,14 +330,14 @@ async def upload_media(file: UploadFile = File(...)):
 
 @app.get("/api/media")
 def list_media():
-    with core_core_database_connection() as conn:
+    with core_database_connection() as conn:
         rows = conn.execute(text("SELECT * FROM media_assets ORDER BY id DESC LIMIT 200")).mappings().all()
     return {"items": [dict(row) for row in rows]}
 
 
 @app.get("/api/media/{media_id}/file")
 def get_media_file(media_id: int):
-    with core_core_database_connection() as conn:
+    with core_database_connection() as conn:
         row = conn.execute(text("SELECT * FROM media_assets WHERE id = :media_id"), {"media_id": media_id}).mappings().first()
     if row is None:
         raise HTTPException(status_code=404, detail="Media tidak ditemukan.")
