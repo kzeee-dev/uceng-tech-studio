@@ -42,7 +42,26 @@ function DraftLibrary({refreshKey}:{refreshKey:number}){
  const [items,setItems]=useState<SavedScript[]>([]);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [selected,setSelected]=useState<SavedScript|null>(null);const [copied,setCopied]=useState(false);
  const load=useCallback(async()=>{setLoading(true);setError("");try{const response=await fetch("/api/scripts");const data=await response.json();if(!response.ok)throw new Error(data.detail||"Gagal memuat draft.");setItems(data.items||[]);}catch(err){setError(err instanceof Error?err.message:"Tidak dapat memuat draft.");}finally{setLoading(false);}},[]);
  useEffect(()=>{void load();},[load,refreshKey]);
- async function copy(){if(!selected)return;try{await navigator.clipboard.writeText(selected.script_text);setCopied(true);window.setTimeout(()=>setCopied(false),1600);}catch{setError("Clipboard tidak tersedia.");}}
+ async function copy(){
+  if(!selected?.script_text?.trim()){setError("Naskah draft kosong.");return;}
+  setError("");
+  const text=selected.script_text;
+  try{
+   if(navigator.clipboard?.writeText&&window.isSecureContext){await navigator.clipboard.writeText(text);setCopied(true);window.setTimeout(()=>setCopied(false),2000);return;}
+  }catch{/* Continue with browser fallback. */}
+  try{
+   const helper=document.createElement("textarea");
+   helper.value=text;helper.setAttribute("readonly","");
+   helper.style.position="fixed";helper.style.top="0";helper.style.left="-9999px";
+   helper.style.opacity="0";helper.style.fontSize="16px";
+   document.body.appendChild(helper);helper.focus();helper.select();helper.setSelectionRange(0,helper.value.length);
+   const copied=document.execCommand("copy");helper.remove();
+   if(copied){setCopied(true);window.setTimeout(()=>setCopied(false),2000);return;}
+  }catch{/* Show manual-copy guidance below. */}
+  const preview=document.querySelector(".draft-preview .script-result") as HTMLElement|null;
+  if(preview){const range=document.createRange();range.selectNodeContents(preview);const selection=window.getSelection();selection?.removeAllRanges();selection?.addRange(range);}
+  setError("Browser menolak akses clipboard. Naskah sudah dipilih; tekan lama lalu pilih Salin.");
+ }
  return <><section className="studio-intro"><div><small className="eyebrow">LOCAL SQLITE WORKSPACE</small><h2>Semua draft, <em>tetap terorganisir.</em></h2><p>Naskah yang kamu simpan dari AI Script Studio muncul di sini dan tetap tersimpan di database lokal backend.</p></div><div className="studio-icon"><BookOpen size={30}/></div></section><section className="panel library-panel"><div className="library-heading"><div><small className="eyebrow">SAVED CONTENT</small><h3>Draft Library <span className="count-pill">{items.length}</span></h3></div><button className="copy-button" onClick={()=>void load()} disabled={loading}><RefreshCw size={14}/>Muat ulang</button></div>{loading?<div className="empty-output compact"><LoaderCircle className="spin"/><span>Memuat draft...</span></div>:error?<div className="error-output"><b>Draft belum dapat dimuat</b><p>{error}</p></div>:items.length===0?<div className="empty-output compact"><div className="empty-symbol"><FileText size={25}/></div><b>Belum ada draft tersimpan</b><span>Buat naskah di AI Script Studio, lalu tekan Simpan draft.</span></div>:<div className="draft-layout"><div className="draft-list">{items.map(item=><button key={item.id} className={selected?.id===item.id?"draft-item selected":"draft-item"} onClick={()=>{setSelected(item);setCopied(false);}}><b>{item.title}</b><span>{formatLabel(item.content_format)} · {Math.round(item.duration_seconds/60*10)/10} menit</span><small>{new Date(item.created_at.replace(" ","T")+"Z").toLocaleString("id-ID")}</small></button>)}</div><div className="draft-preview">{selected?<><div className="output-head"><div><small className="eyebrow">DRAFT PREVIEW · #{selected.id}</small><h3>{selected.title}</h3></div><button className="copy-button" onClick={()=>void copy()}><Copy size={14}/>{copied?"Tersalin":"Salin"}</button></div><div className="draft-meta"><span>{formatLabel(selected.content_format)}</span><span>{selected.duration_seconds} detik</span><span>{selected.tone}</span></div><pre className="script-result">{selected.script_text}</pre></>:<div className="empty-output compact"><b>Pilih draft untuk melihat naskah</b><span>Daftar draft tersimpan ada di sebelah kiri.</span></div>}</div></div>}</section></>;
 }
 
