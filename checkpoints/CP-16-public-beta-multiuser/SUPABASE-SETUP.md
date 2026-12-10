@@ -33,16 +33,20 @@ Copy `backend/.env.example` to `backend/.env` and set:
 
 The backend independently validates each bearer token with Supabase Auth. It does not trust user IDs sent by the browser.
 
-## 5. Current workspace isolation model and limitations
+## 5. Current workspace isolation model and production boundary
 
-The beta branch currently uses one SQLite database file per verified Supabase UUID. Each protected API request selects the database from the server-verified identity. The existing local owner database is not automatically imported into any new account.
+The branch now includes two supported data modes:
 
-Media binaries still reside in a shared local media directory, but metadata and access lookup are performed inside the requesting account's isolated database; generated filenames are random UUIDs. This is an interim single-instance model, not a final multi-instance production storage design.
+- Development mode: isolated SQLite files per verified Supabase UUID.
+- Shared mode: PostgreSQL with tenant ownership columns, composite tenant-aware foreign keys, forced RLS, and transaction-local tenant context. Alembic migrations must be applied to a new empty schema with a separate migration-owner credential; the app must use a non-owner, non-superuser, non-BYPASSRLS role.
+
+Private media storage supports local development and an S3-compatible backend. PostgreSQL render requests use a durable database queue and a separately supervised worker. Media storage quotas and persistent per-account minute/day budgets for AI, Whisper, TTS, and rendering are enforced by the backend.
 
 Before public deployment:
-- use a persistent volume or migrate to PostgreSQL plus durable object storage;
-- configure the exact production CORS origin and Supabase redirect URLs;
-- test two real accounts against every data route, including uploads, media downloads, render jobs, Muse production plans, presets, and QA reviews;
-- test restart, restore, storage quotas, AI quotas, and abuse limits.
+- provision managed PostgreSQL and a private S3-compatible bucket; no production provider or credentials are configured in this repository;
+- deploy the backend API and render worker as separate supervised services, with HTTPS and exact CORS/redirect origins;
+- run real Supabase registration/login and two-account end-to-end tests against the staging deployment;
+- test object-store access, restart recovery, rate limits, quota boundaries, backups, and restore;
+- decide and rehearse a separate, backup-verified migration path for the existing local owner's SQLite data.
 
-Do not deploy on ephemeral storage or invite testers until those release gates pass.
+Do not deploy on ephemeral local storage or invite testers until those release gates pass.
