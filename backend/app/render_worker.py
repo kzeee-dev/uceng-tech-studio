@@ -94,7 +94,7 @@ def process_next_render_job() -> bool:
             job_id=job_id,
             media_id=job["source_media_id"],
             aspect_ratio=job["aspect_ratio"],
-            audio_media_id=None,
+            audio_media_id=job["audio_media_id"],
             owner_id=owner_id,
         )
 
