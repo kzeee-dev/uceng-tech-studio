@@ -39,7 +39,7 @@ This is an interim **single-instance SQLite isolation model**, not the final pro
 
 ## Verification status — AUTOMATED CI PASS; REAL SUPABASE E2E PENDING
 
-- Latest backend and frontend verification: run `48575199424` on commit `85597c043bfb111485d61981ecdd6bb14aa2d67e` reports backend `89 passed, 3 warnings` and frontend build PASS. The clean source package job is still running at the time of this update. [CI run](https://github.com/kzeee-dev/uceng-tech-studio/actions/runs/48575199424).
+- Latest backend and frontend verification: run `48575199424` on commit `85597c043bfb111485d61981ecdd6bb14aa2d67e` reports backend `89 passed, 3 warnings`, frontend build PASS, and clean source package PASS. [CI run](https://github.com/kzeee-dev/uceng-tech-studio/actions/runs/48575199424).
 - Production CORS allowlist is now environment-configurable with `CORS_ALLOWED_ORIGINS`; localhost remains the development default. The exact deployed origin still needs configuration and verification.
 - No real Supabase project credentials have been configured or tested.
 - No real two-account end-to-end test has been performed.
