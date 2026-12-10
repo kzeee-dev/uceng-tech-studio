@@ -75,3 +75,11 @@ def test_production_configuration_rejects_postgres_without_tls(monkeypatch):
     monkeypatch.setattr(settings, "database_url", "postgresql+psycopg://app:secret@db.example.invalid/app")
     with pytest.raises(RuntimeError, match="PostgreSQL TLS"):
         validate_runtime_settings()
+
+
+
+def test_production_configuration_rejects_wildcard_subdomain_origin(monkeypatch):
+    _configure_valid_production(monkeypatch)
+    monkeypatch.setattr(settings, "cors_allowed_origins", "https://*.example.com")
+    with pytest.raises(RuntimeError, match="exact public HTTPS"):
+        validate_runtime_settings()
