@@ -571,11 +571,24 @@ def create_render(payload: RenderRequest, background_tasks: BackgroundTasks, req
         if audio["media_type"] != "audio":
             raise HTTPException(status_code=415, detail="Pilih file audio dari Media Library sebagai voice-over.")
     with core_database_connection() as conn:
+        if conn.dialect.name == "postgresql":
+            conn.execute(
+                text("SELECT pg_advisory_xact_lock(hashtextextended(:owner_id, 0))"),
+                {"owner_id": request.state.user.id},
+            )
         source = conn.execute(text("SELECT * FROM media_assets WHERE id = :media_id AND upload_status = 'ready'"), {"media_id": payload.media_id}).mappings().first()
         if source is None:
             raise HTTPException(status_code=404, detail="Media sumber tidak ditemukan.")
         if source["media_type"] != "video":
             raise HTTPException(status_code=415, detail="Pilih file video dari Media Library.")
+        active_jobs = conn.execute(
+            text("SELECT COUNT(*) FROM render_jobs WHERE status IN ('queued', 'processing')")
+        ).scalar_one()
+        if active_jobs >= settings.render_concurrent_jobs_per_user:
+            raise HTTPException(
+                status_code=429,
+                detail="Batas render aktif per akun tercapai. Tunggu salah satu render selesai.",
+            )
         job_id = conn.execute(text("""INSERT INTO render_jobs
             (source_media_id, audio_media_id, status, aspect_ratio)
             VALUES (:source_media_id, :audio_media_id, 'queued', :aspect_ratio) RETURNING id"""),
