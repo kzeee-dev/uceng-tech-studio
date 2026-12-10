@@ -31,3 +31,20 @@ def test_alembic_upgrade_and_downgrade_on_disposable_sqlite(tmp_path):
         assert set(inspect(engine).get_table_names()) == {"alembic_version"}
     finally:
         engine.dispose()
+
+
+
+def test_alembic_prefers_explicit_migration_database_url(tmp_path, monkeypatch):
+    migration_database = tmp_path / "migration-env-override.db"
+    ignored_config_database = tmp_path / "ignored-config.db"
+    config = _config(ignored_config_database)
+    monkeypatch.setenv("MIGRATION_DATABASE_URL", f"sqlite:///{migration_database}")
+
+    command.upgrade(config, "head")
+
+    engine = create_engine(f"sqlite+pysqlite:///{migration_database}")
+    try:
+        assert set(inspect(engine).get_table_names()) == LEGACY_TABLE_NAMES | {"alembic_version"}
+    finally:
+        engine.dispose()
+    assert not ignored_config_database.exists()
