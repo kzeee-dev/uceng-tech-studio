@@ -1,7 +1,8 @@
 from typing import Literal
 
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timedelta
+import logging
 import shutil
 import subprocess
 import json
@@ -30,6 +31,7 @@ from .style_engine import router as style_router
 from .style_recommender import router as style_recommendation_router
 from .production_qa import router as production_qa_router
 
+logger = logging.getLogger("uceng.api")
 app = FastAPI(title=settings.app_name, version="0.5.0")
 app.include_router(style_router)
 app.include_router(style_recommendation_router)
@@ -89,6 +91,10 @@ async def enforce_account_and_workspace_isolation(request: Request, call_next):
         # pre-existing local database is never implicitly exposed to new accounts.
         await run_in_threadpool(initialize_database)
         request.state.user = user
+        try:
+            await run_in_threadpool(reconcile_stale_uploads)
+        except Exception:
+            logger.exception("Stale media reconciliation failed for tenant %s", user.id)
         policy = EXPENSIVE_API_LIMITS.get(request.url.path)
         if policy is not None:
             bucket_key, minute_setting, day_setting = policy
@@ -380,6 +386,38 @@ def _mark_media_ready(media_id: int):
 def _delete_media_record(media_id: int):
     with core_database_connection() as conn:
         conn.execute(text("DELETE FROM media_assets WHERE id = :media_id"), {"media_id": media_id})
+
+
+def reconcile_stale_uploads() -> int:
+    """Remove abandoned upload reservations and their private objects for the active tenant."""
+    cutoff = (datetime.utcnow() - timedelta(hours=24)).strftime("%Y-%m-%d %H:%M:%S")
+    with core_database_connection() as conn:
+        stale_rows = conn.execute(
+            text("""SELECT id, stored_name FROM media_assets
+            WHERE upload_status = 'uploading' AND created_at < :cutoff
+            ORDER BY id LIMIT 100"""),
+            {"cutoff": cutoff},
+        ).mappings().all()
+    if not stale_rows:
+        return 0
+
+    storage = get_media_storage(MEDIA_ROOT)
+    removed = 0
+    for row in stale_rows:
+        try:
+            storage.delete(row["stored_name"])
+        except Exception:
+            logger.exception("Could not remove stale media object %s", row["id"])
+            continue
+        with core_database_connection() as conn:
+            result = conn.execute(
+                text("""DELETE FROM media_assets
+                WHERE id = :media_id AND upload_status = 'uploading'
+                  AND created_at < :cutoff"""),
+                {"media_id": row["id"], "cutoff": cutoff},
+            )
+            removed += result.rowcount
+    return removed
 
 
 @app.post("/api/media", status_code=201)
