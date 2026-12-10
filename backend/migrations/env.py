@@ -1,4 +1,5 @@
 from logging.config import fileConfig
+import os
 
 from alembic import context
 from sqlalchemy import engine_from_config, pool
@@ -6,6 +7,10 @@ from sqlalchemy import engine_from_config, pool
 from app.db_schema import metadata
 
 config = context.config
+migration_url = os.getenv("MIGRATION_DATABASE_URL") or os.getenv("DATABASE_URL")
+if migration_url:
+    # ConfigParser treats percent signs in provider URLs as interpolation markers.
+    config.set_main_option("sqlalchemy.url", migration_url.replace("%", "%%"))
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
