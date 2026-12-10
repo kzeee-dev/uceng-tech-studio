@@ -423,7 +423,7 @@ def process_render_job(job_id: int, media_id: int, aspect_ratio: str, audio_medi
     try:
         with core_database_connection() as conn:
             row = conn.execute(text("SELECT * FROM media_assets WHERE id = :media_id AND upload_status = 'ready'"), {"media_id": media_id}).mappings().first()
-            audio_row = conn.execute(text("SELECT * FROM media_assets WHERE id = :media_id"), {"media_id": audio_media_id}).mappings().first() if audio_media_id else None
+            audio_row = conn.execute(text("SELECT * FROM media_assets WHERE id = :media_id AND upload_status = 'ready'"), {"media_id": audio_media_id}).mappings().first() if audio_media_id else None
             conn.execute(text("UPDATE render_jobs SET status = 'processing', updated_at = CURRENT_TIMESTAMP WHERE id = :job_id"), {"job_id": job_id})
         if row is None or row["media_type"] != "video":
             with core_database_connection() as conn:
@@ -433,6 +433,7 @@ def process_render_job(job_id: int, media_id: int, aspect_ratio: str, audio_medi
 
         storage = get_media_storage(MEDIA_ROOT)
         output_key = tenant_object_key(owner_id, str(uuid4()), ".mp4")
+        output_media_id = None
         try:
             with tempfile.TemporaryDirectory(prefix=f"uceng-render-{job_id}-") as temp_dir:
                 workdir = Path(temp_dir)
@@ -452,19 +453,19 @@ def process_render_job(job_id: int, media_id: int, aspect_ratio: str, audio_medi
                 )
                 with destination.open("rb") as output_stream:
                     storage.put_stream(output_key, output_stream, "video/mp4")
-            try:
-                with core_database_connection() as conn:
-                    conn.execute(
-                        text("UPDATE media_assets SET upload_status = 'ready' WHERE id = :media_id"),
-                        {"media_id": output_media_id},
-                    )
-                    conn.execute(text("UPDATE render_jobs SET status = 'completed', output_media_id = :output_media_id, updated_at = CURRENT_TIMESTAMP WHERE id = :job_id"),
-                        {"output_media_id": output_media_id, "job_id": job_id})
-            except Exception:
-                storage.delete(output_key)
-                _delete_media_record(output_media_id)
-                raise
+            with core_database_connection() as conn:
+                conn.execute(
+                    text("UPDATE media_assets SET upload_status = 'ready' WHERE id = :media_id"),
+                    {"media_id": output_media_id},
+                )
+                conn.execute(text("UPDATE render_jobs SET status = 'completed', output_media_id = :output_media_id, updated_at = CURRENT_TIMESTAMP WHERE id = :job_id"),
+                    {"output_media_id": output_media_id, "job_id": job_id})
         except Exception as exc:
+            if output_media_id is not None:
+                try:
+                    storage.delete(output_key)
+                finally:
+                    _delete_media_record(output_media_id)
             with core_database_connection() as conn:
                 conn.execute(text("UPDATE render_jobs SET status = 'failed', error_message = :error_message, updated_at = CURRENT_TIMESTAMP WHERE id = :job_id"),
                     {"error_message": str(exc)[:500], "job_id": job_id})
@@ -479,13 +480,13 @@ def create_render(payload: RenderRequest, background_tasks: BackgroundTasks, req
         raise HTTPException(status_code=503, detail="FFmpeg belum terpasang pada server ini.")
     if payload.audio_media_id is not None:
         with core_database_connection() as conn:
-            audio = conn.execute(text("SELECT * FROM media_assets WHERE id = :media_id"), {"media_id": payload.audio_media_id}).mappings().first()
+            audio = conn.execute(text("SELECT * FROM media_assets WHERE id = :media_id AND upload_status = 'ready'"), {"media_id": payload.audio_media_id}).mappings().first()
         if audio is None:
             raise HTTPException(status_code=404, detail="File voice-over tidak ditemukan.")
         if audio["media_type"] != "audio":
             raise HTTPException(status_code=415, detail="Pilih file audio dari Media Library sebagai voice-over.")
     with core_database_connection() as conn:
-        source = conn.execute(text("SELECT * FROM media_assets WHERE id = :media_id"), {"media_id": payload.media_id}).mappings().first()
+        source = conn.execute(text("SELECT * FROM media_assets WHERE id = :media_id AND upload_status = 'ready'"), {"media_id": payload.media_id}).mappings().first()
         if source is None:
             raise HTTPException(status_code=404, detail="Media sumber tidak ditemukan.")
         if source["media_type"] != "video":
