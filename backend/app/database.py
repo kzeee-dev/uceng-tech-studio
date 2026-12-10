@@ -179,7 +179,7 @@ def initialize_database():
         )""")
         # Keep existing SQLite workspaces compatible with the additive render schema.
         render_job_columns = {
-            row["name"] for row in conn.execute("PRAGMA table_info(render_jobs)").fetchall()
+            row[1] for row in conn.execute("PRAGMA table_info(render_jobs)").fetchall()
         }
         if "audio_media_id" not in render_job_columns:
             conn.execute("ALTER TABLE render_jobs ADD COLUMN audio_media_id INTEGER")
