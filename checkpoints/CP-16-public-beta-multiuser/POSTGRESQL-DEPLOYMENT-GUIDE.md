@@ -81,7 +81,7 @@ This guide does not make the product public-beta ready. Still required:
 - Select and configure the actual S3-compatible object storage provider, bucket, region, lifecycle, and backup policy; the adapter exists but no provider is configured.
 - Deploy and supervise the durable render worker in staging; verify restart recovery, worker concurrency, failure retries, and orphan-output cleanup.
 - Media storage quota is enforced per verified tenant before upload reservation; uploads are capped at 100 MiB and validate file signatures before private storage. This is covered by disposable SQLite/PostgreSQL CI tests.
-- Still add explicit request-rate and usage budgets for AI/Gemini, Whisper/transcription, render compute, and render concurrency, including abuse monitoring and a distributed limiter suitable for multiple backend instances.
+- Minute/day request budgets are implemented and persist across backend instances in PostgreSQL. Still add render compute-time budgets, concurrent-render caps, AI token/cost metering, abuse monitoring, and operational alerts; request counts are not a substitute for resource accounting.
 - Configure backups and complete a restore drill.
 - Configure HTTPS, production CORS, secret management, observability, and safe logs.
 
