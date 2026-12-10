@@ -6,6 +6,7 @@ class Settings(BaseSettings):
     app_name: str = "UCENG TECH STUDIO"
     app_env: str = "development"
     database_path: str = "./data/uceng-tech-studio.db"
+    database_url: str = ""
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.8-flash"
     whisper_cli: str = ""
