@@ -1,0 +1,52 @@
+import pytest
+
+from app.config import settings, validate_runtime_settings
+
+
+def _configure_valid_production(monkeypatch):
+    monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr(settings, "database_url", "postgresql+psycopg://app:secret@db.example.invalid/app")
+    monkeypatch.setattr(settings, "media_storage_backend", "s3")
+    monkeypatch.setattr(settings, "s3_bucket", "uceng-private-media")
+    monkeypatch.setattr(settings, "supabase_url", "https://project.supabase.co")
+    monkeypatch.setattr(settings, "supabase_anon_key", "public-anon-key")
+    monkeypatch.setattr(settings, "cors_allowed_origins", "https://studio.example.com")
+    monkeypatch.delenv("MIGRATION_DATABASE_URL", raising=False)
+
+
+def test_production_configuration_accepts_postgres_private_storage_and_https(monkeypatch):
+    _configure_valid_production(monkeypatch)
+    validate_runtime_settings()
+
+
+def test_production_configuration_rejects_sqlite_or_local_media(monkeypatch):
+    _configure_valid_production(monkeypatch)
+    monkeypatch.setattr(settings, "database_url", "")
+    monkeypatch.setattr(settings, "media_storage_backend", "local")
+    with pytest.raises(RuntimeError, match="DATABASE_URL.*MEDIA_STORAGE_BACKEND"):
+        validate_runtime_settings()
+
+
+def test_production_configuration_rejects_http_wildcard_and_local_origins(monkeypatch):
+    _configure_valid_production(monkeypatch)
+    monkeypatch.setattr(settings, "cors_allowed_origins", "http://studio.example.com")
+    with pytest.raises(RuntimeError, match="exact public HTTPS"):
+        validate_runtime_settings()
+
+    monkeypatch.setattr(settings, "cors_allowed_origins", "*")
+    with pytest.raises(RuntimeError, match="wildcard"):
+        validate_runtime_settings()
+
+
+def test_production_configuration_rejects_migration_owner_credentials(monkeypatch):
+    _configure_valid_production(monkeypatch)
+    monkeypatch.setenv("MIGRATION_DATABASE_URL", "postgresql://migration:secret@db.example.invalid/app")
+    with pytest.raises(RuntimeError, match="MIGRATION_DATABASE_URL"):
+        validate_runtime_settings()
+
+
+def test_development_configuration_keeps_local_defaults(monkeypatch):
+    monkeypatch.setattr(settings, "app_env", "development")
+    monkeypatch.setattr(settings, "database_url", "")
+    monkeypatch.setattr(settings, "media_storage_backend", "local")
+    validate_runtime_settings()
