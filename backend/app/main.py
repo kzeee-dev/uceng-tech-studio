@@ -25,7 +25,7 @@ from .auth import get_current_user
 from .video_factory import render_video_file
 from .tts import synthesize_voice
 from .whisper_service import whisper_status, transcribe_file
-from .storage import get_media_storage, tenant_object_key
+from .storage import get_media_storage, tenant_object_key, validate_media_signature
 from .style_engine import router as style_router
 from .style_recommender import router as style_recommendation_router
 from .production_qa import router as production_qa_router
@@ -356,6 +356,8 @@ async def upload_media(request: Request, file: UploadFile = File(...)):
         raise HTTPException(status_code=400, detail="File kosong.")
     if len(content) > MAX_MEDIA_BYTES:
         raise HTTPException(status_code=413, detail="Ukuran file maksimal 100 MB.")
+    if not validate_media_signature(original_name, content[:16]):
+        raise HTTPException(status_code=415, detail="Isi file tidak sesuai dengan format media yang dipilih.")
     storage = get_media_storage(MEDIA_ROOT)
     stored_name = tenant_object_key(request.state.user.id, str(uuid4()), suffix)
     mime_type = file.content_type or "application/octet-stream"
