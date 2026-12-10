@@ -1,5 +1,6 @@
 import sqlite3
 from contextlib import contextmanager
+from functools import lru_cache
 from contextvars import ContextVar, Token
 from uuid import UUID
 
@@ -29,6 +30,9 @@ def active_database_path() -> Path:
 
 
 def initialize_database():
+    # Shared PostgreSQL schemas are provisioned only by reviewed Alembic deploy steps.
+    if settings.database_url.strip():
+        return
     db_path = active_database_path()
     db_path.parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(db_path) as conn:
@@ -187,6 +191,8 @@ def initialize_database():
 
 @contextmanager
 def database_connection():
+    if settings.database_url.strip():
+        raise RuntimeError("The legacy sqlite3 connection is disabled when DATABASE_URL is configured.")
     db_path = active_database_path()
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(db_path)
@@ -198,9 +204,50 @@ def database_connection():
         conn.close()
 
 
+def _normalize_database_url(database_url: str) -> str:
+    """Normalize provider-neutral PostgreSQL URLs to the pinned psycopg 3 driver."""
+    from sqlalchemy.engine import make_url
+
+    url = make_url(database_url)
+    if url.drivername == "postgresql":
+        url = url.set(drivername="postgresql+psycopg")
+    elif url.drivername == "postgres":
+        url = url.set(drivername="postgresql+psycopg")
+    if url.get_backend_name() != "postgresql":
+        raise ValueError("DATABASE_URL must use PostgreSQL for shared multi-user mode.")
+    return url.render_as_string(hide_password=False)
+
+
+@lru_cache(maxsize=4)
+def _shared_postgres_engine(database_url: str):
+    from sqlalchemy import create_engine
+
+    return create_engine(database_url, pool_pre_ping=True, pool_size=5, max_overflow=10)
+
+
 @contextmanager
 def core_database_connection():
-    """Open a bounded SQLAlchemy Core transaction for the active SQLite tenant."""
+    """Open a tenant-scoped SQLAlchemy Core transaction.
+
+    SQLite keeps one file per verified tenant. PostgreSQL uses a shared engine
+    and transaction-local tenant context consumed by FORCE ROW LEVEL SECURITY.
+    """
+    database_url = settings.database_url.strip()
+    if database_url:
+        from sqlalchemy import text
+
+        normalized_url = _normalize_database_url(database_url)
+        engine = _shared_postgres_engine(normalized_url)
+        tenant_id = _tenant_id.get()
+        with engine.begin() as connection:
+            if tenant_id is not None:
+                connection.execute(
+                    text("SELECT set_config('app.current_user_id', :tenant_id, true)"),
+                    {"tenant_id": tenant_id},
+                )
+            yield connection
+        return
+
     from sqlalchemy import create_engine
     from sqlalchemy.engine import URL
     from sqlalchemy.pool import NullPool
