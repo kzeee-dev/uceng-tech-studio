@@ -69,6 +69,8 @@ jobs:
           cp -R backend/app backend/tests backend/migrations backend/requirements.txt backend/alembic.ini backend/.env.example backend/Dockerfile backend/.dockerignore bundle/backend/
           cp -R frontend/src frontend/public frontend/dist frontend/index.html frontend/vite.config.ts frontend/package.json frontend/package-lock.json frontend/tsconfig*.json bundle/frontend/
           cp -R scripts checkpoints README.md .gitignore bundle/
+      - name: Build backend container image
+        run: docker build -t uceng-tech-studio-backend:ci backend
       - uses: actions/upload-artifact@v4
         with:
           name: uceng-tech-studio-v0.5.0
