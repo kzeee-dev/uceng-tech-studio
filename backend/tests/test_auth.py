@@ -2,8 +2,8 @@ from fastapi import HTTPException
 import httpx
 import pytest
 
-from backend.app import auth
-from backend.app.auth import AuthenticatedUser, get_current_user
+from app import auth
+from app.auth import AuthenticatedUser, get_current_user
 
 
 def test_missing_authorization_is_rejected():
