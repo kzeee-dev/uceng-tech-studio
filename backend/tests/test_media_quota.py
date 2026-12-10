@@ -11,6 +11,7 @@ from app.config import settings
 def test_media_storage_quota_is_enforced_per_account(monkeypatch, tmp_path):
     account_a = str(uuid4())
     account_b = str(uuid4())
+    mp4_header = bytes.fromhex("000000186674797069736f6d")
 
     def fake_auth(authorization):
         if authorization == "Bearer quota-a":
@@ -31,7 +32,7 @@ def test_media_storage_quota_is_enforced_per_account(monkeypatch, tmp_path):
         first = client.post(
             "/api/media",
             headers=headers_a,
-            files={"file": ("first.mp4", b"\\x00\\x00\\x00\\x18ftypisom", "video/mp4")},
+            files={"file": ("first.mp4", mp4_header, "video/mp4")},
         )
         assert first.status_code == 201
         assert first.json()["upload_status"] == "ready"
@@ -39,7 +40,7 @@ def test_media_storage_quota_is_enforced_per_account(monkeypatch, tmp_path):
         over_quota = client.post(
             "/api/media",
             headers=headers_a,
-            files={"file": ("second.mp4", b"\\x00\\x00\\x00\\x18ftypisom" + b"123456789", "video/mp4")},
+            files={"file": ("second.mp4", mp4_header + b"123456789", "video/mp4")},
         )
         assert over_quota.status_code == 413
         assert "Kuota penyimpanan" in over_quota.json()["detail"]
@@ -48,7 +49,7 @@ def test_media_storage_quota_is_enforced_per_account(monkeypatch, tmp_path):
         account_b_upload = client.post(
             "/api/media",
             headers=headers_b,
-            files={"file": ("b.mp4", b"\\x00\\x00\\x00\\x18ftypisom" + b"12345678", "video/mp4")},
+            files={"file": ("b.mp4", mp4_header + b"12345678", "video/mp4")},
         )
         assert account_b_upload.status_code == 201
         assert len(client.get("/api/media", headers=headers_a).json()["items"]) == 1
