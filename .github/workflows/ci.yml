@@ -66,7 +66,7 @@ jobs:
       - name: Assemble clean source package
         run: |
           mkdir -p bundle/backend bundle/frontend
-          cp -R backend/app backend/tests backend/migrations backend/requirements.txt backend/alembic.ini backend/.env.example bundle/backend/
+          cp -R backend/app backend/tests backend/migrations backend/requirements.txt backend/alembic.ini backend/.env.example backend/Dockerfile backend/.dockerignore bundle/backend/
           cp -R frontend/src frontend/public frontend/dist frontend/index.html frontend/vite.config.ts frontend/package.json frontend/package-lock.json frontend/tsconfig*.json bundle/frontend/
           cp -R scripts checkpoints README.md .gitignore bundle/
       - uses: actions/upload-artifact@v4
