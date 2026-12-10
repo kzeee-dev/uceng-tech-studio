@@ -67,6 +67,11 @@ def test_postgres_forced_rls_isolates_accounts_and_tenant_foreign_keys(monkeypat
             """), {"schema": schema}).mappings().all()
             assert len(policy_rows) == 15
             assert all(row["relrowsecurity"] and row["relforcerowsecurity"] for row in policy_rows)
+            role_flags = connection.execute(
+                text("SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = :role"),
+                {"role": role},
+            ).mappings().one()
+            assert role_flags == {"rolsuper": False, "rolbypassrls": False}
             connection.execute(text(
                 f'GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA "{schema}" TO "{role}"'
             ))
@@ -146,6 +151,11 @@ def test_postgres_forced_rls_isolates_accounts_and_tenant_foreign_keys(monkeypat
         # Without verified tenant context, FORCE RLS must reveal no tenant rows.
         with database.core_database_connection() as connection:
             assert connection.execute(text("SELECT COUNT(*) FROM generated_scripts")).scalar_one() == 0
+        with pytest.raises(IntegrityError):
+            with database.core_database_connection() as connection:
+                connection.execute(text("""INSERT INTO generated_scripts
+                    (title, topic, content_format, duration_seconds, tone, script_text)
+                    VALUES ('anonymous', 'topic', 'youtube_short', 30, 'plain', 'must fail')"""))
 
     finally:
         if app_engine_url:
