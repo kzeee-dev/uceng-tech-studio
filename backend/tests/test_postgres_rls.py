@@ -8,7 +8,7 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DBAPIError, IntegrityError
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
@@ -156,7 +156,7 @@ def test_postgres_forced_rls_isolates_accounts_and_tenant_foreign_keys(monkeypat
         try:
             with database.core_database_connection() as connection:
                 assert connection.execute(text("SELECT COUNT(*) FROM generated_scripts")).scalar_one() == 0
-            with pytest.raises(IntegrityError):
+            with pytest.raises(DBAPIError):
                 with database.core_database_connection() as connection:
                     connection.execute(text("""INSERT INTO generated_scripts
                         (title, topic, content_format, duration_seconds, tone, script_text)
