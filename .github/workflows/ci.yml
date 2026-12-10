@@ -71,6 +71,19 @@ jobs:
           cp -R scripts checkpoints README.md .gitignore bundle/
       - name: Build backend container image
         run: docker build -t uceng-tech-studio-backend:ci backend
+      - name: Smoke-test non-root API container
+        run: |
+          docker run --rm -d --name uceng-api-smoke -p 127.0.0.1:18000:8000 uceng-tech-studio-backend:ci
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:18000/api/health; then
+              docker rm -f uceng-api-smoke
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs uceng-api-smoke
+          docker rm -f uceng-api-smoke
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: uceng-tech-studio-v0.5.0
