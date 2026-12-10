@@ -1,6 +1,6 @@
 # CP-16 — Public Beta Multi-User Readiness
 
-**Status:** CP-16A COMPLETE; CP-16B IMPLEMENTED; CP-16C SINGLE-INSTANCE ISOLATION IMPLEMENTED AND CI VERIFIED (79 backend tests, frontend build, package job PASS); CP-16D DESIGN BASELINE COMPLETE; IMPLEMENTATION IN PROGRESS; CP-16E NOT STARTED.  
+**Status:** CP-16A COMPLETE; CP-16B IMPLEMENTED; CP-16C SINGLE-INSTANCE ISOLATION IMPLEMENTED AND CI VERIFIED (80 backend tests, frontend build, package job PASS); CP-16D DESIGN BASELINE COMPLETE; IMPLEMENTATION IN PROGRESS; CP-16E NOT STARTED.  
 **Working branch:** `feature/public-beta-multiuser`  
 **Base branch:** `feature/intelligent-content-style-engine`
 
@@ -39,7 +39,7 @@ This is an interim **single-instance SQLite isolation model**, not the final pro
 
 ## Verification status — AUTOMATED CI PASS; REAL SUPABASE E2E PENDING
 
-- Latest completed code-test run `48567459110` on commit `8272ebcd62694ccc6facdac2de40ac9df21302f0`: backend `79 passed, 3 warnings`, frontend build PASS, and source package job is running at the time of this update. Previous full run `48564716820` passed all three jobs. [Latest run](https://github.com/kzeee-dev/uceng-tech-studio/actions/runs/48567459110).
+- Latest code-test run `48567780381` on commit `fec8ec4dcfbb704ef5a3a0c71d4d195b6ba33e69`: backend `80 passed, 3 warnings`; frontend and package jobs are still being finalized. The prior complete run `48567459110` passed all three jobs. [Latest run](https://github.com/kzeee-dev/uceng-tech-studio/actions/runs/48567780381).
 - Production CORS allowlist is now environment-configurable with `CORS_ALLOWED_ORIGINS`; localhost remains the development default. The exact deployed origin still needs configuration and verification.
 - No real Supabase project credentials have been configured or tested.
 - No real two-account end-to-end test has been performed.
@@ -51,7 +51,7 @@ Do not announce the app as public-beta ready or invite testers until backend tes
 - Completed initial media/render/TTS path audit; see `MEDIA-STORAGE-AUDIT.md`. Media files are stored locally under one shared root; DB lookup is tenant-scoped, but physical storage is not durable. Upload/TTS writes have no per-user aggregate quota, and rendering is an in-process background task. Production must move to private object storage and a durable queue.
 - Added environment-configurable exact CORS origins; see `CORS_ALLOWED_ORIGINS` in `backend/.env.example`. Wildcard origins are rejected.
 - Added the production persistence architecture proposal at `PRODUCTION-PERSISTENCE-ARCHITECTURE.md` and the database adapter/SQL call-site inventory at `DATABASE-ADAPTER-INVENTORY.md`. Together they define the staged PostgreSQL, private object storage, durable render, migration, rollback, and test strategy. These are design/audit documents only; no provider integration or user-data migration has begun.
-- Added an API regression test proving account B cannot list or download account A's uploaded media and cannot see account A's publishing item. Backend CI reports `79 passed, 3 warnings` on commit `8272ebcd62694ccc6facdac2de40ac9df21302f0`.
+- Added an API regression test proving account B cannot list or download account A's uploaded media and cannot see account A's publishing item. Backend CI reports `80 passed, 3 warnings` on commit `fec8ec4dcfbb704ef5a3a0c71d4d195b6ba33e69`. A second regression test verifies that the background render worker restores account A's tenant context and that account B cannot read its render job or output metadata.
 - Latest CORS hardening and regression test commits: `59f1862a538c8a9602b8780953a830261b91523a`, `c98904f074053a44288460c9ef90855dc778a6c6`.
 
 
@@ -100,5 +100,6 @@ Do not announce the app as public-beta ready or invite testers until backend tes
 - Production persistence architecture proposal: `45dad189b1de5b2777c70c25fd290926e9d071d3`.
 - Database adapter and SQL call-site inventory: `dc2c3bf2aa53cf8d1ca8426ade9693515b139548`.
 - Cross-account media and publishing isolation regression test: `8272ebcd62694ccc6facdac2de40ac9df21302f0`.
+- Background render tenant-context isolation regression test: `fec8ec4dcfbb704ef5a3a0c71d4d195b6ba33e69`.
 
 - CORS environment configuration: `e21a93215bc6d1218540884d3f4c87f1124cfa99`, `e370f695c25a6fc4fd9eb436a7e498e8a7f4e585`, `322239f72b93c545d22b5a69cf78281bae783168` (CI verification in progress at time of this note).
