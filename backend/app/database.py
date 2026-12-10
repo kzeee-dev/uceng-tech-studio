@@ -272,7 +272,8 @@ def verify_postgres_runtime_role() -> None:
             FROM pg_roles r
             WHERE r.rolname = current_user
         """)).mappings().one_or_none()
-    if (role is None or role["rolsuper"] or role["rolbypassrls"] or role["owns_application_tables"]\n            or role["owns_application_schema"] or role["can_create_schema_objects"]):
+    if (role is None or role["rolsuper"] or role["rolbypassrls"] or role["owns_application_tables"]
+            or role["owns_application_schema"] or role["can_create_schema_objects"]):
         raise RuntimeError(
             "Production runtime role must be non-superuser, NOBYPASSRLS, non-owner of schema/tables, and have no DDL privileges."
         )
