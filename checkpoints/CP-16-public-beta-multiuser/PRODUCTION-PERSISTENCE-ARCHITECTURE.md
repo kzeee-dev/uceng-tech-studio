@@ -40,7 +40,7 @@ Target: managed PostgreSQL with:
 #### Implemented PostgreSQL tenant-RLS foundation
 
 - Alembic revision `0002_postgres_tenant_rls` adds `user_id UUID NOT NULL` to all 15 application tables, with a default derived from the transaction-local tenant setting.
-- Every tenant table has forced Row-Level Security (`ENABLE` + `FORCE`) and a `USING` / `WITH CHECK` policy comparing `user_id` to `current_setting('app.current_user_id', true)::uuid`.
+- Every tenant table has forced Row-Level Security (`ENABLE` + `FORCE`) and a `USING` / `WITH CHECK` policy comparing `user_id` to `nullif(current_setting('app.current_user_id', true), '')::uuid`.
 - The application connection sets that value with `set_config(..., true)` inside each SQLAlchemy transaction. It resets automatically at transaction end; no tenant context means no visible rows and inserts fail closed.
 - Parent/child references use composite `(user_id, id)` constraints. The `channel_identity` singleton is now keyed by `(user_id, id)`.
 - The application DB role must be `NOSUPERUSER NOBYPASSRLS` and must not own tenant tables. Use a separate migration owner for Alembic.
