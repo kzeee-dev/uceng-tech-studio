@@ -245,7 +245,6 @@ def _shared_postgres_engine(database_url: str):
     return create_engine(database_url, pool_pre_ping=True, pool_size=5, max_overflow=10)
 
 
-@contextmanager
 def verify_postgres_runtime_role() -> None:
     """Ensure the production runtime login cannot bypass RLS or own application tables."""
     from sqlalchemy import text
@@ -279,6 +278,7 @@ def verify_postgres_runtime_role() -> None:
         )
 
 
+@contextmanager
 def core_database_connection():
     """Open a tenant-scoped SQLAlchemy Core transaction.
 
