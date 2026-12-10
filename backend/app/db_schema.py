@@ -97,6 +97,7 @@ media_assets = Table(
 render_jobs = Table(
     "render_jobs", metadata, _id(),
     Column("source_media_id", Integer, nullable=False),
+    Column("audio_media_id", Integer),
     Column("status", Text, nullable=False, server_default=text("'queued'")),
     Column("aspect_ratio", Text, nullable=False),
     Column("output_media_id", Integer),
