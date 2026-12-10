@@ -46,9 +46,9 @@ def test_render_api_creates_job_and_output(monkeypatch, tmp_path):
 
     monkeypatch.setattr(main, "render_video_file", fake_render)
     with TestClient(main.app) as client:
-        uploaded = client.post("/api/media", files={"file": ("source.mp4", b"video-bytes", "video/mp4")})
+        uploaded = client.post("/api/media", files={"file": ("source.mp4", bytes.fromhex("000000186674797069736f6d") + b"video-bytes", "video/mp4")})
         assert uploaded.status_code == 201
-        audio = client.post("/api/media", files={"file": ("voice.mp3", b"audio-bytes", "audio/mpeg")})
+        audio = client.post("/api/media", files={"file": ("voice.mp3", b"ID3" + b"audio-bytes", "audio/mpeg")})
         response = client.post("/api/video/render", json={"media_id": uploaded.json()["id"], "aspect_ratio": "9:16", "audio_media_id": audio.json()["id"]})
         assert response.status_code == 202
         job = client.get(f"/api/video/jobs/{response.json()['id']}")
@@ -74,6 +74,6 @@ def test_render_api_rejects_non_video_media(monkeypatch, tmp_path):
     monkeypatch.setattr(main, "MEDIA_ROOT", tmp_path / "media")
     monkeypatch.setattr(main.shutil, "which", lambda name: "/usr/bin/ffmpeg")
     with TestClient(main.app) as client:
-        uploaded = client.post("/api/media", files={"file": ("cover.png", b"image", "image/png")})
+        uploaded = client.post("/api/media", files={"file": ("cover.png", bytes.fromhex("89504e470d0a1a0a") + b"image", "image/png")})
         response = client.post("/api/video/render", json={"media_id": uploaded.json()["id"]})
     assert response.status_code == 415
