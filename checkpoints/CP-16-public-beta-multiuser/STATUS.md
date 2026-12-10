@@ -1,6 +1,6 @@
 # CP-16 — Public Beta Multi-User Readiness
 
-**Status:** CP-16A COMPLETE; CP-16B IMPLEMENTED; CP-16C SINGLE-INSTANCE ISOLATION IMPLEMENTED AND CI VERIFIED (76 backend tests, frontend build, package job PASS); CP-16D IN PROGRESS; CP-16E NOT STARTED.  
+**Status:** CP-16A COMPLETE; CP-16B IMPLEMENTED; CP-16C SINGLE-INSTANCE ISOLATION IMPLEMENTED AND CI VERIFIED (78 backend tests, frontend build, package job PASS); CP-16D DESIGN BASELINE COMPLETE; IMPLEMENTATION IN PROGRESS; CP-16E NOT STARTED.  
 **Working branch:** `feature/public-beta-multiuser`  
 **Base branch:** `feature/intelligent-content-style-engine`
 
@@ -39,7 +39,7 @@ This is an interim **single-instance SQLite isolation model**, not the final pro
 
 ## Verification status — AUTOMATED CI PASS; REAL SUPABASE E2E PENDING
 
-- GitHub Actions run `48563496170` on commit `b079cec4dab2fa3427428b7fe0fffbe47e4c6ebd`: backend `76 passed`, frontend build PASS, source package/artifact PASS.
+- Latest GitHub Actions run `48564716820` on commit `c98904f074053a44288460c9ef90855dc778a6c6`: backend `78 passed, 3 warnings`, frontend build PASS, source package/artifact PASS. All three jobs completed successfully. [Run details](https://github.com/kzeee-dev/uceng-tech-studio/actions/runs/48564716820).
 - Production CORS allowlist is now environment-configurable with `CORS_ALLOWED_ORIGINS`; localhost remains the development default. The exact deployed origin still needs configuration and verification.
 - No real Supabase project credentials have been configured or tested.
 - No real two-account end-to-end test has been performed.
@@ -49,9 +49,13 @@ Do not announce the app as public-beta ready or invite testers until backend tes
 ## CP-16D — Production persistence and operations — IN PROGRESS
 
 - Completed initial media/render/TTS path audit; see `MEDIA-STORAGE-AUDIT.md`. Media files are stored locally under one shared root; DB lookup is tenant-scoped, but physical storage is not durable. Upload/TTS writes have no per-user aggregate quota, and rendering is an in-process background task. Production must move to private object storage and a durable queue.
-- Added environment-configurable CORS origins; see `CORS_ALLOWED_ORIGINS` in `backend/.env.example`.
+- Added environment-configurable exact CORS origins; see `CORS_ALLOWED_ORIGINS` in `backend/.env.example`. Wildcard origins are rejected.
+- Added the production persistence architecture proposal at `PRODUCTION-PERSISTENCE-ARCHITECTURE.md`. It defines a safe staged path for PostgreSQL, private object storage, durable render jobs, migration, rollback, and test gates. This is a design document only; no provider integration or user-data migration has begun.
+- Latest CORS hardening and regression test commits: `59f1862a538c8a9602b8780953a830261b91523a`, `c98904f074053a44288460c9ef90855dc778a6c6`.
 
 
+- Inventory all SQL call sites and SQLite-specific assumptions; define and test the database adapter contract.
+- Select PostgreSQL migration framework and provider only after the inventory and provider comparison.
 - Migrate tenant databases to PostgreSQL with versioned migrations.
 - Move media to durable object storage with private access controls.
 - Add backup/restore verification, storage quotas, retention, per-user AI quotas, and global rate/abuse limits.
@@ -92,5 +96,6 @@ Do not announce the app as public-beta ready or invite testers until backend tes
 ## Latest changes
 
 - Media/render/TTS production-readiness audit: `ad1ec39bfb405ab8f70fd8976b75f0641a371981`.
+- Production persistence architecture proposal: `45dad189b1de5b2777c70c25fd290926e9d071d3`.
 
 - CORS environment configuration: `e21a93215bc6d1218540884d3f4c87f1124cfa99`, `e370f695c25a6fc4fd9eb436a7e498e8a7f4e585`, `322239f72b93c545d22b5a69cf78281bae783168` (CI verification in progress at time of this note).
