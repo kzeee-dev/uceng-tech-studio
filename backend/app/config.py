@@ -95,7 +95,8 @@ def validate_runtime_settings() -> None:
     if not origins:
         problems.append("CORS_ALLOWED_ORIGINS must contain at least one exact HTTPS origin")
     elif any(
-        urlsplit(origin).scheme != "https"
+        "*" in origin
+        or urlsplit(origin).scheme != "https"
         or not urlsplit(origin).netloc
         or urlsplit(origin).path
         or urlsplit(origin).query
