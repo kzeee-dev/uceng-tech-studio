@@ -83,6 +83,29 @@ Revision `0002_postgres_tenant_rls` intentionally refuses to run if any applicat
 - Do not point Alembic at the owner's existing local SQLite file during CI or development.
 - Do not import the owner's local SQLite database or media until there is a verified backup, explicit owner-to-auth-UUID mapping, row/checksum verification, and explicit approval.
 
+## 6.1 Backup and restore drill
+
+Before inviting beta users, configure provider-managed encrypted backups/PITR for PostgreSQL and versioning or a separate encrypted backup policy for the private object bucket. Keep backup credentials outside the API container.
+
+Example database backup using a protected operator environment:
+
+```sh
+umask 077
+pg_dump --format=custom --no-owner --no-acl --file "$BACKUP_FILE" "$BACKUP_DATABASE_URL"
+pg_restore --list "$BACKUP_FILE" > "$BACKUP_FILE.contents.txt"
+```
+
+Restore only into a new isolated recovery/staging database; do not restore over production during a drill:
+
+```sh
+createdb "$RESTORE_DATABASE_NAME"
+pg_restore --no-owner --no-acl --dbname "$RESTORE_DATABASE_URL" "$BACKUP_FILE"
+```
+
+After restore, reapply the separate application-role grants, confirm `alembic current`, verify all tenant tables and forced-RLS policies, and run the two-account smoke suite. Restore matching media objects into a private recovery bucket, then verify media metadata, object existence, download authorization, and representative render inputs/outputs. Record backup timestamp, object inventory/checksums, restore duration, and any missing rows/files. A backup is not considered verified until the application-level checks pass.
+
+Never run the restore commands against the production database during a drill. Store the dump and object backup in encrypted, access-controlled locations and verify that restore credentials are distinct from runtime app credentials.
+
 ## 7. Remaining release gates
 
 This guide does not make the product public-beta ready. Still required:
