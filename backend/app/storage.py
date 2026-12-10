@@ -30,6 +30,8 @@ _MEDIA_SIGNATURES = {
     ".m4v": lambda data: len(data) >= 12 and data[4:8] == b"ftyp",
     ".mov": lambda data: len(data) >= 12 and data[4:8] == b"ftyp",
     ".webm": lambda data: data.startswith(b"\x1a\x45\xdf\xa3"),
+    ".mkv": lambda data: data.startswith(b"\x1a\x45\xdf\xa3"),
+    ".flac": lambda data: data.startswith(b"fLaC"),
     ".mp3": lambda data: data.startswith(b"ID3") or (len(data) >= 2 and data[0] == 0xff and data[1] & 0xe0 == 0xe0),
     ".wav": lambda data: len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WAVE",
     ".m4a": lambda data: len(data) >= 12 and data[4:8] == b"ftyp",
