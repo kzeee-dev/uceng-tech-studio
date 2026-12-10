@@ -6,7 +6,6 @@ import shutil
 import subprocess
 import json
 import tempfile
-import io
 from uuid import uuid4
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
@@ -351,21 +350,26 @@ async def upload_media(request: Request, file: UploadFile = File(...)):
     media_type = "image" if suffix in {".jpg", ".jpeg", ".png", ".webp", ".gif"} else (
         "video" if suffix in {".mp4", ".mov", ".m4v", ".webm"} else "audio"
     )
-    content = await file.read(MAX_MEDIA_BYTES + 1)
-    if not content:
+    upload_stream = file.file
+    upload_stream.seek(0, 2)
+    size_bytes = upload_stream.tell()
+    upload_stream.seek(0)
+    if size_bytes <= 0:
         raise HTTPException(status_code=400, detail="File kosong.")
-    if len(content) > MAX_MEDIA_BYTES:
+    if size_bytes > MAX_MEDIA_BYTES:
         raise HTTPException(status_code=413, detail="Ukuran file maksimal 100 MB.")
-    if not validate_media_signature(original_name, content[:16]):
+    header = await file.read(16)
+    await file.seek(0)
+    if not validate_media_signature(original_name, header):
         raise HTTPException(status_code=415, detail="Isi file tidak sesuai dengan format media yang dipilih.")
     storage = get_media_storage(MEDIA_ROOT)
     stored_name = tenant_object_key(request.state.user.id, str(uuid4()), suffix)
     mime_type = file.content_type or "application/octet-stream"
     media_id = _reserve_media_asset(
-        request.state.user.id, original_name, stored_name, media_type, mime_type, len(content)
+        request.state.user.id, original_name, stored_name, media_type, mime_type, size_bytes
     )
     try:
-        await run_in_threadpool(storage.put_stream, stored_name, io.BytesIO(content), mime_type)
+        await run_in_threadpool(storage.put_stream, stored_name, upload_stream, mime_type)
         return _mark_media_ready(media_id)
     except Exception as exc:
         try:
