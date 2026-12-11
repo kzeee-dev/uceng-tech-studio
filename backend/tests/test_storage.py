@@ -123,3 +123,41 @@ def test_sha256_stream_hashes_entire_content_and_restores_position():
     assert sha256_stream(stream, chunk_size=3) == expected
     assert stream.tell() == 7
     assert stream.read() == b"and-content"
+
+
+def test_inventory_audit_reports_checksum_mismatch_and_legacy_rows():
+    import hashlib
+
+    from scripts.media_storage_inventory import audit_objects
+
+    good = b"correct media bytes"
+    corrupt = b"altered media bytes"
+    legacy = b"legacy media bytes"
+
+    class FakeS3:
+        def __init__(self):
+            self.data = {"tenant/good.mp4": good, "tenant/corrupt.mp4": corrupt, "tenant/legacy.mp4": legacy}
+
+        def get_object(self, Bucket, Key):
+            return {"Body": io.BytesIO(self.data[Key])}
+
+    database_objects = {
+        "tenant/good.mp4": {"size_bytes": len(good), "sha256": hashlib.sha256(good).hexdigest()},
+        "tenant/corrupt.mp4": {"size_bytes": len(corrupt), "sha256": hashlib.sha256(good).hexdigest()},
+        "tenant/legacy.mp4": {"size_bytes": len(legacy), "sha256": None},
+        "tenant/missing.mp4": {"size_bytes": 12, "sha256": None},
+    }
+    bucket_objects = {
+        key: {"Size": len(value)}
+        for key, value in FakeS3().data.items()
+    }
+    bucket_objects["tenant/orphan.mp4"] = {"Size": 4}
+
+    findings = audit_objects(database_objects, bucket_objects, FakeS3(), "private-bucket")
+
+    assert findings["missing_objects"] == ["tenant/missing.mp4"]
+    assert findings["orphan_objects"] == ["tenant/orphan.mp4"]
+    assert findings["checksum_verified"] == 2
+    assert findings["checksum_unavailable_legacy_rows"] == 1
+    assert [item["key"] for item in findings["checksum_mismatches"]] == ["tenant/corrupt.mp4"]
+    assert findings["size_mismatches"] == []

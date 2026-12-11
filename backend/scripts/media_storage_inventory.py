@@ -38,6 +38,37 @@ def _sha256_s3_object(s3, bucket: str, key: str) -> str:
     return digest.hexdigest()
 
 
+def audit_objects(database_objects: dict, bucket_objects: dict, s3, bucket: str) -> dict:
+    """Compare DB metadata with bucket contents without mutating either source."""
+    missing_objects = sorted(set(database_objects) - set(bucket_objects))
+    orphan_objects = sorted(set(bucket_objects) - set(database_objects))
+    size_mismatches = []
+    checksum_mismatches = []
+    checksum_verified = 0
+    checksum_unavailable = 0
+    for key in sorted(set(database_objects) & set(bucket_objects)):
+        expected_size = int(database_objects[key]["size_bytes"])
+        actual_size = int(bucket_objects[key]["Size"])
+        if expected_size != actual_size:
+            size_mismatches.append({"key": key, "database_bytes": expected_size, "object_bytes": actual_size})
+        expected_sha256 = database_objects[key].get("sha256")
+        if expected_sha256:
+            actual_sha256 = _sha256_s3_object(s3, bucket, key)
+            checksum_verified += 1
+            if actual_sha256 != expected_sha256:
+                checksum_mismatches.append({"key": key, "database_sha256": expected_sha256, "object_sha256": actual_sha256})
+        else:
+            checksum_unavailable += 1
+    return {
+        "missing_objects": missing_objects,
+        "orphan_objects": orphan_objects,
+        "size_mismatches": size_mismatches,
+        "checksum_mismatches": checksum_mismatches,
+        "checksum_verified": checksum_verified,
+        "checksum_unavailable_legacy_rows": checksum_unavailable,
+    }
+
+
 def main() -> int:
     database_url = required("MEDIA_AUDIT_DATABASE_URL")
     bucket = required("S3_BUCKET")
@@ -82,25 +113,13 @@ def main() -> int:
             for item in page.get("Contents", []):
                 bucket_objects[item["Key"]] = item
 
-        missing_objects = sorted(set(database_objects) - set(bucket_objects))
-        orphan_objects = sorted(set(bucket_objects) - set(database_objects))
-        size_mismatches = []
-        checksum_mismatches = []
-        checksum_verified = 0
-        checksum_unavailable = 0
-        for key in sorted(set(database_objects) & set(bucket_objects)):
-            expected = int(database_objects[key]["size_bytes"])
-            actual = int(bucket_objects[key]["Size"])
-            if expected != actual:
-                size_mismatches.append({"key": key, "database_bytes": expected, "object_bytes": actual})
-            expected_sha256 = database_objects[key].get("sha256")
-            if expected_sha256:
-                actual_sha256 = _sha256_s3_object(s3, bucket, key)
-                checksum_verified += 1
-                if actual_sha256 != expected_sha256:
-                    checksum_mismatches.append({"key": key, "database_sha256": expected_sha256, "object_sha256": actual_sha256})
-            else:
-                checksum_unavailable += 1
+        findings = audit_objects(database_objects, bucket_objects, s3, bucket)
+        missing_objects = findings["missing_objects"]
+        orphan_objects = findings["orphan_objects"]
+        size_mismatches = findings["size_mismatches"]
+        checksum_mismatches = findings["checksum_mismatches"]
+        checksum_verified = findings["checksum_verified"]
+        checksum_unavailable = findings["checksum_unavailable_legacy_rows"]
 
         report = {
             "generated_at": datetime.now(timezone.utc).isoformat(),
