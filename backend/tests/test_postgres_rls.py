@@ -208,7 +208,7 @@ def test_postgres_forced_rls_isolates_accounts_and_tenant_foreign_keys(monkeypat
                 return AuthenticatedUser(id=account_b, email="b@example.invalid")
             raise HTTPException(status_code=401, detail="Login diperlukan.")
 
-        def fake_render(source, destination, aspect_ratio, voiceover=None):
+        def fake_render(source, destination, aspect_ratio, voiceover=None, timeout_seconds=1800):
             assert source.is_file()
             assert aspect_ratio == "9:16"
             assert voiceover is not None and voiceover.is_file()
