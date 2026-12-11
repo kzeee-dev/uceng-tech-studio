@@ -3,7 +3,15 @@ import subprocess
 from pathlib import Path
 
 
-def render_video_file(source: Path, destination: Path, aspect_ratio: str, voiceover: Path | None = None) -> None:
+def render_video_file(
+    source: Path,
+    destination: Path,
+    aspect_ratio: str,
+    voiceover: Path | None = None,
+    timeout_seconds: int = 1800,
+) -> None:
+    if not isinstance(timeout_seconds, int) or isinstance(timeout_seconds, bool) or timeout_seconds <= 0:
+        raise ValueError("Batas waktu render harus berupa bilangan detik positif.")
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
         raise RuntimeError("FFmpeg tidak ditemukan. Pasang FFmpeg lalu coba lagi.")
@@ -29,6 +37,13 @@ def render_video_file(source: Path, destination: Path, aspect_ratio: str, voiceo
         "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k",
         "-movflags", "+faststart", str(destination),
     ])
-    result = subprocess.run(command, capture_output=True, text=True, timeout=1800, check=False)
+    try:
+        result = subprocess.run(
+            command, capture_output=True, text=True, timeout=timeout_seconds, check=False
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError(
+            f"Render melewati batas waktu {timeout_seconds} detik dan dihentikan."
+        ) from exc
     if result.returncode != 0 or not destination.is_file() or destination.stat().st_size == 0:
         raise RuntimeError((result.stderr or "FFmpeg gagal merender video.")[-1200:])
