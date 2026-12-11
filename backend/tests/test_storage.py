@@ -3,7 +3,7 @@ import io
 import boto3
 import pytest
 
-from app.storage import LocalMediaStorage, S3MediaStorage, tenant_object_key, validate_media_signature
+from app.storage import LocalMediaStorage, S3MediaStorage, sha256_stream, tenant_object_key, validate_media_signature
 
 
 def test_tenant_object_key_uses_verified_uuid_components():
@@ -112,3 +112,14 @@ def test_media_signature_accepts_matching_file_headers(filename, header):
 )
 def test_media_signature_rejects_mismatched_or_unsupported_content(filename, header):
     assert not validate_media_signature(filename, header)
+
+
+def test_sha256_stream_hashes_entire_content_and_restores_position():
+    import hashlib
+
+    stream = io.BytesIO(b"prefix-and-content")
+    stream.seek(7)
+    expected = hashlib.sha256(b"prefix-and-content").hexdigest()
+    assert sha256_stream(stream, chunk_size=3) == expected
+    assert stream.tell() == 7
+    assert stream.read() == b"and-content"

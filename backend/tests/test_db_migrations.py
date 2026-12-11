@@ -22,6 +22,8 @@ def test_alembic_upgrade_and_downgrade_on_disposable_sqlite(tmp_path):
     engine = create_engine(f"sqlite+pysqlite:///{database_path}")
     try:
         assert set(inspect(engine).get_table_names()) == LEGACY_TABLE_NAMES | {"alembic_version"}
+        media_columns = {column["name"] for column in inspect(engine).get_columns("media_assets")}
+        assert "sha256" in media_columns
     finally:
         engine.dispose()
 

@@ -10,6 +10,7 @@ from sqlalchemy import (
     ForeignKey,
     Integer,
     MetaData,
+    String,
     Table,
     Text,
     text,
@@ -92,6 +93,7 @@ media_assets = Table(
     Column("mime_type", Text, nullable=False),
     Column("size_bytes", Integer, nullable=False),
     Column("upload_status", Text, nullable=False, server_default=text("'ready'")),
+    Column("sha256", String(64), nullable=True),
     _created(), sqlite_autoincrement=True,
 )
 

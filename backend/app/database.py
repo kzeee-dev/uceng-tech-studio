@@ -97,6 +97,7 @@ def initialize_database():
                 mime_type TEXT NOT NULL,
                 size_bytes INTEGER NOT NULL,
                 upload_status TEXT NOT NULL DEFAULT 'ready',
+                sha256 TEXT,
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )"""
         )
@@ -184,6 +185,8 @@ def initialize_database():
         }
         if "upload_status" not in media_asset_columns:
             conn.execute("ALTER TABLE media_assets ADD COLUMN upload_status TEXT NOT NULL DEFAULT 'ready'")
+        if "sha256" not in media_asset_columns:
+            conn.execute("ALTER TABLE media_assets ADD COLUMN sha256 TEXT")
         render_job_columns = {
             row[1] for row in conn.execute("PRAGMA table_info(render_jobs)").fetchall()
         }

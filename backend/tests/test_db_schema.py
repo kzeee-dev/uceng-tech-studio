@@ -11,7 +11,7 @@ def test_legacy_metadata_creates_expected_sqlite_tables():
         assert set(inspector.get_table_names()) == LEGACY_TABLE_NAMES
         assert {column["name"] for column in inspector.get_columns("media_assets")} == {
             "id", "original_name", "stored_name", "media_type", "mime_type",
-            "size_bytes", "upload_status", "created_at",
+            "size_bytes", "upload_status", "sha256", "created_at",
         }
         assert inspector.get_foreign_keys("visual_asset_items")[0]["constrained_columns"] == ["plan_id"]
         assert inspector.get_foreign_keys("production_qa_reviews")[0]["constrained_columns"] == ["plan_id"]

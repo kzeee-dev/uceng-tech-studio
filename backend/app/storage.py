@@ -5,6 +5,7 @@ Object-key prefixes are defense-in-depth only; never authorize from a key alone.
 """
 from __future__ import annotations
 
+import hashlib
 import shutil
 from functools import lru_cache
 from pathlib import Path, PurePosixPath
@@ -38,6 +39,22 @@ _MEDIA_SIGNATURES = {
     ".ogg": lambda data: data.startswith(b"OggS"),
     ".aac": lambda data: len(data) >= 2 and data[0] == 0xff and data[1] & 0xf6 == 0xf0,
 }
+
+
+def sha256_stream(stream: BinaryIO, chunk_size: int = 1024 * 1024) -> str:
+    """Hash the complete stream without changing its current position."""
+    position = stream.tell()
+    digest = hashlib.sha256()
+    try:
+        stream.seek(0)
+        while True:
+            chunk = stream.read(chunk_size)
+            if not chunk:
+                break
+            digest.update(chunk)
+    finally:
+        stream.seek(position)
+    return digest.hexdigest()
 
 
 def validate_media_signature(filename: str, header: bytes) -> bool:

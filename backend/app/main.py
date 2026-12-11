@@ -25,7 +25,7 @@ from .auth import get_current_user
 from .video_factory import render_video_file
 from .tts import synthesize_voice
 from .whisper_service import whisper_status, transcribe_file
-from .storage import get_media_storage, tenant_object_key, validate_media_signature
+from .storage import get_media_storage, sha256_stream, tenant_object_key, validate_media_signature
 from .rate_limits import enforce_usage_limit
 from .style_engine import router as style_router
 from .style_recommender import router as style_recommendation_router
@@ -354,7 +354,8 @@ ALLOWED_MEDIA_EXTENSIONS = {
 
 
 def _reserve_media_asset(owner_id: str, original_name: str, stored_name: str,
-                         media_type: str, mime_type: str, size_bytes: int) -> int:
+                         media_type: str, mime_type: str, size_bytes: int,
+                         sha256: str | None = None) -> int:
     with core_database_connection() as conn:
         if conn.dialect.name == "postgresql":
             conn.execute(
@@ -368,11 +369,12 @@ def _reserve_media_asset(owner_id: str, original_name: str, stored_name: str,
             raise HTTPException(status_code=413, detail="Kuota penyimpanan akun sudah penuh.")
         return conn.execute(
             text("""INSERT INTO media_assets
-            (original_name, stored_name, media_type, mime_type, size_bytes, upload_status)
-            VALUES (:original_name, :stored_name, :media_type, :mime_type, :size_bytes, 'uploading')
+            (original_name, stored_name, media_type, mime_type, size_bytes, upload_status, sha256)
+            VALUES (:original_name, :stored_name, :media_type, :mime_type, :size_bytes, 'uploading', :sha256)
             RETURNING id"""),
             {"original_name": original_name, "stored_name": stored_name,
-             "media_type": media_type, "mime_type": mime_type, "size_bytes": size_bytes},
+             "media_type": media_type, "mime_type": mime_type, "size_bytes": size_bytes,
+             "sha256": sha256},
         ).scalar_one()
 
 
@@ -446,8 +448,9 @@ async def upload_media(request: Request, file: UploadFile = File(...)):
     storage = get_media_storage(MEDIA_ROOT)
     stored_name = tenant_object_key(request.state.user.id, str(uuid4()), suffix)
     mime_type = file.content_type or "application/octet-stream"
+    sha256 = sha256_stream(upload_stream)
     media_id = _reserve_media_asset(
-        request.state.user.id, original_name, stored_name, media_type, mime_type, size_bytes
+        request.state.user.id, original_name, stored_name, media_type, mime_type, size_bytes, sha256
     )
     try:
         await run_in_threadpool(storage.put_stream, stored_name, upload_stream, mime_type)
@@ -772,9 +775,11 @@ async def create_voiceover(payload: TTSRequest, request: Request):
             destination = Path(temp_dir) / "voiceover.mp3"
             await synthesize_voice(text_value, payload.voice, destination)
             size_bytes = destination.stat().st_size
+            with destination.open("rb") as digest_stream:
+                sha256 = sha256_stream(digest_stream)
             media_id = _reserve_media_asset(
                 request.state.user.id, f"voiceover-{payload.voice}.mp3",
-                stored_name, "audio", "audio/mpeg", size_bytes,
+                stored_name, "audio", "audio/mpeg", size_bytes, sha256,
             )
             try:
                 with destination.open("rb") as stream:

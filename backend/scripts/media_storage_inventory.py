@@ -5,6 +5,7 @@ privileged role). This command never deletes or mutates database/object data.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sys
@@ -20,6 +21,21 @@ def required(name: str) -> str:
     if not value:
         raise SystemExit(f"{name} is required")
     return value
+
+
+def _sha256_s3_object(s3, bucket: str, key: str) -> str:
+    """Read and hash S3 object bytes; ETags are not trusted as content digests."""
+    body = s3.get_object(Bucket=bucket, Key=key)["Body"]
+    digest = hashlib.sha256()
+    try:
+        while True:
+            chunk = body.read(1024 * 1024)
+            if not chunk:
+                break
+            digest.update(chunk)
+    finally:
+        body.close()
+    return digest.hexdigest()
 
 
 def main() -> int:
@@ -55,7 +71,7 @@ def main() -> int:
                     "so forced tenant RLS cannot silently hide other accounts."
                 )
             rows = conn.execute(text("""
-                SELECT user_id::text AS user_id, stored_name, size_bytes
+                SELECT user_id::text AS user_id, stored_name, size_bytes, sha256
                 FROM media_assets
                 WHERE stored_name IS NOT NULL AND stored_name <> ''
             """)).mappings().all()
@@ -69,11 +85,22 @@ def main() -> int:
         missing_objects = sorted(set(database_objects) - set(bucket_objects))
         orphan_objects = sorted(set(bucket_objects) - set(database_objects))
         size_mismatches = []
+        checksum_mismatches = []
+        checksum_verified = 0
+        checksum_unavailable = 0
         for key in sorted(set(database_objects) & set(bucket_objects)):
             expected = int(database_objects[key]["size_bytes"])
             actual = int(bucket_objects[key]["Size"])
             if expected != actual:
                 size_mismatches.append({"key": key, "database_bytes": expected, "object_bytes": actual})
+            expected_sha256 = database_objects[key].get("sha256")
+            if expected_sha256:
+                actual_sha256 = _sha256_s3_object(s3, bucket, key)
+                checksum_verified += 1
+                if actual_sha256 != expected_sha256:
+                    checksum_mismatches.append({"key": key, "database_sha256": expected_sha256, "object_sha256": actual_sha256})
+            else:
+                checksum_unavailable += 1
 
         report = {
             "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -83,10 +110,12 @@ def main() -> int:
             "missing_objects": missing_objects,
             "orphan_objects": orphan_objects,
             "size_mismatches": size_mismatches,
+            "checksum_mismatches": checksum_mismatches,
+            "checksum_verified": checksum_verified,
+            "checksum_unavailable_legacy_rows": checksum_unavailable,
             "checksum_note": (
-                "No trusted content digest is currently persisted in media_assets. "
-                "S3 checksum fields are provider-dependent; this report compares object sizes only "
-                "and does not claim end-to-end checksum verification."
+                "SHA-256 is computed from stored object bytes and compared with the upload-time "
+                "digest. Legacy rows with NULL sha256 are reported as unavailable, not verified."
             ),
             "deletion_performed": False,
         }
@@ -95,7 +124,7 @@ def main() -> int:
             json.dump(report, handle, ensure_ascii=False, indent=2)
         print(json.dumps({k: v for k, v in report.items() if k not in {"missing_objects", "orphan_objects"}}, indent=2))
         print(f"Full report: {output}")
-        return 0 if not missing_objects and not orphan_objects and not size_mismatches else 2
+        return 0 if not missing_objects and not orphan_objects and not size_mismatches and not checksum_mismatches else 2
     finally:
         engine.dispose()
 
