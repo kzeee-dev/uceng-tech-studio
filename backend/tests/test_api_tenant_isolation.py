@@ -127,7 +127,7 @@ def test_api_isolates_render_jobs_and_background_output_between_accounts(tmp_pat
             return AuthenticatedUser(id=user_b)
         raise HTTPException(status_code=401, detail="Login diperlukan.")
 
-    def fake_render(source, destination, aspect_ratio, voiceover=None):
+    def fake_render(source, destination, aspect_ratio, voiceover=None, timeout_seconds=1800):
         assert source.is_file()
         assert aspect_ratio == "9:16"
         destination.write_bytes(b"private-render-output")
