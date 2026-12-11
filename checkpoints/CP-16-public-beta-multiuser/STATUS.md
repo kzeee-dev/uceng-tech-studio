@@ -139,7 +139,7 @@ Do not announce the app as public-beta ready or invite testers until backend tes
 - Read-only S3-compatible bucket inventory command and operational limitations documented: `4f781b7703678511b25c570a56fc6e8e06e74944`, `47a769067fca7215dbe0d916cffb13b3da5889bd`. It requires a separate cross-tenant audit identity, performs no deletion, and has not been run against a real provider. It now verifies upload-time SHA-256 digests by streaming object bytes; legacy rows without a digest are reported as unavailable and are not counted as verified.
 
 
-## CP-16D integrity checkpoint — IMPLEMENTED; CI VERIFICATION PENDING
+## CP-16D integrity checkpoint — IMPLEMENTED; CI VERIFIED
 
 - Migration `0007_media_sha256` adds a nullable SHA-256 column. Existing media rows are preserved and remain NULL rather than receiving fabricated/backfilled checksums.
 - Standard uploads, TTS output, and rendered video output persist SHA-256 calculated from server-side file bytes before the object is stored.
@@ -147,4 +147,5 @@ Do not announce the app as public-beta ready or invite testers until backend tes
 - Checksum mismatches now affect the inventory command's non-zero findings exit code. The audit remains read-only and never deletes objects.
 - Added regression coverage for complete-stream hashing with position restoration, metadata parity, and Alembic upgrade presence.
 - Implementation commits: `474e788731bd38f998d1eed57e0ca4bc1e86e531`, `83ad143791e713b685569f88f7f8ebe6dad40177`.
-- This does not complete public-beta readiness: real S3 inventory, provider setup, staging, and two-account E2E are still pending.
+- Full GitHub Actions run `48701871797` on commit `70781376d2b2c9efc90e36ce1bef2a16678573d3` completed successfully: backend tests PASS, frontend build PASS, clean source package PASS, Docker image build PASS, non-root API smoke test PASS, and artifact upload PASS.
+- The feature branch remains separate. The base branch `feature/intelligent-content-style-engine` was not changed. This does not complete public-beta readiness: real S3 inventory, provider setup, staging, and two-account E2E are still pending.
