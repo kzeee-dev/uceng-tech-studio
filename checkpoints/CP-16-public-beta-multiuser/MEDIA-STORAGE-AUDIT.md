@@ -19,7 +19,7 @@
 
 ## Automated verification
 
-The latest completed CI run on this branch is [run 48599890267](https://github.com/kzeee-dev/uceng-tech-studio/actions/runs/48599890267). Backend, frontend, and package jobs all passed. The package job built the backend container and passed its non-root API smoke test, including UID 10001 verification. The uploaded `uceng-tech-studio-v0.5.0` artifact is 318,636 bytes.
+The latest completed CI run at the time of this checkpoint is [run 48712900878](https://github.com/kzeee-dev/uceng-tech-studio/actions/runs/48712900878). Backend, frontend, and package jobs all passed. The package job built the backend container and passed its non-root API smoke test, including UID 10001 verification. The uploaded `uceng-tech-studio-v0.5.0` artifact is 322,221 bytes.
 
 Automated CI and disposable PostgreSQL tests do not replace provider-backed staging validation. No real Supabase project, managed PostgreSQL instance, S3 bucket, or production worker deployment has been configured or tested.
 
@@ -27,7 +27,7 @@ Automated CI and disposable PostgreSQL tests do not replace provider-backed stag
 
 1. Provision a managed PostgreSQL database with TLS and separate migration-owner, API-runtime, and worker-runtime roles. Apply migrations and grants using the deployment guide.
 2. Provision a private S3-compatible bucket, credentials or workload identity, lifecycle controls, and provider-side backup/versioning.
-3. Implement and run a privileged, approval-gated bucket inventory/reconciliation process. It must compare object keys against tenant metadata without weakening application RLS, identify orphan objects, and verify object sizes/checksums. Do not infer tenant ownership from an object prefix alone.
+3. Run the read-only bucket inventory/checksum audit with a dedicated cross-tenant audit identity. It compares object keys against tenant metadata, identifies missing/orphan objects, compares byte sizes, and streams object bytes to verify SHA-256 for rows that have a trusted digest. Do not infer tenant ownership from an object prefix alone. Any future deletion/reconciliation action must be separately approval-gated.
 4. Deploy the API and the separate durable render worker on persistent, monitored infrastructure.
 5. Run real Supabase registration/login and two-account isolation tests against staging, including media upload/download, render inputs/outputs, presets, publishing, and QA data.
 6. Test worker restart/recovery, retries, concurrency, quota behavior, and cleanup in the deployed environment.
@@ -37,7 +37,7 @@ Automated CI and disposable PostgreSQL tests do not replace provider-backed stag
 
 ## Read-only bucket inventory tool — implemented, not yet provider-verified
 
-A first operational inventory command is available at `backend/scripts/media_storage_inventory.py`. It requires a dedicated `MEDIA_AUDIT_DATABASE_URL` with approved cross-tenant read access plus the private bucket's read/list permissions. It compares every non-empty `media_assets.stored_name` against paginated bucket keys, reports missing database objects, orphan bucket objects, and object-size mismatches, and writes a JSON report. It is intentionally read-only: it never deletes objects or database rows.
+A read-only operational inventory command is available at `backend/scripts/media_storage_inventory.py`. It requires a dedicated `MEDIA_AUDIT_DATABASE_URL` with approved cross-tenant read access plus the private bucket's read/list/get permissions. It compares every non-empty `media_assets.stored_name` against paginated bucket keys, reports missing database objects, orphan bucket objects, object-size mismatches, and SHA-256 mismatches for rows with a persisted digest, and writes a JSON report. It is intentionally read-only: it never deletes objects or database rows.
 
 Run from the backend environment:
 
@@ -47,7 +47,7 @@ MEDIA_AUDIT_DATABASE_URL="$MEDIA_AUDIT_DATABASE_URL" S3_BUCKET="$S3_BUCKET" pyth
 
 Optional settings: `S3_ENDPOINT_URL`, `S3_REGION`, paired `S3_ACCESS_KEY_ID`/`S3_SECRET_ACCESS_KEY`, and `MEDIA_AUDIT_REPORT`.
 
-**Important limitations:** this is an inventory/size audit, not a checksum verifier. The current `media_assets` schema does not persist a trusted SHA-256 digest, so end-to-end integrity comparison cannot be honestly claimed yet. Provider-side checksum fields may be recorded in the report only after a future schema extension. The command has not been run against a real provider because no bucket or production credentials exist. Do not grant this audit identity to the API or worker. Do not delete orphan objects based on a single scan; require a second scan after a retention window and an approval-gated deletion workflow.
+**Important limitations:** checksum verification is available only for rows with a non-NULL trusted upload-time SHA-256 value. Legacy rows remain explicitly unverified; they are counted in `checksum_unavailable_legacy_rows`, not treated as valid. The audit streams object bytes and does not trust ETags. The command has not been run against a real provider because no bucket or production credentials exist. Do not grant this audit identity to the API or worker. Do not delete orphan objects based on a single scan; require a second scan after a retention window and a separately approved deletion workflow.
 
 ## Security and migration rules
 

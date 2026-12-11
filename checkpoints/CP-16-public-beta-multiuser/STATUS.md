@@ -149,3 +149,10 @@ Do not announce the app as public-beta ready or invite testers until backend tes
 - Implementation commits: `474e788731bd38f998d1eed57e0ca4bc1e86e531`, `83ad143791e713b685569f88f7f8ebe6dad40177`.
 - Full GitHub Actions run `48701871797` on commit `70781376d2b2c9efc90e36ce1bef2a16678573d3` completed successfully: backend tests PASS, frontend build PASS, clean source package PASS, Docker image build PASS, non-root API smoke test PASS, and artifact upload PASS.
 - The feature branch remains separate. The base branch `feature/intelligent-content-style-engine` was not changed. This does not complete public-beta readiness: real S3 inventory, provider setup, staging, and two-account E2E are still pending.
+
+
+## CP-16D follow-up verification — 2026-12-11
+
+- Latest full GitHub Actions run `48712900878` on commit `6c20d5a488b663443ad2c4f0ca4c9ca1a2ccce50` completed successfully: backend, frontend, and package jobs all PASS. Package artifact `uceng-tech-studio-v0.5.0`: 322,221 bytes; Docker image build and non-root API smoke test passed.
+- Reconciled the deployment, media audit, and persistence architecture documents with migration `0007_media_sha256` and the implemented read-only streamed SHA-256 inventory. Legacy NULL checksums are clearly documented as unverified.
+- No production provider was provisioned or contacted. Remaining CP-16E work still requires explicit provider selection/configuration and staging credentials; do not publish the beta or migrate local owner data.

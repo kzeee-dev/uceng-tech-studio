@@ -68,15 +68,17 @@ A provider-neutral S3-compatible adapter is implemented, alongside the local ada
 
 ### 3.3 Media metadata
 
-The media row must store at minimum:
+The media row stores at minimum:
 - stable application media ID;
 - authenticated owner UUID;
 - provider/storage namespace and object key;
 - original display filename (metadata only);
 - validated media category and detected MIME type;
-- byte size and checksum;
+- byte size and nullable SHA-256 digest (`sha256`);
 - upload/inspection status;
 - created timestamp and optional retention/deletion state.
+
+Migration `0007_media_sha256` adds the nullable digest without fabricating values for legacy rows. New standard uploads, TTS artifacts, and rendered video outputs compute SHA-256 from server-side file bytes before storage and persist it with the media reservation. The read-only S3 inventory streams object bytes and compares the digest; it never relies on ETag. Legacy rows with NULL remain explicitly unverified.
 
 Do not trust the client MIME type or filename as proof of content. Validate file signature and inspect media metadata before marking an asset ready. Use a temporary/quarantine state until inspection succeeds.
 
@@ -96,7 +98,7 @@ A durable PostgreSQL `render_queue` table and separate `python -m app.render_wor
 4. Add PostgreSQL schema migrations and a dedicated disposable test database. Do not point tests at user data. — RLS foundation implemented; disposable CI test active.
 5. Add tenant ownership columns and constraints; test cross-tenant reads, writes, joins, foreign keys, and background jobs. — Core paths verified; expand full API matrix.
 6. Add private object storage adapter with a local fake/test implementation and provider integration tests. — Provider-neutral local/S3 adapter and fake-client tests implemented; real provider integration pending.
-7. Route new uploads to quarantine/object storage; validate, checksum, then commit metadata.
+7. Route new uploads to private object storage; validate content, compute and persist upload-time SHA-256, then complete the media metadata state. — Implemented and CI-verified; real-provider readback audit pending.
 8. Add authorized download and deletion flows; test guessed IDs and cross-tenant IDs.
 9. Add durable PostgreSQL render queue, separate worker, lease renewal, and stale-claim recovery. — Implemented and exercised in disposable PostgreSQL API integration tests; staging restart/retry/idempotency drill pending.
 10. Only after staging verification, design an explicit owner-data migration utility. It must copy, not destructively move; verify row counts, file counts, byte sizes, checksums, and owner mapping; provide rollback; and require a verified backup plus explicit owner approval.
