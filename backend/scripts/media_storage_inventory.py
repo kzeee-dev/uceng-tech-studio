@@ -45,6 +45,15 @@ def main() -> int:
     engine = create_engine(url, pool_pre_ping=True)
     try:
         with engine.connect() as conn:
+            role = conn.execute(text("""
+                SELECT rolsuper, rolbypassrls
+                FROM pg_roles WHERE rolname = current_user
+            """)).mappings().one()
+            if role["rolsuper"] or not role["rolbypassrls"]:
+                raise SystemExit(
+                    "Audit DB role must be a dedicated non-superuser BYPASSRLS role "
+                    "so forced tenant RLS cannot silently hide other accounts."
+                )
             rows = conn.execute(text("""
                 SELECT user_id::text AS user_id, stored_name, size_bytes
                 FROM media_assets
@@ -86,7 +95,7 @@ def main() -> int:
             json.dump(report, handle, ensure_ascii=False, indent=2)
         print(json.dumps({k: v for k, v in report.items() if k not in {"missing_objects", "orphan_objects"}}, indent=2))
         print(f"Full report: {output}")
-        return 0 if not missing_objects and not size_mismatches else 2
+        return 0 if not missing_objects and not orphan_objects and not size_mismatches else 2
     finally:
         engine.dispose()
 
