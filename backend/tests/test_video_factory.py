@@ -24,12 +24,12 @@ def test_render_service_builds_safe_ffmpeg_command(monkeypatch, tmp_path):
 
     monkeypatch.setattr(video_factory.shutil, "which", lambda name: "/usr/bin/ffmpeg")
     monkeypatch.setattr(video_factory.subprocess, "run", fake_run)
-    video_factory.render_video_file(source, destination, "9:16")
+    video_factory.render_video_file(source, destination, "9:16", timeout_seconds=900)
 
     assert destination.read_bytes() == b"rendered"
     assert "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1" in captured["command"]
     assert "shell" not in captured["kwargs"]
-    assert captured["kwargs"]["timeout"] == 1800
+    assert captured["kwargs"]["timeout"] == 900\n\n\ndef test_render_service_stops_ffmpeg_after_configured_timeout(monkeypatch, tmp_path):\n    source = tmp_path / "source.mp4"\n    source.write_bytes(b"source")\n    destination = tmp_path / "output.mp4"\n\n    def timeout_run(command, **kwargs):\n        assert kwargs["timeout"] == 17\n        raise video_factory.subprocess.TimeoutExpired(command, kwargs["timeout"])\n\n    monkeypatch.setattr(video_factory.shutil, "which", lambda name: "/usr/bin/ffmpeg")\n    monkeypatch.setattr(video_factory.subprocess, "run", timeout_run)\n    import pytest\n    with pytest.raises(RuntimeError, match="melewati batas waktu 17 detik"):\n        video_factory.render_video_file(source, destination, "9:16", timeout_seconds=17)
 
 
 def test_render_api_creates_job_and_output(monkeypatch, tmp_path):
@@ -37,7 +37,7 @@ def test_render_api_creates_job_and_output(monkeypatch, tmp_path):
     monkeypatch.setattr(main, "MEDIA_ROOT", tmp_path / "media")
     monkeypatch.setattr(main.shutil, "which", lambda name: "/usr/bin/ffmpeg")
 
-    def fake_render(source, destination, aspect_ratio, voiceover=None):
+    def fake_render(source, destination, aspect_ratio, voiceover=None, timeout_seconds=1800):\n        assert timeout_seconds == main.settings.render_job_timeout_seconds
         assert source.is_file()
         assert aspect_ratio == "9:16"
         if voiceover is not None:
