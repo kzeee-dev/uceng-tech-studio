@@ -533,7 +533,10 @@ def process_render_job(job_id: int, media_id: int, aspect_ratio: str, audio_medi
                         raise RuntimeError("File voice-over tidak tersedia pada workspace ini.")
                     voiceover = workdir / f"voiceover{Path(audio_row['original_name']).suffix.lower() or '.mp3'}"
                     storage.download_to_path(audio_row["stored_name"], voiceover)
-                render_video_file(\n                    source, destination, aspect_ratio, voiceover,\n                    timeout_seconds=settings.render_job_timeout_seconds,\n                )
+                render_video_file(
+                    source, destination, aspect_ratio, voiceover,
+                    timeout_seconds=settings.render_job_timeout_seconds,
+                )
                 size_bytes = destination.stat().st_size
                 output_media_id = _reserve_media_asset(
                     owner_id, f"uceng-render-{job_id}.mp4", output_key, "video", "video/mp4", size_bytes
