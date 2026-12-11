@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     render_requests_per_minute: int = 2
     render_requests_per_day: int = 20
     render_concurrent_jobs_per_user: int = 2
+    render_job_timeout_seconds: int = 1800
     tts_requests_per_minute: int = 4
     tts_requests_per_day: int = 40
     s3_bucket: str = ""
@@ -121,10 +122,11 @@ def validate_runtime_settings() -> None:
         settings.render_requests_per_minute,
         settings.render_requests_per_day,
         settings.render_concurrent_jobs_per_user,
+        settings.render_job_timeout_seconds,
         settings.tts_requests_per_minute,
         settings.tts_requests_per_day,
     )):
-        problems.append("Storage and API usage budgets must all be positive")
+        problems.append("Storage, API usage, and render time budgets must all be positive")
 
     if problems:
         raise RuntimeError("Invalid production configuration: " + "; ".join(problems))
@@ -159,8 +161,12 @@ def validate_worker_settings() -> None:
         problems.append("Worker S3_ENDPOINT_URL must be a valid HTTPS URL")
     if bool(settings.s3_access_key_id.strip()) != bool(settings.s3_secret_access_key.strip()):
         problems.append("Worker S3 credentials must be configured together")
-    if settings.media_storage_quota_bytes <= 0 or settings.render_concurrent_jobs_per_user <= 0:
-        problems.append("Worker media and render limits must be positive")
+    if (
+        settings.media_storage_quota_bytes <= 0
+        or settings.render_concurrent_jobs_per_user <= 0
+        or settings.render_job_timeout_seconds <= 0
+    ):
+        problems.append("Worker media, render concurrency, and render time limits must be positive")
     if os.getenv("MIGRATION_DATABASE_URL", "").strip():
         problems.append("MIGRATION_DATABASE_URL must not be present in the worker environment")
 
