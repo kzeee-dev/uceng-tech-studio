@@ -39,7 +39,7 @@ This is an interim **single-instance SQLite isolation model**, not the final pro
 
 ## Verification status — AUTOMATED CI PASS; REAL SUPABASE E2E PENDING
 
-- Latest full verification: run `48599272145` on commit `15c119fc9a0baf97319bcb6eef6e5c1fe304bda7`; backend `131 passed, 3 warnings`, frontend PASS, clean source package PASS, backend Docker image build PASS, and non-root API container smoke test PASS including UID `10001` verification. PostgreSQL tests also verify runtime roles cannot be superusers, bypass RLS, own schema/tables, or create schema objects. Artifact `uceng-tech-studio-v0.5.0` uploaded (318,545 bytes). [Latest CI run](https://github.com/kzeee-dev/uceng-tech-studio/actions/runs/48599272145).
+- Latest full verification: run `48599890267` on commit `8e833a57dd34d86b64deea3013325ee6e5531054`; backend PASS, frontend PASS, clean source package PASS, backend Docker image build PASS, and non-root API container smoke test PASS including UID `10001` verification. PostgreSQL tests also verify runtime roles cannot be superusers, bypass RLS, own schema/tables, or create schema objects. Artifact `uceng-tech-studio-v0.5.0` uploaded (318,636 bytes; SHA-256 `5643f2f382330a21f90b543601c2f02e4e1b94e6cce30595d0cccc7d5d3901a9`). [Latest CI run](https://github.com/kzeee-dev/uceng-tech-studio/actions/runs/48599890267).
 - Production CORS allowlist is now environment-configurable with `CORS_ALLOWED_ORIGINS`; localhost remains the development default. The exact deployed origin still needs configuration and verification.
 - No real Supabase project credentials have been configured or tested.
 - No real two-account end-to-end test has been performed.
