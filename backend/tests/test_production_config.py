@@ -158,3 +158,4 @@ def test_worker_entrypoint_checks_runtime_database_role_before_processing(monkey
     monkeypatch.setattr(render_worker, "process_next_render_job", stop_after_start)
     render_worker.run_forever()
     assert calls == ["verified"]
+\n\n\ndef test_production_configuration_rejects_nonpositive_render_time_budget(monkeypatch):\n    _configure_valid_production(monkeypatch)\n    monkeypatch.setattr(settings, "render_job_timeout_seconds", 0)\n    with pytest.raises(RuntimeError, match="render time budgets"):\n        validate_runtime_settings()\n\n\ndef test_worker_production_configuration_rejects_nonpositive_render_time_budget(monkeypatch):\n    _configure_valid_worker(monkeypatch)\n    monkeypatch.setattr(settings, "render_job_timeout_seconds", 0)\n    with pytest.raises(RuntimeError, match="render time limits"):\n        validate_worker_settings()\n
