@@ -448,7 +448,7 @@ async def upload_media(request: Request, file: UploadFile = File(...)):
     storage = get_media_storage(MEDIA_ROOT)
     stored_name = tenant_object_key(request.state.user.id, str(uuid4()), suffix)
     mime_type = file.content_type or "application/octet-stream"
-    sha256 = sha256_stream(upload_stream)
+    sha256 = await run_in_threadpool(sha256_stream, upload_stream)
     media_id = _reserve_media_asset(
         request.state.user.id, original_name, stored_name, media_type, mime_type, size_bytes, sha256
     )
@@ -541,10 +541,12 @@ def process_render_job(job_id: int, media_id: int, aspect_ratio: str, audio_medi
                     timeout_seconds=settings.render_job_timeout_seconds,
                 )
                 size_bytes = destination.stat().st_size
-                output_media_id = _reserve_media_asset(
-                    owner_id, f"uceng-render-{job_id}.mp4", output_key, "video", "video/mp4", size_bytes
-                )
                 with destination.open("rb") as output_stream:
+                    output_sha256 = sha256_stream(output_stream)
+                    output_media_id = _reserve_media_asset(
+                        owner_id, f"uceng-render-{job_id}.mp4", output_key,
+                        "video", "video/mp4", size_bytes, output_sha256,
+                    )
                     storage.put_stream(output_key, output_stream, "video/mp4")
             with core_database_connection() as conn:
                 conn.execute(
@@ -776,7 +778,7 @@ async def create_voiceover(payload: TTSRequest, request: Request):
             await synthesize_voice(text_value, payload.voice, destination)
             size_bytes = destination.stat().st_size
             with destination.open("rb") as digest_stream:
-                sha256 = sha256_stream(digest_stream)
+                sha256 = await run_in_threadpool(sha256_stream, digest_stream)
             media_id = _reserve_media_asset(
                 request.state.user.id, f"voiceover-{payload.voice}.mp3",
                 stored_name, "audio", "audio/mpeg", size_bytes, sha256,
