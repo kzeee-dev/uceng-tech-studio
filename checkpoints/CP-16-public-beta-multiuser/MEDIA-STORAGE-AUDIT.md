@@ -34,6 +34,21 @@ Automated CI and disposable PostgreSQL tests do not replace provider-backed stag
 7. Configure backups and complete a restore drill for both PostgreSQL and object storage metadata/objects.
 8. Add compute-time budgets, AI token/cost metering, distributed abuse controls, monitoring, and alerting.
 
+
+## Read-only bucket inventory tool — implemented, not yet provider-verified
+
+A first operational inventory command is available at `backend/scripts/media_storage_inventory.py`. It requires a dedicated `MEDIA_AUDIT_DATABASE_URL` with approved cross-tenant read access plus the private bucket's read/list permissions. It compares every non-empty `media_assets.stored_name` against paginated bucket keys, reports missing database objects, orphan bucket objects, and object-size mismatches, and writes a JSON report. It is intentionally read-only: it never deletes objects or database rows.
+
+Run from the backend environment:
+
+```bash
+MEDIA_AUDIT_DATABASE_URL="$MEDIA_AUDIT_DATABASE_URL" S3_BUCKET="$S3_BUCKET" python scripts/media_storage_inventory.py
+```
+
+Optional settings: `S3_ENDPOINT_URL`, `S3_REGION`, paired `S3_ACCESS_KEY_ID`/`S3_SECRET_ACCESS_KEY`, and `MEDIA_AUDIT_REPORT`.
+
+**Important limitations:** this is an inventory/size audit, not a checksum verifier. The current `media_assets` schema does not persist a trusted SHA-256 digest, so end-to-end integrity comparison cannot be honestly claimed yet. Provider-side checksum fields may be recorded in the report only after a future schema extension. The command has not been run against a real provider because no bucket or production credentials exist. Do not grant this audit identity to the API or worker. Do not delete orphan objects based on a single scan; require a second scan after a retention window and an approval-gated deletion workflow.
+
 ## Security and migration rules
 
 - Keep the object bucket private. Do not grant public ACLs or use public object URLs.
