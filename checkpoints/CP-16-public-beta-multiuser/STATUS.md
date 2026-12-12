@@ -39,7 +39,7 @@ This is an interim **single-instance SQLite isolation model**, not the final pro
 
 ## Verification status — AUTOMATED CI PASS; REAL SUPABASE E2E PENDING
 
-- Latest full verification: run `48599890267` on commit `8e833a57dd34d86b64deea3013325ee6e5531054`; backend PASS, frontend PASS, clean source package PASS, backend Docker image build PASS, and non-root API container smoke test PASS including UID `10001` verification. PostgreSQL tests also verify runtime roles cannot be superusers, bypass RLS, own schema/tables, or create schema objects. Artifact `uceng-tech-studio-v0.5.0` uploaded (318,636 bytes; SHA-256 `5643f2f382330a21f90b543601c2f02e4e1b94e6cce30595d0cccc7d5d3901a9`). [Latest CI run](https://github.com/kzeee-dev/uceng-tech-studio/actions/runs/48599890267).
+- Latest full verification: run `48814245826` on commit `1664d7e6c7f37ec9c4990053b64cb57314da7a80`; frontend build PASS, backend pytest PASS (including media inventory mismatch/legacy regression), clean source package PASS, backend Docker image build PASS, non-root API container smoke test PASS, and artifact upload PASS. All three jobs (`frontend`, `backend`, `package`) completed successfully. [Latest CI run](https://github.com/kzeee-dev/uceng-tech-studio/actions/runs/48814245826).
 - Production CORS allowlist is now environment-configurable with `CORS_ALLOWED_ORIGINS`; localhost remains the development default. The exact deployed origin still needs configuration and verification.
 - No real Supabase project credentials have been configured or tested.
 - No real two-account end-to-end test has been performed.
@@ -60,9 +60,9 @@ Do not announce the app as public-beta ready or invite testers until backend tes
 
 - Select a managed PostgreSQL provider, region, and production deployment plan; no provider is selected.
 - Run real Supabase registration/login and two-account E2E against a staging deployment.
-- Select and configure the actual private S3-compatible provider/bucket, enable lifecycle and backup controls, and implement checksum verification plus bucket-wide orphan inventory; per-tenant stale upload reservations older than 24 hours are already reconciled on authenticated API activity.
-- Deploy/supervise the durable PostgreSQL render worker and validate concurrency, restart recovery, idempotency, retry limits, and output cleanup.
-- Add render compute-time budgets, AI token/cost metering, distributed abuse controls, and alerting; request-rate budgets and per-account active-render ceilings are implemented.
+- Select and configure the actual private S3-compatible provider/bucket; enable lifecycle and backup controls; run the implemented read-only bucket inventory/checksum audit with a dedicated cross-tenant audit identity. Per-tenant stale upload reservations older than 24 hours are already reconciled on authenticated API activity.
+- Deploy/supervise the durable PostgreSQL render worker and validate concurrency, restart recovery, idempotency, bounded retry behavior, and output cleanup. Per-account active-render concurrency caps are already implemented.
+- Add render compute-time budgets, AI token/cost metering, distributed abuse controls, and operational alerting; persistent request-rate budgets and per-account active-render ceilings are implemented.
 - Configure backups and complete a restore drill.
 - Design a verified, approval-gated migration path for the existing local owner's SQLite data.
 
@@ -156,3 +156,11 @@ Do not announce the app as public-beta ready or invite testers until backend tes
 - Latest full GitHub Actions run `48712900878` on commit `6c20d5a488b663443ad2c4f0ca4c9ca1a2ccce50` completed successfully: backend, frontend, and package jobs all PASS. Package artifact `uceng-tech-studio-v0.5.0`: 322,221 bytes; Docker image build and non-root API smoke test passed.
 - Reconciled the deployment, media audit, and persistence architecture documents with migration `0007_media_sha256` and the implemented read-only streamed SHA-256 inventory. Legacy NULL checksums are clearly documented as unverified.
 - No production provider was provisioned or contacted. Remaining CP-16E work still requires explicit provider selection/configuration and staging credentials; do not publish the beta or migrate local owner data.
+
+
+## CP-16D follow-up — checksum audit test and full package verification
+
+- Extracted the inventory comparison into a pure, read-only `audit_objects` helper and added regression coverage for matching checksums, checksum mismatch, legacy NULL checksum, missing database object, and orphan bucket object.
+- Commit: `1664d7e6c7f37ec9c4990053b64cb57314da7a80` (`Test read-only media inventory checksum findings`).
+- Full CI run `48814245826` completed successfully across frontend, backend, Docker build, non-root API smoke test, and artifact upload.
+- This verifies deterministic test behavior only; the inventory has not been run against a real S3-compatible provider.

@@ -19,7 +19,7 @@
 
 ## Automated verification
 
-The latest completed CI run at the time of this checkpoint is [run 48712900878](https://github.com/kzeee-dev/uceng-tech-studio/actions/runs/48712900878). Backend, frontend, and package jobs all passed. The package job built the backend container and passed its non-root API smoke test, including UID 10001 verification. The uploaded `uceng-tech-studio-v0.5.0` artifact is 322,221 bytes.
+The latest completed CI run is [run 48814245826](https://github.com/kzeee-dev/uceng-tech-studio/actions/runs/48814245826), on commit `1664d7e6c7f37ec9c4990053b64cb57314da7a80`. Frontend, backend, and package jobs all passed. The package job built the backend container, passed its non-root API smoke test, and uploaded the source artifact. The backend suite includes a regression test for checksum mismatch, legacy NULL checksums, missing database objects, and orphan bucket objects.
 
 Automated CI and disposable PostgreSQL tests do not replace provider-backed staging validation. No real Supabase project, managed PostgreSQL instance, S3 bucket, or production worker deployment has been configured or tested.
 
