@@ -18,6 +18,7 @@ from app.render_worker import process_next_render_job
 from app.config import settings
 from app.style_engine import ChannelIdentityRequest, get_channel_identity, save_channel_identity
 from app.rate_limits import enforce_usage_limit
+from scripts.media_storage_inventory import begin_read_only_transaction
 
 POSTGRES_URL = os.getenv("TEST_POSTGRES_URL", "")
 pytestmark = pytest.mark.skipif(not POSTGRES_URL, reason="TEST_POSTGRES_URL is not configured")
@@ -380,3 +381,17 @@ def test_postgres_tenant_migration_refuses_nonempty_legacy_schema():
         with admin_engine.begin() as connection:
             connection.execute(text(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE'))
         admin_engine.dispose()
+
+
+
+def test_media_inventory_database_transaction_is_read_only():
+    engine = create_engine(POSTGRES_URL, pool_pre_ping=True)
+    try:
+        with engine.connect() as connection:
+            with connection.begin():
+                begin_read_only_transaction(connection)
+                assert connection.execute(text("SHOW transaction_read_only")).scalar_one() in ("on", True)
+                with pytest.raises(DBAPIError):
+                    connection.execute(text("CREATE TEMP TABLE media_audit_write_probe (id INTEGER)"))
+    finally:
+        engine.dispose()
