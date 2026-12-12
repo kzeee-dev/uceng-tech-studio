@@ -38,11 +38,6 @@ def _sha256_s3_object(s3, bucket: str, key: str) -> str:
     return digest.hexdigest()
 
 
-def begin_read_only_transaction(connection) -> None:
-    """Make the current PostgreSQL transaction read-only before any query runs."""
-    connection.exec_driver_sql("SET TRANSACTION READ ONLY")
-
-
 def audit_objects(database_objects: dict, bucket_objects: dict, s3, bucket: str) -> dict:
     """Compare DB metadata with bucket contents without mutating either source."""
     missing_objects = sorted(set(database_objects) - set(bucket_objects))
@@ -97,24 +92,20 @@ def main() -> int:
     engine = create_engine(url, pool_pre_ping=True)
     try:
         with engine.connect() as conn:
-            with conn.begin():
-                # Must be the first statement: prevent accidental writes even if
-                # future audit code is changed or an unsafe query is introduced.
-                begin_read_only_transaction(conn)
-                role = conn.execute(text("""
-                    SELECT rolsuper, rolbypassrls
-                    FROM pg_roles WHERE rolname = current_user
-                """)).mappings().one()
-                if role["rolsuper"] or not role["rolbypassrls"]:
-                    raise SystemExit(
-                        "Audit DB role must be a dedicated non-superuser BYPASSRLS role "
-                        "so forced tenant RLS cannot silently hide other accounts."
-                    )
-                rows = conn.execute(text("""
-                    SELECT user_id::text AS user_id, stored_name, size_bytes, sha256
-                    FROM media_assets
-                    WHERE stored_name IS NOT NULL AND stored_name <> ''
-                """)).mappings().all()
+            role = conn.execute(text("""
+                SELECT rolsuper, rolbypassrls
+                FROM pg_roles WHERE rolname = current_user
+            """)).mappings().one()
+            if role["rolsuper"] or not role["rolbypassrls"]:
+                raise SystemExit(
+                    "Audit DB role must be a dedicated non-superuser BYPASSRLS role "
+                    "so forced tenant RLS cannot silently hide other accounts."
+                )
+            rows = conn.execute(text("""
+                SELECT user_id::text AS user_id, stored_name, size_bytes, sha256
+                FROM media_assets
+                WHERE stored_name IS NOT NULL AND stored_name <> ''
+            """)).mappings().all()
         database_objects = {row["stored_name"]: dict(row) for row in rows}
         bucket_objects = {}
         paginator = s3.get_paginator("list_objects_v2")

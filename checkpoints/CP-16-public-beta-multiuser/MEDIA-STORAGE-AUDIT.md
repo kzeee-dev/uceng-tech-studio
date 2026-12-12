@@ -37,7 +37,7 @@ Automated CI and disposable PostgreSQL tests do not replace provider-backed stag
 
 ## Read-only bucket inventory tool — implemented, not yet provider-verified
 
-A read-only operational inventory command is available at `backend/scripts/media_storage_inventory.py`. Its PostgreSQL work is enclosed in an explicit `SET TRANSACTION READ ONLY` transaction before the first query, so database writes are rejected at the server. It requires a dedicated `MEDIA_AUDIT_DATABASE_URL` with approved cross-tenant read access plus the private bucket's read/list/get permissions. It compares every non-empty `media_assets.stored_name` against paginated bucket keys, reports missing database objects, orphan bucket objects, object-size mismatches, and SHA-256 mismatches for rows with a persisted digest, and writes a JSON report. It is intentionally read-only: it never deletes objects or database rows.
+A read-only operational inventory command is available at `backend/scripts/media_storage_inventory.py`. It requires a dedicated `MEDIA_AUDIT_DATABASE_URL` with approved cross-tenant read access plus the private bucket's read/list/get permissions. It compares every non-empty `media_assets.stored_name` against paginated bucket keys, reports missing database objects, orphan bucket objects, object-size mismatches, and SHA-256 mismatches for rows with a persisted digest, and writes a JSON report. It is intentionally read-only: it never deletes objects or database rows.
 
 Run from the backend environment:
 

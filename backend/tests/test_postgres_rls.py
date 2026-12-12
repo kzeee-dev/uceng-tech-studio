@@ -392,6 +392,7 @@ def test_media_inventory_database_transaction_is_read_only():
                 begin_read_only_transaction(connection)
                 assert connection.execute(text("SHOW transaction_read_only")).scalar_one() in ("on", True)
                 with pytest.raises(DBAPIError):
-                    connection.execute(text("CREATE TEMP TABLE media_audit_write_probe (id INTEGER)"))
+                    with connection.begin_nested():
+                        connection.execute(text("CREATE TEMP TABLE media_audit_write_probe (id INTEGER)"))
     finally:
         engine.dispose()
