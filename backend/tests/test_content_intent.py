@@ -357,3 +357,63 @@ def test_shared_set_prop_text_is_not_assigned_as_character_custody():
     result = _screenplay_bibles(scenes)
     assert result["prop_continuity_ledger"] == []
     assert not any("Penguasaan properti" in warning for warning in result["continuity_warnings"])
+
+
+def test_screenplay_export_uses_real_newlines_and_complete_dialogue_coverage():
+    payload = MusePackRequest(
+        title="Uji coverage", topic="naskah film drama fiksi",
+        content_format="youtube_long", duration_seconds=90, narration_only="",
+        content_mode="fictional_screenplay", narrative_style_id="narrative.cinematic",
+        visual_profile_id="visual.cinematic_film", scenes=[MuseScene(
+            scene_number=1, duration_seconds=90, narration="",
+            dialogue_turns=[
+                {"speaker":"MIN-JUN","line":"Kau terlambat.","delivery":"dingin"},
+                {"speaker":"JI-HYUN","line":"Aku datang.","delivery":"gugup"},
+                {"speaker":"MIN-JUN","line":"Duduklah.","delivery":"tegas"},
+            ],
+            character_actions="Min-jun berdiri di pintu; Ji-hyun duduk di kursi.",
+            visual_direction="INT. Hanok — siang.",
+            shot_list=[{"shot":"wide_master","framing":"wide","subject":"keduanya","purpose":"Establish ruangan"}],
+        )],
+    )
+    result = create_muse_pack(payload)
+    block = result["muse_prompt"]
+    scene = result["scene_directions"][0]
+    assert "\\nSCENE 1" not in block
+    assert "\\nSHOT LIST:" not in block
+    assert "SHOT LIST:\n-" in block
+    assert sum(1 for item in scene["shot_list"] if item["shot"] == "listener_reaction") == 3
+    assert any(item.get("subject") == "JI-HYUN" and item["shot"] == "listener_reaction" for item in scene["shot_list"])
+    assert any(item.get("subject") == "MIN-JUN" and item["shot"] == "listener_reaction" for item in scene["shot_list"])
+
+
+def test_screenplay_asset_prompt_renders_structured_blocking_as_prose():
+    scene = _direct_scene({
+        "scene_number": 1, "narration": "",
+        "dialogue_turns": [{"speaker":"MIN-JUN","line":"Duduklah."},{"speaker":"JI-HYUN","line":"Baik."}],
+        "character_actions": "[{'character_id': 'JI-HYUN', 'blocking': 'Meremas tali tas kain', 'expression': 'Gugup', 'reaction': 'Menatap Min-jun'}, {'character_id': 'MIN-JUN', 'blocking': 'Melempar map ke meja', 'expression': 'Dingin'}]",
+        "visual_direction": "INT. Ruang kerja Hanok — siang.",
+        "character_profiles": [{"name":"MIN-JUN","appearance":"Jas abu-abu"},{"name":"JI-HYUN","appearance":"Mantel krem"}],
+    }, {}, 0, 1, "fictional_screenplay")
+    asset = _direct_asset_brief(scene, 0, "fictional_screenplay")
+    prompt = asset["generation_or_capture_prompt"]
+    assert "character_id" not in prompt
+    assert "blocking':" not in prompt
+    assert "Meremas tali tas kain" in prompt
+    assert "Melempar map ke meja" in prompt
+    assert "bukan pengganti rangkaian shot" in prompt
+
+
+def test_fictional_screenplay_canvas_uses_selected_cinematic_film_profile():
+    payload = MusePackRequest(
+        title="Film 16:9", topic="naskah film drama fiksi",
+        content_format="youtube_long", duration_seconds=60, narration_only="",
+        content_mode="fictional_screenplay", narrative_style_id="narrative.cinematic",
+        visual_profile_id="visual.cinematic_film",
+        channel_identity={"locked_fields":["canvas"],"default_canvas_ratio":"9:16"},
+        scenes=[MuseScene(scene_number=1,duration_seconds=60,narration="",
+            dialogue_turns=[{"speaker":"A","line":"Halo."}],
+            visual_direction="INT. Ruang — malam.")],
+    )
+    result = create_muse_pack(payload)
+    assert result["canvas_spec"]["aspect_ratio"] == "16:9"

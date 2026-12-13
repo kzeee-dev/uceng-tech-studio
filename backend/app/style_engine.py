@@ -1,6 +1,7 @@
 """Context-aware content style catalog and manual Muse production-pack export."""
 from __future__ import annotations
 
+import ast
 import json
 import re
 from pathlib import Path
@@ -333,6 +334,41 @@ def _screenplay_bibles(scenes: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _readable_scene_actions(value: Any) -> str:
+    """Render structured blocking as production prose instead of Python repr."""
+    parsed = value
+    if isinstance(value, str):
+        raw = value.strip()
+        if raw.startswith(("[", "{")):
+            try:
+                parsed = json.loads(raw)
+            except (json.JSONDecodeError, TypeError):
+                try:
+                    parsed = ast.literal_eval(raw)
+                except (ValueError, SyntaxError):
+                    parsed = value
+    if isinstance(parsed, dict):
+        parsed = [parsed]
+    if isinstance(parsed, list):
+        rendered = []
+        for item in parsed:
+            if not isinstance(item, dict):
+                text = _clean_text(item, 500)
+                if text:
+                    rendered.append(text)
+                continue
+            character = _clean_text(item.get("character") or item.get("character_id") or item.get("name"), 100)
+            details = []
+            for key, label in (("blocking", "aksi"), ("expression", "ekspresi"), ("reaction", "reaksi")):
+                text = _clean_text(item.get(key), 350)
+                if text:
+                    details.append(f"{label}: {text}")
+            if details:
+                rendered.append((character + " — " if character else "") + "; ".join(details))
+        return " ".join(rendered)[:1800]
+    return _clean_text(parsed, 1800)
+
+
 def _default_dialogue_shot_list(scene: dict[str, Any]) -> list[dict[str, str]]:
     turns = [turn for turn in scene.get("dialogue_turns", []) if isinstance(turn, dict) and _clean_text(turn.get("speaker"), 100)]
     speakers = list(dict.fromkeys(_clean_text(turn.get("speaker"), 100) for turn in turns))
@@ -426,8 +462,14 @@ def _direct_scene(scene: dict[str, Any], profile: dict[str, Any], index: int, to
     lighting = profile.get("background", {}).get("lighting", "natural_context_matched")
     density = profile.get("background", {}).get("density", "medium")
     shot_list = scene.get("shot_list") if isinstance(scene.get("shot_list"), list) and scene.get("shot_list") else []
-    if content_mode == "fictional_screenplay" and not shot_list:
-        shot_list = _default_dialogue_shot_list(scene)
+    if content_mode == "fictional_screenplay":
+        generated_coverage = _default_dialogue_shot_list(scene)
+        # Keep authored shots, but always append per-turn dialogue/reaction coverage.
+        if shot_list:
+            generated_coverage = [item for item in generated_coverage if item.get("shot") != "master_two_shot"]
+        existing = {(item.get("shot"), item.get("subject"), item.get("purpose")) for item in shot_list if isinstance(item, dict)}
+        shot_list = shot_list + [item for item in generated_coverage
+                                 if (item.get("shot"), item.get("subject"), item.get("purpose")) not in existing]
     return {
         **scene,
         "shot_list": shot_list,
@@ -465,7 +507,7 @@ def _direct_asset_brief(scene: dict[str, Any], index: int, content_mode: str = '
         shot_notes = "; ".join(_clean_text(item.get("purpose") or item.get("shot"), 220) for item in scene.get("shot_list", []) if isinstance(item, dict))[:700]
         loc = scene.get("location_continuity") if isinstance(scene.get("location_continuity"), dict) else {}
         loc_text = _clean_text(loc.get("name") or scene.get("visual_direction"), 400)
-        actions = _clean_text(scene.get("character_actions"), 700)
+        actions = _readable_scene_actions(scene.get("character_actions"))
         profiles = scene.get("character_profiles", [])
         cast_text = "; ".join(_clean_text(item.get("name"), 80) + ": " + _clean_text(item.get("appearance"), 180) for item in profiles if isinstance(item, dict))[:700]
         costume_text = "; ".join(_clean_text(item.get("character"), 80) + " memakai " + _clean_text(item.get("costume"), 180) for item in scene.get("costume_props", []) if isinstance(item, dict))[:500]
@@ -487,7 +529,7 @@ def _direct_asset_brief(scene: dict[str, Any], index: int, content_mode: str = '
         coverage = ("Gunakan master two-shot, over-the-shoulder, shot-reverse-shot, serta reaction close-up untuk karakter yang hadir."
                     if has_multiple_characters else
                     "Gunakan single-character framing, close-up ekspresi, detail insert, dan perubahan blocking; jangan menambahkan lawan bicara atau reaction shot karakter yang tidak hadir.")
-        prompt = ("Buat still film fiksi orisinal dengan rasio kanvas proyek untuk SCENE " + str(scene.get("scene_number")) + ". Adegan spesifik: " + _clean_text(scene.get("visual_direction"), 700) + ". Aksi/blocking: " + actions + ". Lokasi: " + loc_text + ". Pemeran/penampilan: " + (cast_text or "gunakan pemeran rekaan konsisten yang sudah ditetapkan pada continuity bible") + ". Kostum: " + (costume_text or "jangan mengubah kostum yang telah terlihat pada scene sebelumnya") + ". Properti: " + (prop_text or "pertahankan properti yang sudah ditetapkan; jangan menambah objek penting tanpa dasar screenplay") + ". Shot yang harus diambil: " + (shot_notes or coverage) + ". " + coverage + " Jangan membuat poster. Tanpa teks, logo, watermark, UI, infografik, aktor nyata, atau karakter/IP yang sudah ada.")
+        prompt = ("Buat satu still film fiksi orisinal dengan rasio kanvas proyek untuk SCENE " + str(scene.get("scene_number")) + ". Pilih satu momen representatif dari adegan; still ini bukan pengganti rangkaian shot atau shot-reverse-shot. Adegan spesifik: " + _clean_text(scene.get("visual_direction"), 700) + ". Aksi/blocking: " + actions + ". Lokasi: " + loc_text + ". Pemeran/penampilan: " + (cast_text or "gunakan pemeran rekaan konsisten yang sudah ditetapkan pada continuity bible") + ". Kostum: " + (costume_text or "jangan mengubah kostum yang telah terlihat pada scene sebelumnya") + ". Properti: " + (prop_text or "pertahankan properti yang sudah ditetapkan; jangan menambah objek penting tanpa dasar screenplay") + ". Panduan cakupan dialog untuk produksi video: " + (shot_notes or coverage) + ". " + coverage + " Jangan membuat poster. Tanpa teks, logo, watermark, UI, infografik, aktor nyata, atau karakter/IP yang sudah ada.")
         verification = "Pastikan visual menunjukkan adegan yang dimainkan dan mendukung dialog; cek konsistensi pemeran dan jangan meniru aktor atau adegan berhak cipta."
         priority = "high"
     elif film_topic or _has_any_term(source, ("drakor", "drama korea", "k-drama", "serial korea", "the glory", "film drama")):
@@ -585,7 +627,7 @@ def _scene_prompt_block(scene: dict[str, Any]) -> str:
     parts = [
         f"SCENE {scene['scene_number']} ({scene['duration_seconds']}s)",
         f"NARASI / VOICE-OVER: {scene.get('narration', '') or 'Tidak ada voice-over.'}",
-        "DIALOG ANTARKARAKTER: " + ("\\n".join(
+        "DIALOG ANTARKARAKTER: " + ("\n".join(
             f"{turn.get('speaker', 'TOKOH')}: {turn.get('line', '')} ({turn.get('delivery', '')})"
             for turn in scene.get("dialogue_turns", [])
         ) or "Tidak ada dialog."),
@@ -594,7 +636,7 @@ def _scene_prompt_block(scene: dict[str, Any]) -> str:
     if scene.get("content_mode") == "fictional_screenplay":
         parts.append("PERFORMA DIALOG: Semua dialog diucapkan langsung oleh karakter yang terlihat; tidak ada monolog batin, voice-over, atau narator. Potong ke reaksi pendengar setelah setiap giliran dialog.")
     if scene.get("shot_list"):
-        parts.append("SHOT LIST:\\n" + "\\n".join(
+        parts.append("SHOT LIST:\n" + "\n".join(
             f"- {item.get('shot', 'shot')} | {item.get('framing', '')} | {item.get('subject', '')} | {item.get('purpose', '')}"
             for item in scene.get("shot_list", []) if isinstance(item, dict)
         ))
@@ -615,7 +657,7 @@ def _scene_prompt_block(scene: dict[str, Any]) -> str:
     ])
     if scene.get("production_warnings"):
         parts.append("PERINGATAN PRODUKSI: " + " ".join(scene["production_warnings"]))
-    return "\\n".join(parts)
+    return "\n".join(parts)
 
 
 @router.post("/api/production/muse-pack")
@@ -647,6 +689,9 @@ def create_muse_pack(payload: MusePackRequest):
         effective_visual["subtitle"]["channel_rule"] = subtitle_rule
     if "canvas" in locked_fields and identity.get("default_canvas_ratio"):
         effective_visual["canvas"]["aspect_ratio"] = identity["default_canvas_ratio"]
+    # An explicitly selected cinematic-film profile is a project-level format choice.
+    if content_mode == "fictional_screenplay" and visual.get("canvas", {}).get("aspect_ratio"):
+        effective_visual["canvas"]["aspect_ratio"] = visual["canvas"]["aspect_ratio"]
     if "branding" in locked_fields:
         effective_visual.setdefault("branding", {})
         effective_visual["branding"].update({
