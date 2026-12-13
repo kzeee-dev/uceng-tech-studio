@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "catalog_id": "uceng.visual_profiles.id",
-  "count": 15,
+  "count": 16,
   "profiles": [
     {
       "id": "visual.ai_tech_cinematic",
@@ -843,6 +843,63 @@
         "intro_outro": "minimal"
       },
       "compatibility_note": "These are production directions. Muse may not expose every control; confirm output manually."
+    },
+    {
+      "id": "visual.cinematic_film",
+      "name": "Cinematic Film · 16:9",
+      "category": "entertainment",
+      "canvas": {
+        "aspect_ratio": "16:9",
+        "safe_zone": "platform_safe",
+        "composition": "cinematic_widescreen_character_focus"
+      },
+      "background": {
+        "environment": "cinematic_film_location_and_production_design",
+        "lighting": "motivated_cinematic_lighting",
+        "texture": "restrained",
+        "realism": "realistic_unless_concept_requires_graphic",
+        "density": "low_to_medium"
+      },
+      "subtitle": {
+        "mode": "clean_dialogue_caption",
+        "font": "modern_readable",
+        "weight": "bold",
+        "color": "white",
+        "highlight": "subtle_warm_accent",
+        "position": "lower_safe",
+        "max_lines": 2,
+        "outline": "dark_contrast",
+        "animation": "subtle_and_readable"
+      },
+      "color": {
+        "grading": "cinematic_film_grade_matched_to_scene",
+        "contrast": "high",
+        "palette": "adapt_to_channel_identity"
+      },
+      "motion": {
+        "camera": [
+          "slow",
+          "dolly",
+          "push_in",
+          "restrained_tracking"
+        ],
+        "cut_rhythm": "scene_emotion_driven",
+        "transitions": [
+          "clean_cut",
+          "short_dissolve"
+        ]
+      },
+      "audio": {
+        "music_mood": "cinematic_score_matched_to_emotion",
+        "voice_priority": "very_high",
+        "music_level_note": "duck music under narration; never mask speech",
+        "sfx": "selective"
+      },
+      "branding": {
+        "watermark": "respect_channel_identity",
+        "intro_outro": "minimal"
+      },
+      "compatibility_note": "Gunakan untuk film/drama fiksi. Pertahankan kontinuitas karakter, kostum, lokasi, dan pencahayaan; jangan meniru identitas visual karya tertentu. Periksa kontrol yang benar-benar tersedia di Muse."
     }
   ]
 }
