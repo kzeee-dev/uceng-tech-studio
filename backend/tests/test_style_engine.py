@@ -494,7 +494,7 @@ def test_screenplay_pack_creates_moving_video_coverage_and_preserves_full_dialog
     assert any(long_line in item["generation_or_capture_prompt"] for item in assets)
     assert "shot-reverse-shot" in result["muse_prompt"]
     assert result["production_gate"]["blocked"] is False
-    assert "SCENE 1 (20s)\\nNARASI" in result["muse_prompt"]
+    assert "SCENE 1 (20s)\nNARASI" in result["muse_prompt"]
 
 
 def test_screenplay_pack_blocks_explicit_character_identity_conflict():
