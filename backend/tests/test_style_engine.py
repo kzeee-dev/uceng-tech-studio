@@ -200,7 +200,7 @@ def test_context_recommender_returns_neutral_fallback_for_unknown_topic():
 
     result = recommend_styles(StyleRecommendationRequest(topic="Topik yang sangat umum tanpa kata kunci spesifik"))
     assert result["recommendations"]
-    assert result["recommendations"][0]["domain"] == "general_technology"
+    assert result["recommendations"][0]["domain"] == "general"
     assert "tidak mengubah pilihan" in result["selection_policy"]
 
 
@@ -379,3 +379,14 @@ def test_cp22_verified_asset_requires_source_and_verification_notes(monkeypatch,
     ))
     assert updated["status"] == "verified"
     assert updated["source_reference"].startswith("https://")
+
+
+def test_channel_identity_defaults_are_not_technology_locked():
+    from app.style_engine import IDENTITY_DEFAULTS, ChannelIdentityRequest
+
+    assert IDENTITY_DEFAULTS["target_audience"] == "penonton Indonesia"
+    assert IDENTITY_DEFAULTS["topic_categories"] == []
+    assert IDENTITY_DEFAULTS["default_narrative_style_id"] == "narrative.classic_documentary"
+    assert IDENTITY_DEFAULTS["default_visual_profile_id"] == "visual.minimalist"
+    request = ChannelIdentityRequest()
+    assert request.target_audience == "penonton Indonesia"
