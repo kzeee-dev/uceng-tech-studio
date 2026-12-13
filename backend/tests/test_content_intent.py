@@ -297,11 +297,12 @@ def test_character_bible_merges_id_and_name_aliases_without_duplicate_profiles()
             "character_id": "min-jun", "name": "Min-jun", "role": "Pengacara",
             "appearance": "Rambut hitam pendek, jas gelap",
             "voice_and_performance": "Bariton tenang", "distinctive_details": "Jam tangan kulit",
-        }]},
+        }], "location_continuity": {"location_id": "office", "name": "Kantor"}},
         {"scene_number": 2, "character_profiles": [{
             "name": "MIN-JUN", "role": "Pengacara",
             "appearance": "", "voice_and_performance": "", "distinctive_details": "",
-        }], "dialogue_turns": [{"speaker": "Min-jun", "line": "Aku kembali."}]},
+        }], "location_continuity": {"location_id": "office", "name": "Kantor"},
+            "dialogue_turns": [{"speaker": "Min-jun", "line": "Aku kembali."}]},
     ]
     result = _screenplay_bibles(scenes)
     assert len(result["character_bible"]) == 1
