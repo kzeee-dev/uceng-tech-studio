@@ -66,7 +66,10 @@ def test_screenplay_visual_director_never_selects_ui_or_archive():
     scene = {
         "scene_number": 1,
         "narration": "",
-        "dialogue_turns": [{"speaker": "A", "line": "Kau di sini.", "delivery": "pelan"}],
+        "dialogue_turns": [
+            {"speaker": "A", "line": "Kau di sini.", "delivery": "pelan"},
+            {"speaker": "B", "line": "Aku datang untuk bicara.", "delivery": "tertahan"},
+        ],
         "character_actions": "Dua karakter berbicara di lorong sekolah.",
         "visual_direction": "Adegan dialog di sekolah pada malam hari.",
     }
