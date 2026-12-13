@@ -63,7 +63,7 @@ class MuseScene(BaseModel):
     on_screen_text: str = Field(default="", max_length=300)
     camera_motion: str = Field(default="controlled_motion", max_length=120)
     transition_out: str = Field(default="clean_cut", max_length=80)
-    audio_notes: str = Field(default="Voice-over tetap dominan.", max_length=500)
+    audio_notes: str = Field(default="Dialog atau voice-over mengikuti jenis konten; musik dan ambience mendukung adegan.", max_length=500)
 
 
 class MusePackRequest(BaseModel):
