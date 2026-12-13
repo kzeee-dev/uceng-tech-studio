@@ -287,3 +287,25 @@ def test_omitted_prop_field_does_not_mean_prop_disappeared():
     ]
     result = _screenplay_bibles(scenes)
     assert not any("Kostum/properti MIN-JUN berubah" in warning for warning in result["continuity_warnings"])
+
+
+
+def test_character_bible_merges_id_and_name_aliases_without_duplicate_profiles():
+    from app.style_engine import _screenplay_bibles
+    scenes = [
+        {"scene_number": 1, "character_profiles": [{
+            "character_id": "min-jun", "name": "Min-jun", "role": "Pengacara",
+            "appearance": "Rambut hitam pendek, jas gelap",
+            "voice_and_performance": "Bariton tenang", "distinctive_details": "Jam tangan kulit",
+        }]},
+        {"scene_number": 2, "character_profiles": [{
+            "name": "MIN-JUN", "role": "Pengacara",
+            "appearance": "", "voice_and_performance": "", "distinctive_details": "",
+        }], "dialogue_turns": [{"speaker": "Min-jun", "line": "Aku kembali."}]},
+    ]
+    result = _screenplay_bibles(scenes)
+    assert len(result["character_bible"]) == 1
+    character = result["character_bible"][0]
+    assert character["appearance"] == "Rambut hitam pendek, jas gelap"
+    assert character["source_scenes"] == [1, 2]
+    assert result["continuity_warnings"] == []
