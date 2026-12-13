@@ -67,8 +67,8 @@ function DraftLibrary({refreshKey}:{refreshKey:number}){
 
 
 
-type StoryboardScene={scene_number:number;duration_seconds:number;narration:string;visual_direction:string;on_screen_text:string;asset_prompt:string};
-type StoryboardItem={id:number;script_id:number|null;title:string;scenes:StoryboardScene[];created_at:string};
+type StoryboardScene={scene_number:number;duration_seconds:number;narration:string;dialogue_turns?:{speaker:string;line:string;delivery?:string}[];character_actions?:string;visual_direction:string;on_screen_text:string;asset_prompt:string;content_mode?:string};
+type StoryboardItem={id:number;script_id:number|null;title:string;content_mode?:string;scenes:StoryboardScene[];created_at:string};
 
 
 type MediaAsset={id:number;original_name:string;media_type:"image"|"video"|"audio";mime_type:string;size_bytes:number;created_at:string};
