@@ -66,7 +66,10 @@ def test_screenplay_visual_director_never_selects_ui_or_archive():
     scene = {
         "scene_number": 1,
         "narration": "",
-        "dialogue_turns": [{"speaker": "A", "line": "Kau di sini.", "delivery": "pelan"}],
+        "dialogue_turns": [
+            {"speaker": "A", "line": "Kau di sini.", "delivery": "pelan"},
+            {"speaker": "B", "line": "Aku datang untuk bicara.", "delivery": "tertahan"},
+        ],
         "character_actions": "Dua karakter berbicara di lorong sekolah.",
         "visual_direction": "Adegan dialog di sekolah pada malam hari.",
     }
@@ -155,10 +158,11 @@ def test_muse_pack_builds_screenplay_bibles_and_scene_specific_shot_coverage():
     assert result["location_bible"][0]["name"] == "Galeri Seni Ji-Woo"
     assert result["costume_prop_bible"][0]["props"] == "Dua cangkir teh"
     scene = result["scene_directions"][0]
-    assert len(scene["shot_list"]) >= 5
+    assert len(scene["shot_list"]) >= 2
     assert "JI-WOO" in scene["asset_briefs"][0]["generation_or_capture_prompt"]
-    assert "Kau tidak seharusnya datang" in scene["asset_briefs"][0]["generation_or_capture_prompt"]
+    assert "Kau tidak seharusnya datang" in result["muse_prompt"]
     assert "Dua cangkir teh" in scene["asset_briefs"][0]["generation_or_capture_prompt"]
+    assert "Dialog yang dimainkan:" not in scene["asset_briefs"][0]["generation_or_capture_prompt"]
     assert "CHARACTER BIBLE" in result["muse_prompt"]
     assert "LOCATION BIBLE" in result["muse_prompt"]
     assert "SHOT LIST" in result["muse_prompt"]
@@ -237,3 +241,49 @@ def test_screenplay_pack_flags_unexplained_character_location_and_costume_change
     assert "appearance berbeda" in warnings
     assert "Perpindahan lokasi" in warnings
     assert "Kostum/properti NARA berubah" in warnings
+
+
+def test_single_character_screenplay_uses_solo_coverage_without_invented_listener():
+    scene = {
+        "scene_number": 6, "narration": "",
+        "dialogue_turns": [{"speaker": "MIN-JUN", "line": "Selamat tinggal, masa lalu.", "delivery": "lirih"}],
+        "character_actions": "Min-jun berdiri sendirian di bawah hujan sambil menatap foto lama.",
+        "visual_direction": "EXT. Halaman hanok — malam.",
+        "character_profiles": [{"character_id": "min-jun", "name": "Min-jun", "appearance": "Rambut hitam pendek"}],
+    }
+    directed = _direct_scene(scene, {}, 0, 1, "fictional_screenplay")
+    asset = _direct_asset_brief(directed, 0, "fictional_screenplay")
+    assert all(item["shot"] != "master_two_shot" for item in directed["shot_list"])
+    assert all(item.get("subject") != "lawan bicara" for item in directed["shot_list"])
+    assert "single-character framing" in asset["generation_or_capture_prompt"]
+    assert "shot-reverse-shot" not in asset["generation_or_capture_prompt"]
+
+
+def test_location_lighting_and_weather_changes_do_not_create_false_set_warning():
+    from app.style_engine import _screenplay_bibles
+    scenes = [
+        {"scene_number": 1, "location_continuity": {
+            "location_id": "hanok-study", "name": "Ruang kerja hanok",
+            "interior_exterior": "Interior", "time_and_weather": "Sore",
+            "set_details": "Meja kayu, rak buku, jendela kertas",
+            "lighting": "Cahaya sore hangat"}},
+        {"scene_number": 2, "location_continuity": {
+            "location_id": "hanok-study", "name": "Ruang kerja hanok",
+            "interior_exterior": "Interior", "time_and_weather": "Malam",
+            "set_details": "Meja kayu, rak buku, jendela kertas",
+            "lighting": "Lampu meja hangat dengan bayangan lebih dalam"}},
+    ]
+    result = _screenplay_bibles(scenes)
+    assert not any("Kontinuitas lokasi" in warning for warning in result["continuity_warnings"])
+
+
+def test_omitted_prop_field_does_not_mean_prop_disappeared():
+    from app.style_engine import _screenplay_bibles
+    scenes = [
+        {"scene_number": 1, "costume_props": [
+            {"character": "MIN-JUN", "costume": "Kemeja putih", "props": "Map cokelat"}]},
+        {"scene_number": 2, "costume_props": [
+            {"character": "MIN-JUN", "costume": "Kemeja putih", "props": ""}]},
+    ]
+    result = _screenplay_bibles(scenes)
+    assert not any("Kostum/properti MIN-JUN berubah" in warning for warning in result["continuity_warnings"])
