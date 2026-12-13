@@ -174,3 +174,47 @@ def test_generate_script_prompt_preserves_user_topic_and_does_not_force_technolo
     assert "Jangan memaksa setiap topik menjadi topik teknologi" in captured["prompt"]
     assert "Sudut pandang teknologi hanya boleh digunakan jika memang diminta" in captured["prompt"]
     assert "Jangan membuka jawaban dengan penolakan" in captured["prompt"]
+
+
+def test_generate_ideas_prompt_preserves_any_user_niche(monkeypatch):
+    from types import SimpleNamespace
+    from app import ai
+
+    monkeypatch.setattr(ai.settings, "gemini_api_key", "test-key")
+    captured = {}
+
+    def fake_generate_content(prompt):
+        captured["prompt"] = prompt
+        return SimpleNamespace(text='[{"title":"Drama Korea","angle":"Alur cerita","audience":"Penggemar drakor","format":"youtube_long","hook":"Kenapa kisah ini menarik?","validation_note":"Periksa fakta"}]')
+
+    monkeypatch.setattr(ai, "_generate_content", fake_generate_content)
+    ai.generate_ideas("drakor dan drama Korea", "penggemar drakor", 3)
+
+    assert "editor strategi konten lintas niche" in captured["prompt"]
+    assert "drakor dan drama Korea" in captured["prompt"]
+    assert "jangan mengalihkannya ke teknologi" in captured["prompt"]
+
+
+def test_storyboard_prompt_adapts_visuals_to_script_topic(monkeypatch):
+    from types import SimpleNamespace
+    from app import ai
+    import json
+
+    monkeypatch.setattr(ai.settings, "gemini_api_key", "test-key")
+    captured = {}
+    scenes = [{
+        "scene_number": i, "duration_seconds": 6, "narration": "Narasi",
+        "visual_direction": "Adegan relevan", "on_screen_text": "Teks",
+        "asset_prompt": "Visual"
+    } for i in range(1, 4)]
+
+    def fake_generate_content(prompt):
+        captured["prompt"] = prompt
+        return SimpleNamespace(text=json.dumps(scenes))
+
+    monkeypatch.setattr(ai, "_generate_content", fake_generate_content)
+    ai.generate_storyboard("Naskah tentang perjalanan tokoh dalam drama Korea.", 3)
+
+    assert "berbagai kategori konten" in captured["prompt"]
+    assert "Jangan memaksakan visual teknologi" in captured["prompt"]
+    assert "drama Korea" in captured["prompt"]
