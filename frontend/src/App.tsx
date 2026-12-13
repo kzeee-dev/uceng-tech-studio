@@ -142,7 +142,7 @@ function PublishingWorkspace(){
 
 type StyleCatalogItem={id:string;name:string;category:string;description:string;writing_rules:{opening:string;story_structure:string;sentence_rhythm:string;emotional_profile:string;retention_method:string;guardrails:string}};
 type VisualProfileItem={id:string;name:string;category:string;canvas:{aspect_ratio:string};description?:string};
-type MusePackResult={title?:string;topic?:string;content_format?:string;muse_prompt:string;narration_only:string;limitations:string[];narrative_style:{name:string};visual_profile:{name:string};canvas_spec:{aspect_ratio:string};subtitle_spec:{mode:string;highlight:string;position:string};scene_directions:any[];visual_asset_plan:any[]};
+type MusePackResult={title?:string;topic?:string;content_format?:string;content_mode?:string;muse_prompt:string;narration_only:string;limitations:string[];narrative_style:{name:string};visual_profile:{name:string};canvas_spec:{aspect_ratio:string};subtitle_spec:{mode:string;highlight:string;position:string};scene_directions:any[];visual_asset_plan:any[];character_bible?:any[];location_bible?:any[];costume_prop_bible?:any[];continuity_warnings?:string[]};
 function StyleProductionWorkspace(){
  const[styles,setStyles]=useState<StyleCatalogItem[]>([]);const[visuals,setVisuals]=useState<VisualProfileItem[]>([]);const[boards,setBoards]=useState<StoryboardItem[]>([]);const[scripts,setScripts]=useState<SavedScript[]>([]);
  const[styleId,setStyleId]=useState("narrative.classic_documentary");const[visualId,setVisualId]=useState("visual.minimalist");const[boardId,setBoardId]=useState("");const[pack,setPack]=useState<MusePackResult|null>(null);const[loading,setLoading]=useState(false);const[error,setError]=useState("");const[notice,setNotice]=useState("");
