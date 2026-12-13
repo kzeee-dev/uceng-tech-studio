@@ -26,7 +26,7 @@ def test_script_endpoint_returns_generated_text(monkeypatch):
             },
         )
     assert response.status_code == 200
-    assert response.json() == {"script": "Hook\nNarasi\nCTA", "model": "test-model"}
+    assert response.json() == {"script": "Hook\nNarasi\nCTA", "model": "test-model", "content_mode": "faceless_narrative"}
 
 
 def test_script_endpoint_validates_topic_length():
