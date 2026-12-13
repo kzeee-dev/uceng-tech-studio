@@ -445,11 +445,11 @@ def create_muse_pack(payload: MusePackRequest):
 IDENTITY_DEFAULTS: dict[str, Any] = {
     "channel_name": "UCENG TECH",
     "brand_voice": "informatif, santai, jelas, dan tidak berlebihan",
-    "target_audience": "pengguna teknologi Indonesia",
-    "topic_categories": ["Android", "AI", "aplikasi", "tutorial teknologi"],
+    "target_audience": "penonton Indonesia",
+    "topic_categories": [],
     "default_canvas_ratio": "9:16",
-    "default_narrative_style_id": "narrative.ai_explainer",
-    "default_visual_profile_id": "visual.viral_tech",
+    "default_narrative_style_id": "narrative.classic_documentary",
+    "default_visual_profile_id": "visual.minimalist",
     "subtitle_rule": "Subtitle ringkas, kontras tinggi, maksimal dua baris.",
     "palette": {"primary": "#0B1220", "secondary": "#15243A", "accent": "#00D9FF", "text": "#F4F7FB"},
     "typography": "Sans-serif modern, tebal untuk kata kunci, mudah dibaca di layar ponsel.",
@@ -465,8 +465,8 @@ class ChannelIdentityRequest(BaseModel):
     target_audience: str = Field(default=IDENTITY_DEFAULTS["target_audience"], min_length=3, max_length=200)
     topic_categories: list[str] = Field(default_factory=lambda: list(IDENTITY_DEFAULTS["topic_categories"]), max_length=20)
     default_canvas_ratio: Literal["9:16", "4:5", "1:1", "16:9", "4:3"] = "9:16"
-    default_narrative_style_id: str = "narrative.ai_explainer"
-    default_visual_profile_id: str = "visual.viral_tech"
+    default_narrative_style_id: str = "narrative.classic_documentary"
+    default_visual_profile_id: str = "visual.minimalist"
     subtitle_rule: str = Field(default=IDENTITY_DEFAULTS["subtitle_rule"], max_length=500)
     palette: dict[str, str] = Field(default_factory=lambda: dict(IDENTITY_DEFAULTS["palette"]))
     typography: str = Field(default=IDENTITY_DEFAULTS["typography"], max_length=500)
