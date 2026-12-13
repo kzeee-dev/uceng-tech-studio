@@ -196,7 +196,7 @@ NASKAH:
         location_raw = scene.get("location_continuity", {})
         location_continuity = ({key: str(location_raw.get(key, "") or "").strip()[:limit] for key, limit in {
             "location_id": 100, "name": 180, "interior_exterior": 80, "time_and_weather": 180,
-            "set_details": 500, "lighting": 300,
+            "set_details": 500, "lighting": 300, "transition_from_previous": 300, "transition_reason": 300,
         }.items()} if isinstance(location_raw, dict) else {})
         costume_props = normalize_records(scene.get("costume_props", []), {
             "character": 100, "costume": 500, "props": 500, "continuity_notes": 500,
