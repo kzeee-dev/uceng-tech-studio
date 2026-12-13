@@ -137,8 +137,13 @@ def generate_storyboard(script_text: str, scene_count: int = 6, topic: str = "")
     content_mode = detect_content_mode(topic, script_text)
     if content_mode == "fictional_screenplay":
         mode_instruction = """MODE SCREENPLAY FIKSI. Pecah skenario menjadi tepat jumlah scene.
-Setiap item JSON wajib memiliki scene_number, duration_seconds, narration (string kosong kecuali voice-over artistik memang diperlukan), dialogue_turns (array objek speaker, line, delivery), character_actions (blocking, ekspresi, reaksi), visual_direction, on_screen_text, asset_prompt.
-Scene percakapan memiliki minimal dua giliran dialog. Jangan mengubah dialog menjadi narasi pencerita. Gunakan karakter rekaan dan pertahankan kontinuitas karakter, kostum, lokasi, waktu, dan properti. Jangan meniru adegan atau tokoh serial yang ada.
+Setiap item JSON wajib memiliki scene_number, duration_seconds, narration (string kosong; screenplay tidak memakai narator atau voice-over), dialogue_turns (array objek speaker, line, delivery), character_actions (blocking, ekspresi, reaksi), visual_direction, on_screen_text, asset_prompt, character_profiles, location_continuity, costume_props, dan shot_list.
+character_profiles: array karakter yang muncul dengan field character_id stabil, name, role, appearance (wajah, rambut, usia dewasa perkiraan, ciri khas), voice_and_performance, distinctive_details. Ulangi profil yang sama secara konsisten pada scene tempat karakter muncul; jangan mengganti identitas atau ciri.
+location_continuity: object dengan location_id stabil, name, interior_exterior, time_and_weather, set_details, lighting. Pakai location_id yang sama jika kembali ke lokasi yang sama; buat ID baru hanya jika lokasi benar-benar berubah. Perpindahan lokasi harus memiliki motivasi/transisi cerita.
+costume_props: array objek character, costume, props, continuity_notes. Pertahankan pakaian dan properti antar-scene; catat perubahan hanya jika terjadi di dalam cerita.
+shot_list: array urutan shot spesifik dengan shot, framing, subject, camera, purpose. Untuk dialog gunakan master two-shot, coverage pembicara, reverse angle, dan reaction shot lawan bicara; setiap shot harus melayani dialog/aksi scene ini, bukan template kosong.
+Scene percakapan memiliki minimal dua giliran dialog antarkarakter. Semua dialogue_turns adalah ucapan yang terdengar langsung oleh karakter lain; jangan tulis suara batin, monolog internal, narator, atau voice-over. Jangan mengubah atau menceritakan ulang dialog. Aksi deskriptif hanya untuk blocking, ekspresi, dan petunjuk kamera.
+Gunakan karakter rekaan dan pertahankan kontinuitas karakter, kostum, lokasi, waktu, properti, arah cahaya, dan geografi ruang. Jangan meniru adegan atau tokoh serial yang ada.
 Durasi realistis: dialog sekitar 130 kata/menit ditambah jeda dan aksi. Jangan memadatkan dialog panjang ke 2-20 detik; scene boleh sampai 300 detik."""
     else:
         mode_instruction = """MODE DOKUMENTER / ANALISIS / FACELESS NARATIF. Setiap item JSON wajib memiliki scene_number, duration_seconds, narration, dialogue_turns (array kosong), character_actions (string), visual_direction, on_screen_text, asset_prompt.
@@ -175,6 +180,30 @@ NASKAH:
             if not isinstance(turn, dict) or not str(turn.get("speaker", "")).strip() or not str(turn.get("line", "")).strip():
                 raise RuntimeError("Gemini returned an invalid dialogue turn")
             normalized_dialogues.append({"speaker": str(turn["speaker"]).strip()[:100], "line": str(turn["line"]).strip()[:1200], "delivery": str(turn.get("delivery", "")).strip()[:300]})
+        def normalize_records(value, fields, limit, item_limit):
+            if not isinstance(value, list):
+                return []
+            normalized = []
+            for item in value[:item_limit]:
+                if not isinstance(item, dict):
+                    continue
+                normalized.append({key: str(item.get(key, "") or "").strip()[:max_len] for key, max_len in fields.items()})
+            return normalized
+        character_profiles = normalize_records(scene.get("character_profiles", []), {
+            "character_id": 100, "name": 100, "role": 240, "appearance": 500,
+            "voice_and_performance": 400, "distinctive_details": 400,
+        }, 500, 30)
+        location_raw = scene.get("location_continuity", {})
+        location_continuity = ({key: str(location_raw.get(key, "") or "").strip()[:limit] for key, limit in {
+            "location_id": 100, "name": 180, "interior_exterior": 80, "time_and_weather": 180,
+            "set_details": 500, "lighting": 300,
+        }.items()} if isinstance(location_raw, dict) else {})
+        costume_props = normalize_records(scene.get("costume_props", []), {
+            "character": 100, "costume": 500, "props": 500, "continuity_notes": 500,
+        }, 500, 40)
+        shot_list = normalize_records(scene.get("shot_list", []), {
+            "shot": 100, "framing": 160, "subject": 120, "camera": 160, "purpose": 300,
+        }, 500, 80)
         try:
             duration = max(2, min(300, int(scene["duration_seconds"])))
         except (TypeError, ValueError):
@@ -192,6 +221,8 @@ NASKAH:
             "visual_direction": str(scene["visual_direction"]).strip()[:3000],
             "on_screen_text": str(scene["on_screen_text"]).strip()[:500],
             "asset_prompt": str(scene["asset_prompt"]).strip()[:1600], "content_mode": content_mode,
+            "character_profiles": character_profiles, "location_continuity": location_continuity,
+            "costume_props": costume_props, "shot_list": shot_list,
         })
     return result
 
