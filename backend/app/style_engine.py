@@ -240,10 +240,16 @@ def _screenplay_bibles(scenes: list[dict[str, Any]]) -> dict[str, Any]:
         if loc_key not in locations:
             locations[loc_key] = {"location_id": loc_key, **loc_fields, "source_scenes": []}
         else:
-            for field, value in loc_fields.items():
+            # Time, weather, and lighting may evolve within the same physical set.
+            # Only flag a changed physical layout or interior/exterior classification.
+            for field in ("interior_exterior", "set_details"):
+                value = loc_fields.get(field, "")
                 existing = locations[loc_key].get(field, "")
-                if existing and value and "belum ditetapkan" not in existing.casefold() and existing.casefold() != value.casefold():
-                    warnings.append(f"Kontinuitas lokasi {loc_fields['name']}: detail {field} berubah pada Scene {number} dengan location_id sama.")
+                unspecified = ("belum ditetapkan", "tidak disebutkan", "unknown", "n/a")
+                if (existing and value and not any(token in existing.casefold() for token in unspecified)
+                        and not any(token in value.casefold() for token in unspecified)
+                        and existing.casefold() != value.casefold()):
+                    warnings.append(f"Kontinuitas lokasi {loc_fields['name']}: detail fisik {field} berubah pada Scene {number} dengan location_id sama.")
         locations[loc_key]["source_scenes"].append(number)
         if previous_location_id and previous_location_id != loc_key and not _clean_text(loc.get("transition_from_previous") or loc.get("transition_reason"), 300):
             warnings.append(f"Perpindahan lokasi sebelum Scene {number} belum memiliki transisi/alasan cerita yang eksplisit.")
@@ -261,9 +267,19 @@ def _screenplay_bibles(scenes: list[dict[str, Any]]) -> dict[str, Any]:
             costumes.setdefault(key, {"character": character, "costume": costume or "Belum ditetapkan.", "props": props or "Belum ditetapkan.", "continuity_notes": notes, "scene_details": []})
             costumes[key]["scene_details"].append({"scene_number": number, "costume": costume or "Tidak disebutkan", "props": props or "Tidak disebutkan", "continuity_notes": notes})
             previous = previous_costumes.get(key)
-            if previous and (costume, props) != previous and not notes:
+            unspecified = ("", "tidak disebutkan", "belum ditetapkan", "tidak ada", "none", "n/a")
+            changed = bool(previous) and any(
+                old_value.casefold() not in unspecified and new_value.casefold() not in unspecified
+                and old_value.casefold() != new_value.casefold()
+                for old_value, new_value in zip(previous, (costume, props))
+            )
+            if changed and not notes:
                 warnings.append(f"Kostum/properti {character} berubah pada Scene {number} tanpa catatan perubahan kontinuitas.")
-            previous_costumes[key] = (costume, props)
+            # An omitted field is unknown, not proof that an item vanished.
+            previous_costumes[key] = tuple(
+                new_value if new_value.casefold() not in unspecified else old_value
+                for old_value, new_value in zip(previous or ("", ""), (costume, props))
+            )
     for group in (characters, locations):
         for item in group.values():
             item["source_scenes"] = sorted(set(item["source_scenes"]))
