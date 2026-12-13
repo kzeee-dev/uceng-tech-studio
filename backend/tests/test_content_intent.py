@@ -420,7 +420,7 @@ def test_fictional_screenplay_canvas_uses_selected_cinematic_film_profile():
 
 
 def test_screenplay_asset_plan_creates_one_distinct_asset_per_shot():
-    scene = _direct_scene({
+    scene = {
         "scene_number": 2, "narration": "",
         "dialogue_turns": [
             {"speaker":"MIN-JUN","line":"Kau datang."},
@@ -437,7 +437,7 @@ def test_screenplay_asset_plan_creates_one_distinct_asset_per_shot():
             {"shot":"speaker_close_up","framing":"close-up","subject":"MIN-JUN","purpose":"Dialog Min-jun"},
             {"shot":"listener_reaction","framing":"reaction close-up","subject":"JI-HYUN","purpose":"Reaksi Ji-hyun"},
         ],
-    }, {}, 0, 1, "fictional_screenplay")
+    }
     assets = _direct_scene_asset_briefs(scene, 0, "fictional_screenplay")
     assert len(assets) == 3
     assert [asset["asset_id"] for asset in assets] == [
