@@ -282,7 +282,8 @@ def _default_dialogue_shot_list(scene: dict[str, Any]) -> list[dict[str, str]]:
         if not isinstance(turn, dict):
             continue
         speaker = _clean_text(turn.get("speaker"), 100) or "Karakter"
-        listener = _clean_text(turns[index + 1].get("speaker"), 100) if index + 1 < len(turns) and isinstance(turns[index + 1], dict) else "lawan bicara"
+        listener_index = index + 1 if index + 1 < len(turns) else index - 1
+        listener = _clean_text(turns[listener_index].get("speaker"), 100) if listener_index >= 0 and isinstance(turns[listener_index], dict) else "lawan bicara"
         shots.append({"shot": "speaker_ots_or_close_up", "framing": "over-the-shoulder / medium close-up", "subject": speaker, "purpose": f"Tangkap dialog dan ekspresi {speaker}; pertahankan eyeline."})
         shots.append({"shot": "listener_reaction", "framing": "reaction close-up", "subject": listener, "purpose": f"Tahan reaksi {listener} setelah mendengar dialog; jangan potong sebelum emosi terbaca."})
     if not turns:
@@ -394,7 +395,8 @@ def _direct_asset_brief(scene: dict[str, Any], index: int, content_mode: str = '
         profiles = scene.get("character_profiles", [])
         cast_text = "; ".join(_clean_text(item.get("name"), 80) + ": " + _clean_text(item.get("appearance"), 180) for item in profiles if isinstance(item, dict))[:700]
         costume_text = "; ".join(_clean_text(item.get("character"), 80) + " memakai " + _clean_text(item.get("costume"), 180) for item in scene.get("costume_props", []) if isinstance(item, dict))[:500]
-        prompt = ("Buat still film fiksi orisinal 16:9 untuk SCENE " + str(scene.get("scene_number")) + ". Adegan spesifik: " + _clean_text(scene.get("visual_direction"), 700) + ". Aksi/blocking: " + actions + ". Lokasi: " + loc_text + ". Pemeran/penampilan: " + (cast_text or "gunakan pemeran rekaan konsisten yang sudah ditetapkan pada continuity bible") + ". Kostum: " + (costume_text or "jangan mengubah kostum yang telah terlihat pada scene sebelumnya") + ". Dialog yang dimainkan: " + (dialogue or "tanpa dialog") + ". Shot yang harus diambil: " + (shot_notes or "master two-shot, coverage pembicara, reaction shot lawan bicara") + ". Tampilkan interaksi dan ekspresi pembicara serta pendengar; jangan membuat poster atau orang sendirian. Tanpa teks, logo, watermark, UI, infografik, aktor nyata, atau karakter/IP yang sudah ada.")
+        prop_text = "; ".join(_clean_text(item.get("character"), 80) + " membawa/menggunakan " + _clean_text(item.get("props"), 180) for item in scene.get("costume_props", []) if isinstance(item, dict) and item.get("props"))[:500]
+        prompt = ("Buat still film fiksi orisinal 16:9 untuk SCENE " + str(scene.get("scene_number")) + ". Adegan spesifik: " + _clean_text(scene.get("visual_direction"), 700) + ". Aksi/blocking: " + actions + ". Lokasi: " + loc_text + ". Pemeran/penampilan: " + (cast_text or "gunakan pemeran rekaan konsisten yang sudah ditetapkan pada continuity bible") + ". Kostum: " + (costume_text or "jangan mengubah kostum yang telah terlihat pada scene sebelumnya") + ". Properti: " + (prop_text or "pertahankan properti yang sudah ditetapkan; jangan menambah objek penting tanpa dasar screenplay") + ". Dialog yang dimainkan: " + (dialogue or "tanpa dialog") + ". Shot yang harus diambil: " + (shot_notes or "master two-shot, coverage pembicara, reaction shot lawan bicara") + ". Tampilkan interaksi dan ekspresi pembicara serta pendengar; jangan membuat poster atau orang sendirian. Tanpa teks, logo, watermark, UI, infografik, aktor nyata, atau karakter/IP yang sudah ada.")
         verification = "Pastikan visual menunjukkan adegan yang dimainkan dan mendukung dialog; cek konsistensi pemeran dan jangan meniru aktor atau adegan berhak cipta."
         priority = "high"
     elif film_topic or _has_any_term(source, ("drakor", "drama korea", "k-drama", "serial korea", "the glory", "film drama")):
@@ -585,7 +587,7 @@ def create_muse_pack(payload: MusePackRequest):
         _direct_scene(scene.model_dump(), effective_visual, index, len(ordered_scenes), content_mode, payload.topic)
         for index, scene in enumerate(ordered_scenes)
     ]
-    continuity_bibles = _screenplay_bibles(directed_scenes) if content_mode == "fictional_screenplay" else {"character_bible": [], "location_bible": [], "costume_prop_bible": []}
+    continuity_bibles = _screenplay_bibles(directed_scenes) if content_mode == "fictional_screenplay" else {"character_bible": [], "location_bible": [], "costume_prop_bible": [], "continuity_warnings": []}
     if content_mode == "fictional_screenplay":
         for scene in directed_scenes:
             scene["content_mode"] = content_mode
@@ -608,9 +610,9 @@ def create_muse_pack(payload: MusePackRequest):
                 f"- {item['name']} | interior/eksterior: {item['interior_exterior']} | waktu/cuaca: {item['time_and_weather']} | set: {item['set_details']} | cahaya: {item['lighting']} | scene: {item['source_scenes']}"
                 for item in continuity_bibles["location_bible"]
             ) + "\n\nCOSTUME & PROP BIBLE\n" + "\n".join(
-                f"- {item['character']} | kostum: {item['costume']} | properti: {item['props']} | kontinuitas: {item['continuity_notes']}"
+                f"- {item['character']} | kostum: {item['costume']} | properti: {item['props']} | kontinuitas: {item['continuity_notes']} | rincian scene: {item.get('scene_details', [])}"
                 for item in continuity_bibles["costume_prop_bible"]
-            ) + "\nAturan: data yang berstatus belum ditetapkan wajib dikunci sebelum generate aset; jangan mengarang perubahan wajah, pakaian, properti, lokasi, waktu, atau cahaya.\n"
+            ) + "\n\nCONTINUITY WARNINGS\n" + ("\n".join("- " + warning for warning in continuity_bibles["continuity_warnings"]) or "Tidak ada konflik terdeteksi dari data yang diberikan.") + "\nAturan: data yang berstatus belum ditetapkan wajib dikunci sebelum generate aset; jangan mengarang perubahan wajah, pakaian, properti, lokasi, waktu, atau cahaya. Selesaikan setiap warning sebelum produksi.\n"
         )
     muse_prompt = (
         ("Produksi film drama fiksi berdasarkan screenplay dan dialog. Perankan karakter; jangan mengubah dialog atau menambahkan narator yang menceritakan ulang. Gunakan shot-reverse-shot dan reaksi lawan bicara. "
@@ -619,10 +621,10 @@ def create_muse_pack(payload: MusePackRequest):
         + "Ikuti urutan adegan dan pertahankan kesinambungan visual.\n\n"
         f"ARAHAN GLOBAL\n{global_instructions}\n\n"
         + bible_block
-        f"KANVAS: rasio {canvas['aspect_ratio']}; komposisi {canvas['composition']}; safe zone {canvas['safe_zone']}.\n"
-        f"SUBTITLE: mode {subtitle['mode']}; font {subtitle['font']}; warna {subtitle['color']}; "
-        f"highlight {subtitle['highlight']}; posisi {subtitle['position']}; maksimal {subtitle['max_lines']} baris.\n"
-        f"SCENE-BY-SCENE\n\n" + "\n\n".join(scene_blocks)
+        + f"KANVAS: rasio {canvas['aspect_ratio']}; komposisi {canvas['composition']}; safe zone {canvas['safe_zone']}.\n"
+        + f"SUBTITLE: mode {subtitle['mode']}; font {subtitle['font']}; warna {subtitle['color']}; "
+        + f"highlight {subtitle['highlight']}; posisi {subtitle['position']}; maksimal {subtitle['max_lines']} baris.\n"
+        + f"SCENE-BY-SCENE\n\n" + "\n\n".join(scene_blocks)
     )
     return {
         "schema_version": 2,
