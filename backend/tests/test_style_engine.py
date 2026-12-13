@@ -416,3 +416,29 @@ def test_context_recommender_detects_horror_and_culinary_topics():
     assert horror["recommendations"][0]["visual_profile"]["id"] == "visual.mystery_noir"
     assert food["recommendations"][0]["domain"] == "culinary"
     assert food["recommendations"][0]["visual_profile"]["id"] == "visual.warm_emotional"
+
+
+def test_cp20_film_scenes_use_original_cinematic_direction():
+    from app.style_engine import _direct_scene, _direct_asset_brief, _load_catalog
+
+    profile = next(
+        item for item in _load_catalog("visual_profiles.id.json")["profiles"]
+        if item["id"] == "visual.cinematic_film"
+    )
+    scene = {
+        "scene_number": 1,
+        "duration_seconds": 12,
+        "narration": "Dua tokoh bertemu kembali setelah perpisahan.",
+        "visual_direction": "Adegan drama romantis di stasiun pada malam hari.",
+        "on_screen_text": "",
+        "camera_motion": "controlled_motion",
+        "transition_out": "clean_cut",
+        "audio_notes": "Musik film lembut di bawah narasi.",
+    }
+    directed = _direct_scene(scene, profile, 0, 1)
+    asset = _direct_asset_brief(directed, 0)
+    assert directed["visual_kind"] == "original_cinematic_fictional_scene"
+    assert directed["shot_type"] == "cinematic_wide_to_character_closeup"
+    assert asset["asset_type"] == "ai_image"
+    assert "karakter rekaan" in asset["generation_or_capture_prompt"]
+    assert "kontinuitas wajah" in asset["generation_or_capture_prompt"]
