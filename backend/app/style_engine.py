@@ -181,9 +181,14 @@ def _has_any_term(source: str, terms: tuple[str, ...]) -> bool:
 
 
 
-def _direct_scene(scene: dict[str, Any], profile: dict[str, Any], index: int, total: int) -> dict[str, Any]:
-    source = f"{scene.get('narration', '')} {scene.get('visual_direction', '')}".lower()
-    if _has_any_term(source, ("bahaya", "risiko", "ancaman", "penipuan", "privasi", "keamanan", "bukti")):
+def _direct_scene(scene: dict[str, Any], profile: dict[str, Any], index: int, total: int, content_mode: str = 'faceless_narrative') -> dict[str, Any]:
+    source = f"{scene.get('narration', '')} {scene.get('visual_direction', '')} {scene.get('character_actions', '')}".lower()
+    if content_mode == 'fictional_screenplay':
+        visual_kind = 'original_cinematic_fictional_scene'
+        shot = 'cinematic_master_shot_and_dialogue_coverage'
+        composition = 'Karakter saling berinteraksi; gunakan two-shot, over-shoulder, shot-reverse-shot, ekspresi pendengar, dan ruang subtitle. Bukan UI atau infografik.'
+        movement = 'motivated cinematic dolly; cut to listening character on responses'
+    elif _has_any_term(source, ("bahaya", "risiko", "ancaman", "penipuan", "privasi", "keamanan", "bukti")):
         visual_kind = "verifiable_evidence_and_contextual_b_roll"
         shot = "detail_insert_then_context"
         composition = "Fokus pada bukti atau objek relevan; hindari visual sensasional yang tidak didukung fakta."
@@ -244,8 +249,8 @@ def _direct_scene(scene: dict[str, Any], profile: dict[str, Any], index: int, to
 
 
 # CP-21: deterministic visual asset planning for manual production handoff.
-def _direct_asset_brief(scene: dict[str, Any], index: int) -> dict[str, Any]:
-    source = f"{scene.get('narration', '')} {scene.get('visual_direction', '')}".lower()
+def _direct_asset_brief(scene: dict[str, Any], index: int, content_mode: str = 'faceless_narrative') -> dict[str, Any]:
+    source = f"{scene.get('narration', '')} {scene.get('visual_direction', '')} {scene.get('character_actions', '')}".lower()
     software = _has_any_term(source, ("kode", "coding", "python", "pemrograman", "programming", "program", "terminal", "aplikasi", "klik", "menu", "pengaturan", "layar", "website", "dashboard", "android", "software"))
     data = _has_any_term(source, ("data", "angka", "persen", "persentase", "grafik", "statistik", "perbandingan", "pertumbuhan", "jumlah"))
     history = _has_any_term(source, ("sejarah", "dulu", "tahun", "masa", "penemuan", "perjalanan", "abad", "dekade"))
