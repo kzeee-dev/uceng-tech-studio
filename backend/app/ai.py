@@ -42,22 +42,34 @@ def generate_script(topic: str, content_format: str, duration_seconds: int, tone
     if not settings.gemini_api_key:
         raise RuntimeError("Gemini API key is not configured")
 
-    prompt = f"""Kamu adalah penulis naskah konten teknologi berbahasa Indonesia untuk UCENG TECH STUDIO.
-Buat naskah video faceless yang akurat, menarik, mudah dipahami, dan tidak mengarang fakta.
-Topik: {topic}
+    prompt = f"""Kamu adalah penulis naskah video faceless profesional berbahasa Indonesia untuk brand UCENG TECH STUDIO.
+Tugas utamamu adalah menulis naskah yang setia pada brief pengguna, akurat, menarik, mudah dipahami, dan tidak mengarang fakta.
+
+ATURAN PRIORITAS TOPIK (WAJIB):
+- Topik pengguna adalah instruksi editorial utama dan harus dipertahankan apa adanya.
+- Bahas topik sesuai makna dan sudut pandang yang diminta pengguna. Jangan mengganti, mempersempit, memperluas, atau mengalihkan topik secara sepihak.
+- Jangan memaksa setiap topik menjadi topik teknologi. UCENG TECH STUDIO adalah identitas brand, bukan batasan bahwa semua naskah harus membahas teknologi.
+- Jika topik berupa hiburan, drama Korea, film, olahraga, sejarah, budaya, atau bidang lain, bahas bidang tersebut secara langsung sesuai brief; jangan otomatis menghubungkannya dengan teknologi, VFX, AI, atau tema lain.
+- Sudut pandang teknologi hanya boleh digunakan jika memang diminta atau secara jelas merupakan bagian dari topik pengguna.
+- Jangan membuka jawaban dengan penolakan, koreksi niche, atau saran mengubah topik. Langsung kerjakan brief.
+- Identitas brand hanya memandu kualitas, kejelasan, profesionalitas, dan konsistensi penyajian; tidak boleh mengalahkan topik, format, atau maksud pengguna.
+
+BRIEF PENGGUNA:
+Topik (pertahankan persis): {topic}
 Format: {content_format}
 Durasi target: {duration_seconds} detik
 Gaya bahasa: {tone}
 
+Buat naskah yang substansial dan proporsional dengan durasi target. Untuk video panjang, berikan narasi lengkap yang benar-benar mengembangkan topik, bukan hanya kerangka, ringkasan, atau arahan visual.
 Susun dengan bagian:
-1. Judul kerja
-2. Hook pembuka
-3. Narasi voice-over lengkap
+1. Judul kerja yang langsung mencerminkan topik pengguna
+2. Hook pembuka yang relevan dengan topik
+3. Narasi voice-over lengkap dan terstruktur
 4. Arahan visual per adegan (tanpa mengandalkan wajah presenter)
 5. Teks layar
-6. CTA singkat
+6. CTA singkat yang relevan
 
-Jika ada klaim yang perlu diverifikasi, tandai [PERLU VERIFIKASI]. Jangan membuat sumber atau angka palsu.
+Jika ada klaim yang perlu diverifikasi, tandai [PERLU VERIFIKASI]. Jangan membuat sumber, kutipan, angka, atau fakta palsu.
 Tulis dalam bahasa Indonesia yang natural."""
 
     response = _generate_content(prompt)

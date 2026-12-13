@@ -153,3 +153,24 @@ def test_media_upload_rejects_unsupported_extension(monkeypatch, tmp_path):
     with TestClient(main.app) as client:
         response = client.post("/api/media", files={"file": ("payload.exe", b"not-safe", "application/octet-stream")})
     assert response.status_code == 415
+
+def test_generate_script_prompt_preserves_user_topic_and_does_not_force_technology(monkeypatch):
+    from types import SimpleNamespace
+    from app import ai
+
+    monkeypatch.setattr(ai.settings, "gemini_api_key", "test-key")
+    captured = {}
+
+    def fake_generate_content(prompt):
+        captured["prompt"] = prompt
+        return SimpleNamespace(text="Judul\\nNarasi\\nCTA")
+
+    monkeypatch.setattr(ai, "_generate_content", fake_generate_content)
+    topic = "Sejarah perkembangan drama Korea dari masa ke masa"
+    result = ai.generate_script(topic, "youtube_long", 1800, "hangat dan informatif")
+
+    assert result == "Judul\\nNarasi\\nCTA"
+    assert f"Topik (pertahankan persis): {topic}" in captured["prompt"]
+    assert "Jangan memaksa setiap topik menjadi topik teknologi" in captured["prompt"]
+    assert "Sudut pandang teknologi hanya boleh digunakan jika memang diminta" in captured["prompt"]
+    assert "Jangan membuka jawaban dengan penolakan" in captured["prompt"]
