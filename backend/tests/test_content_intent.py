@@ -125,3 +125,71 @@ def test_muse_pack_exports_screenplay_mode_and_dialogue():
     assert "Produksi film drama fiksi" in result["muse_prompt"]
     assert result["scene_directions"][0]["visual_kind"] == "original_cinematic_fictional_scene"
     assert result["visual_asset_plan"][0]["asset_type"] == "ai_image"
+
+
+def test_muse_pack_builds_screenplay_bibles_and_scene_specific_shot_coverage():
+    payload = MusePackRequest(
+        title="Warisan Luka", topic="bikin naskah film drakor berbahasa indonesia",
+        content_format="youtube_long", duration_seconds=120, narration_only="",
+        narrative_style_id="narrative.cinematic", visual_profile_id="visual.cinematic_film",
+        scenes=[
+            MuseScene(
+                scene_number=1, duration_seconds=60, narration="",
+                dialogue_turns=[
+                    {"speaker": "JI-WOO", "line": "Kau tidak seharusnya datang.", "delivery": "menahan takut"},
+                    {"speaker": "MIN-HYUK", "line": "Aku tidak akan pergi.", "delivery": "tegas"},
+                ],
+                character_actions="Ji-Woo meletakkan cangkir; Min-Hyuk mendekat lalu berhenti.",
+                visual_direction="INT. GALERI SENI — MALAM. Hujan di balik jendela besar.",
+                character_profiles=[
+                    {"character_id": "ji-woo", "name": "JI-WOO", "role": "Pemilik galeri", "appearance": "Rambut hitam sebahu, gaun biru gelap", "voice_and_performance": "Lembut tetapi tegas", "distinctive_details": "Anting perak"},
+                    {"character_id": "min-hyuk", "name": "MIN-HYUK", "role": "Kekasih Ji-Woo", "appearance": "Rambut hitam pendek, mantel charcoal", "voice_and_performance": "Bariton tertahan", "distinctive_details": "Jam tangan kulit"},
+                ],
+                location_continuity={"location_id": "gallery-night", "name": "Galeri Seni Ji-Woo", "interior_exterior": "Interior", "time_and_weather": "Malam, hujan deras", "set_details": "Jendela besar, meja kayu, dua cangkir teh", "lighting": "Lampu sorot hangat dengan pantulan biru hujan"},
+                costume_props=[{"character": "JI-WOO", "costume": "Gaun biru gelap dan anting perak", "props": "Dua cangkir teh", "continuity_notes": "Cangkir pertama diletakkan di meja pada awal scene"}],
+            ),
+        ],
+    )
+    result = create_muse_pack(payload)
+    assert result["character_bible"][0]["appearance"] == "Rambut hitam sebahu, gaun biru gelap"
+    assert result["location_bible"][0]["name"] == "Galeri Seni Ji-Woo"
+    assert result["costume_prop_bible"][0]["props"] == "Dua cangkir teh"
+    scene = result["scene_directions"][0]
+    assert len(scene["shot_list"]) >= 5
+    assert "JI-WOO" in scene["asset_briefs"][0]["generation_or_capture_prompt"]
+    assert "Kau tidak seharusnya datang" in scene["asset_briefs"][0]["generation_or_capture_prompt"]
+    assert "CHARACTER BIBLE" in result["muse_prompt"]
+    assert "LOCATION BIBLE" in result["muse_prompt"]
+    assert "SHOT LIST" in result["muse_prompt"]
+
+
+def test_muse_pack_normalizes_inner_voice_delivery_to_spoken_dialogue_with_warning():
+    payload = MusePackRequest(
+        title="Drama", topic="bikin naskah film drakor", content_format="youtube_long",
+        duration_seconds=60, narration_only="", narrative_style_id="narrative.cinematic",
+        visual_profile_id="visual.cinematic_film", scenes=[MuseScene(
+            scene_number=1, duration_seconds=60, narration="",
+            dialogue_turns=[{"speaker": "JI-WOO", "line": "Aku mencintaimu.", "delivery": "berbisik dalam hati, suara batin"}],
+            visual_direction="EXT. Halaman galeri saat dini hari.",
+        )],
+    )
+    result = create_muse_pack(payload)
+    scene = result["scene_directions"][0]
+    assert scene["dialogue_turns"][0]["delivery"] == "berbisik pelan dan terdengar langsung oleh lawan bicara"
+    assert scene["production_warnings"]
+    assert "tidak ada monolog batin" in result["muse_prompt"]
+
+
+def test_documentary_muse_pack_does_not_receive_fiction_bibles_or_dialogue_rules():
+    payload = MusePackRequest(
+        title="Analisis drama", topic="Analisis The Glory dan tema balas dendam",
+        content_format="youtube_long", duration_seconds=60, narration_only="Narasi analisis.",
+        narrative_style_id="narrative.classic_documentary", visual_profile_id="visual.cinematic_film",
+        scenes=[MuseScene(scene_number=1, duration_seconds=60, narration="Narasi analisis.", visual_direction="Seoul malam hari.")],
+    )
+    result = create_muse_pack(payload)
+    assert result["content_mode"] == "documentary_analysis"
+    assert result["character_bible"] == []
+    assert result["location_bible"] == []
+    assert "CHARACTER BIBLE" not in result["muse_prompt"]
+    assert "PERFORMA DIALOG" not in result["muse_prompt"]
