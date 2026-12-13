@@ -271,6 +271,11 @@ def list_storyboards():
     for row in rows:
         item = dict(row)
         item["scenes"] = json.loads(item.pop("storyboard_json"))
+        scene_text = " ".join(
+            [str(scene.get("narration", "")) + " " + " ".join(str(turn.get("line", "")) for turn in scene.get("dialogue_turns", []))
+             for scene in item["scenes"]]
+        )
+        item["content_mode"] = detect_content_mode(item.get("title", ""), scene_text)
         items.append(item)
     return {"items": items}
 
