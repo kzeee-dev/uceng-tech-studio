@@ -119,7 +119,7 @@ def test_storyboard_generation_is_saved_and_listed(monkeypatch, tmp_path):
          "asset_prompt": f"Aset {i}"}
         for i in range(1, 4)
     ]
-    monkeypatch.setattr(main, "generate_storyboard", lambda script_text, scene_count: scenes)
+    monkeypatch.setattr(main, "generate_storyboard", lambda script_text, scene_count, topic="": scenes)
     with TestClient(main.app) as client:
         response = client.post("/api/ai/storyboard", json={
             "title": "Fitur AI Android", "script_text": "Naskah video yang cukup panjang untuk dibuat storyboard.",
