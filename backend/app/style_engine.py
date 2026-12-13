@@ -434,7 +434,18 @@ def _direct_asset_brief(scene: dict[str, Any], index: int, content_mode: str = '
         profiles = scene.get("character_profiles", [])
         cast_text = "; ".join(_clean_text(item.get("name"), 80) + ": " + _clean_text(item.get("appearance"), 180) for item in profiles if isinstance(item, dict))[:700]
         costume_text = "; ".join(_clean_text(item.get("character"), 80) + " memakai " + _clean_text(item.get("costume"), 180) for item in scene.get("costume_props", []) if isinstance(item, dict))[:500]
-        prop_text = "; ".join(_clean_text(item.get("character"), 80) + " membawa/menggunakan " + _clean_text(item.get("props"), 180) for item in scene.get("costume_props", []) if isinstance(item, dict) and item.get("props"))[:500]
+        legacy_prop_text = "; ".join(_clean_text(item.get("character"), 80) + ": " + _clean_text(item.get("props"), 180) for item in scene.get("costume_props", []) if isinstance(item, dict) and item.get("props"))
+        structured_prop_text = "; ".join(
+            _clean_text(prop.get("name") or prop.get("prop_name"), 120)
+            + " [pemilik: " + (_clean_text(prop.get("owner") or prop.get("original_owner"), 80) or "belum ditetapkan")
+            + "; penguasaan: " + (_clean_text(prop.get("custody") or prop.get("held_by"), 80) or "belum ditetapkan")
+            + "; penempatan: " + (_clean_text(prop.get("placement") or prop.get("location"), 120) or "belum ditetapkan")
+            + "; kondisi: " + (_clean_text(prop.get("state") or prop.get("condition"), 120) or "belum ditetapkan")
+            + "; aksi: " + (_clean_text(prop.get("action"), 160) or "tidak disebutkan") + "]"
+            for item in scene.get("costume_props", []) if isinstance(item, dict)
+            for prop in item.get("prop_items", []) if isinstance(item.get("prop_items"), list) and isinstance(prop, dict)
+        )
+        prop_text = "; ".join(part for part in (legacy_prop_text, structured_prop_text) if part)[:900]
         prompt = ("Buat still film fiksi orisinal 16:9 untuk SCENE " + str(scene.get("scene_number")) + ". Adegan spesifik: " + _clean_text(scene.get("visual_direction"), 700) + ". Aksi/blocking: " + actions + ". Lokasi: " + loc_text + ". Pemeran/penampilan: " + (cast_text or "gunakan pemeran rekaan konsisten yang sudah ditetapkan pada continuity bible") + ". Kostum: " + (costume_text or "jangan mengubah kostum yang telah terlihat pada scene sebelumnya") + ". Properti: " + (prop_text or "pertahankan properti yang sudah ditetapkan; jangan menambah objek penting tanpa dasar screenplay") + ". Dialog yang dimainkan: " + (dialogue or "tanpa dialog") + ". Shot yang harus diambil: " + (shot_notes or "master two-shot, coverage pembicara, reaction shot lawan bicara") + ". Tampilkan interaksi dan ekspresi pembicara serta pendengar dalam two-shot, over-the-shoulder, shot-reverse-shot, dan reaction close-up; jangan membuat poster atau orang sendirian. Tanpa teks, logo, watermark, UI, infografik, aktor nyata, atau karakter/IP yang sudah ada.")
         verification = "Pastikan visual menunjukkan adegan yang dimainkan dan mendukung dialog; cek konsistensi pemeran dan jangan meniru aktor atau adegan berhak cipta."
         priority = "high"
