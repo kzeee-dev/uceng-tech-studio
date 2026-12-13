@@ -193,3 +193,23 @@ def test_documentary_muse_pack_does_not_receive_fiction_bibles_or_dialogue_rules
     assert result["location_bible"] == []
     assert "CHARACTER BIBLE" not in result["muse_prompt"]
     assert "PERFORMA DIALOG" not in result["muse_prompt"]
+
+
+def test_generate_storyboard_preserves_structured_film_continuity_fields(monkeypatch):
+    monkeypatch.setattr(ai.settings, "gemini_api_key", "test-key")
+    scene = {
+        "scene_number": 1, "duration_seconds": 45, "narration": "",
+        "dialogue_turns": [{"speaker": "NARA", "line": "Kau kembali.", "delivery": "lirih"}, {"speaker": "JUN", "line": "Aku berjanji.", "delivery": "tegas"}],
+        "character_actions": "Nara berdiri dekat jendela; Jun berhenti di pintu.",
+        "visual_direction": "INT. Apartemen Nara — malam.", "on_screen_text": "", "asset_prompt": "Two-shot",
+        "character_profiles": [{"character_id": "nara", "name": "NARA", "appearance": "Rambut hitam sebahu"}],
+        "location_continuity": {"location_id": "apt-night", "name": "Apartemen Nara", "time_and_weather": "Malam hujan"},
+        "costume_props": [{"character": "NARA", "costume": "Blus putih", "props": "Surat biru"}],
+        "shot_list": [{"shot": "reverse_close_up", "framing": "close-up", "subject": "NARA", "purpose": "Reaksi setelah janji Jun"}],
+    }
+    monkeypatch.setattr(ai, "_generate_content", lambda prompt: SimpleNamespace(text=json.dumps([scene])))
+    result = ai.generate_storyboard("Screenplay dialog", 1, topic="bikin naskah film drakor")
+    assert result[0]["character_profiles"][0]["name"] == "NARA"
+    assert result[0]["location_continuity"]["location_id"] == "apt-night"
+    assert result[0]["costume_props"][0]["costume"] == "Blus putih"
+    assert result[0]["shot_list"][0]["shot"] == "reverse_close_up"
