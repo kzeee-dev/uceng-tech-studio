@@ -251,12 +251,19 @@ def _direct_scene(scene: dict[str, Any], profile: dict[str, Any], index: int, to
 # CP-21: deterministic visual asset planning for manual production handoff.
 def _direct_asset_brief(scene: dict[str, Any], index: int, content_mode: str = 'faceless_narrative') -> dict[str, Any]:
     source = f"{scene.get('narration', '')} {scene.get('visual_direction', '')} {scene.get('character_actions', '')}".lower()
-    software = _has_any_term(source, ("kode", "coding", "python", "pemrograman", "programming", "program", "terminal", "aplikasi", "klik", "menu", "pengaturan", "layar", "website", "dashboard", "android", "software"))
+    software = content_mode != "fictional_screenplay" and _has_any_term(source, ("kode", "coding", "python", "pemrograman", "programming", "program", "terminal", "aplikasi", "klik", "menu", "pengaturan", "layar", "website", "dashboard", "android", "software"))
     data = _has_any_term(source, ("data", "angka", "persen", "persentase", "grafik", "statistik", "perbandingan", "pertumbuhan", "jumlah"))
     history = _has_any_term(source, ("sejarah", "dulu", "tahun", "masa", "penemuan", "perjalanan", "abad", "dekade"))
     risk = _has_any_term(source, ("bahaya", "risiko", "ancaman", "penipuan", "privasi", "keamanan", "bukti", "serangan", "kebocoran"))
     explicit_visual = _has_any_term(source, ("diagram", "alur", "arsitektur", "proses", "mekanisme", "cara kerja"))
-    if risk:
+    if content_mode == "fictional_screenplay":
+        asset_type = "ai_image"
+        reason = "Screenplay membutuhkan pemeran fiksi dan adegan interaksi/dialog, bukan dokumentasi atau UI."
+        brief = "Buat still sinematik dengan pemeran fiksi konsisten; prioritaskan interaksi dua karakter, ekspresi pembicara dan pendengar, blocking, lokasi, serta kostum."
+        prompt = "Buat still film fiksi orisinal 16:9. Tampilkan karakter rekaan yang sedang berinteraksi dalam two-shot, over-shoulder atau shot-reverse-shot; jangan hanya menggambarkan orang sendirian atau poster. Jaga wajah, rambut, kostum, lokasi, waktu, properti, dan cahaya konsisten. Tanpa teks, logo, watermark, UI, infografik, aktor nyata, atau karakter/IP yang sudah ada."
+        verification = "Pastikan visual menunjukkan adegan yang dimainkan dan mendukung dialog; cek konsistensi pemeran dan jangan meniru aktor atau adegan berhak cipta."
+        priority = "high"
+    elif risk:
         asset_type = "existing_asset"
         reason = "Topik memuat risiko atau klaim yang perlu bukti terverifikasi; gunakan sumber primer atau rekaman nyata, bukan ilustrasi yang seolah-olah bukti."
         brief = "Pilih dokumen, tangkapan layar, pernyataan resmi, atau rekaman konteks yang benar-benar mendukung klaim narasi."
