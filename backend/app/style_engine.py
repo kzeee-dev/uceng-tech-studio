@@ -709,7 +709,7 @@ def create_muse_pack(payload: MusePackRequest):
                     for detail in item['scene_details']
                 ) for item in continuity_bibles["prop_continuity_ledger"]
             ) or "Belum ada properti terstruktur; jangan mengarang kepemilikan atau perpindahan properti.") + "\n\nCONTINUITY WARNINGS\n" + ("\n".join("- " + warning for warning in continuity_bibles["continuity_warnings"]) or "Tidak ada konflik terdeteksi dari data yang diberikan.") + "\nAturan: kostum hanya berubah jika screenplay menyatakan perubahan. Properti harus mempertahankan identitas, pemilik, penguasaan, penempatan, dan kondisi; perpindahan tangan atau perubahan kondisi harus mengikuti aksi/serah-terima yang tertulis. Properti set bersama tidak otomatis menjadi milik karakter. Field yang tidak disebutkan berarti tidak diketahui, bukan berarti benda hilang. Jangan mengarang perubahan wajah, pakaian, properti, lokasi, waktu, atau cahaya. Selesaikan setiap warning sebelum produksi.\n"
-            ) + "\n\nCONTINUITY WARNINGS\n" + ("\n".join("- " + warning for warning in continuity_bibles["continuity_warnings"]) or "Tidak ada konflik terdeteksi dari data yang diberikan.") + "\nAturan: data yang berstatus belum ditetapkan wajib dikunci sebelum generate aset; jangan mengarang perubahan wajah, pakaian, properti, lokasi, waktu, atau cahaya. Selesaikan setiap warning sebelum produksi.\n"
+            
         )
     muse_prompt = (
         ("Produksi film drama fiksi berdasarkan screenplay dan dialog. Perankan karakter; jangan mengubah dialog atau menambahkan narator yang menceritakan ulang. Terapkan shot-reverse-shot hanya ketika dua karakter atau lebih hadir; adegan satu karakter memakai single coverage dan detail ekspresi. "
