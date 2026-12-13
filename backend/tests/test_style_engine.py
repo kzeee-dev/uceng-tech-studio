@@ -442,3 +442,74 @@ def test_cp20_film_scenes_use_original_cinematic_direction():
     assert asset["asset_type"] == "ai_image"
     assert "karakter rekaan" in asset["generation_or_capture_prompt"]
     assert "kontinuitas wajah" in asset["generation_or_capture_prompt"]
+
+
+def _fiction_scene(number, appearance, line):
+    return MuseScene(
+        scene_number=number, duration_seconds=20, narration="",
+        visual_direction="Dua mantan kekasih berbicara di ruang kerja hanok.",
+        character_actions="Min-jun berdiri di depan meja; Ji-hyun duduk lalu menatapnya.",
+        dialogue_turns=[
+            {"speaker":"Min-jun","line":line,"delivery":"tegas dan tertahan"},
+            {"speaker":"Ji-hyun","line":"Aku akan menjelaskan semuanya.","delivery":"pelan dan gugup"},
+        ],
+        character_profiles=[
+            {"character_id":"min-jun","name":"Min-jun","role":"Mantan kekasih Ji-hyun / Arsitek",
+             "appearance":appearance,"voice_and_performance":"Suara bariton rendah","distinctive_details":"Tangan masuk saku saat tegang"},
+            {"character_id":"ji-hyun","name":"Ji-hyun","role":"Mantan kekasih Min-jun / Ilustrator",
+             "appearance":"Usia 29 tahun, rambut cokelat sebahu, mantel krem","voice_and_performance":"Suara lembut","distinctive_details":"Membawa tas kanvas"},
+        ],
+        location_continuity={"location_id":"hanok-office","name":"Ruang Kerja Hanok",
+            "interior_exterior":"INTERIOR","time_and_weather":"HARI - Mendung",
+            "set_details":"Meja kayu dan rak buku","lighting":"Cahaya alami dari jendela"},
+        costume_props=[
+            {"character":"Min-jun","costume":"Jas abu-abu gelap","props":"Map cokelat","continuity_notes":"Kostum tetap"},
+            {"character":"Ji-hyun","costume":"Mantel krem","props":"Tas kanvas","continuity_notes":"Kostum tetap"},
+        ],
+    )
+
+
+def test_screenplay_pack_creates_moving_video_coverage_and_preserves_full_dialogue():
+    long_line = "Aku ingin kau mendengar kebenaran ini sampai selesai, " + ("karena aku tidak pernah berhenti mengingat hari itu. " * 5)
+    result = create_muse_pack(_payload(
+        title="Reuni di Hanok",
+        topic="Buat naskah film drama Korea tentang dua mantan kekasih",
+        content_mode="fictional_screenplay",
+        content_format="youtube_long",
+        duration_seconds=180,
+        narration_only="",
+        narrative_style_id="narrative.cinematic",
+        visual_profile_id="visual.cinematic_film",
+        channel_identity={"default_canvas_ratio":"9:16","locked_fields":["canvas"]},
+        scenes=[
+            _fiction_scene(1,"Usia 30 tahun, rambut hitam rapi belah tengah, jas abu-abu",long_line),
+            _fiction_scene(2,"Usia 30 tahun, rambut hitam, jas abu-abu", "Kenapa kau baru mengatakan ini sekarang?"),
+        ],
+    ))
+    assets = result["visual_asset_plan"]
+    assert result["canvas_spec"]["aspect_ratio"] == "16:9"
+    assert len(assets) >= 10
+    assert all(item["asset_type"] == "ai_video" for item in assets)
+    assert all("MOVING CINEMATIC VIDEO CLIP" in item["generation_or_capture_prompt"] for item in assets)
+    assert any(long_line in item["generation_or_capture_prompt"] for item in assets)
+    assert "shot-reverse-shot" in result["muse_prompt"]
+    assert result["production_gate"]["blocked"] is False
+    assert "SCENE 1 (20s)\\nNARASI" in result["muse_prompt"]
+
+
+def test_screenplay_pack_blocks_explicit_character_identity_conflict():
+    result = create_muse_pack(_payload(
+        topic="Buat film drama Korea fiksi",
+        content_mode="fictional_screenplay",
+        content_format="youtube_long",
+        duration_seconds=180,
+        narration_only="",
+        narrative_style_id="narrative.cinematic",
+        visual_profile_id="visual.cinematic_film",
+        scenes=[
+            _fiction_scene(1,"Usia 30 tahun, rambut hitam, jas abu-abu","Aku datang."),
+            _fiction_scene(2,"Usia 30 tahun, rambut pirang, jas abu-abu","Aku tahu."),
+        ],
+    ))
+    assert result["production_gate"]["blocked"] is True
+    assert any("appearance" in warning for warning in result["production_gate"]["reasons"])
