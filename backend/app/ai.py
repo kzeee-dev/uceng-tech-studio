@@ -84,9 +84,10 @@ def generate_ideas(niche: str, audience: str, count: int = 6) -> list[dict]:
     """Generate editorial ideas, not verified live trends."""
     if not settings.gemini_api_key:
         raise RuntimeError("Gemini API key is not configured")
-    prompt = f"""Bertindak sebagai editor strategi konten teknologi Indonesia.
-Buat tepat {count} ide konten berdasarkan niche: {niche}
+    prompt = f"""Bertindak sebagai editor strategi konten lintas niche berbahasa Indonesia.
+Buat tepat {count} ide konten berdasarkan niche/topik yang dipilih pengguna: {niche}
 Target penonton: {audience}
+Pertahankan niche pengguna; jangan mengalihkannya ke teknologi atau bidang lain. Sesuaikan sudut, format, dan gaya ide dengan bidang tersebut.
 PENTING: Ini ide editorial, BUKAN data tren real-time. Jangan mengklaim viral/trending atau menyertakan angka popularitas tanpa sumber.
 Keluarkan HANYA JSON array valid. Setiap item memiliki keys:
 "title", "angle", "audience", "format" (youtube_short/facebook_reel/youtube_long),
@@ -123,8 +124,9 @@ def generate_storyboard(script_text: str, scene_count: int = 6) -> list[dict]:
     """Turn an approved draft script into editable scene-by-scene production directions."""
     if not settings.gemini_api_key:
         raise RuntimeError("Gemini API key is not configured")
-    prompt = f"""Kamu adalah sutradara video faceless teknologi berbahasa Indonesia.
-Ubah naskah berikut menjadi tepat {scene_count} adegan storyboard yang bisa diproduksi.
+    prompt = f"""Kamu adalah sutradara video faceless profesional berbahasa Indonesia untuk berbagai kategori konten.
+Baca naskah dan kenali sendiri bidang, genre, suasana, serta konteksnya. Ubah naskah berikut menjadi tepat {scene_count} adegan storyboard yang bisa diproduksi.
+Arahan visual wajib mengikuti isi naskah (misalnya drama, sejarah, kuliner, olahraga, edukasi, bisnis, atau teknologi). Jangan memaksakan visual teknologi, perangkat, AI, atau antarmuka digital jika tidak relevan dengan naskah.
 Jangan mengubah fakta dan jangan menambah klaim baru. Jika visual perlu screenshot produk,
 tulis agar memakai aset resmi yang harus diperoleh dan diperiksa manual.
 Keluarkan HANYA JSON array valid dengan keys:
@@ -171,7 +173,8 @@ def generate_publishing_pack(script_text: str, platform: str, content_format: st
     if not settings.gemini_api_key:
         raise RuntimeError("Gemini API key is not configured")
     platform_name = "YouTube" if platform == "youtube" else "Facebook"
-    prompt = f"""Kamu adalah editor distribusi konten teknologi UCENG TECH STUDIO.
+    prompt = f"""Kamu adalah editor distribusi konten profesional UCENG TECH STUDIO untuk berbagai niche.
+Tentukan kategori dan konteks dari naskah, lalu buat metadata yang benar-benar relevan dengan isi tersebut. Jangan mengubah niche naskah menjadi teknologi dan jangan menambahkan istilah teknologi jika tidak relevan.
 Buat paket metadata publikasi untuk platform {platform_name}, format {content_format}.
 Gunakan HANYA informasi yang ada di naskah. Jangan menambah klaim, angka, tautan, atau sumber yang tidak disebutkan.
 Bahasa Indonesia natural, tidak clickbait menyesatkan, judul jelas dan menarik.
