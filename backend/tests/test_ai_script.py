@@ -215,6 +215,6 @@ def test_storyboard_prompt_adapts_visuals_to_script_topic(monkeypatch):
     monkeypatch.setattr(ai, "_generate_content", fake_generate_content)
     ai.generate_storyboard("Naskah tentang perjalanan tokoh dalam drama Korea.", 3)
 
-    assert "berbagai kategori konten" in captured["prompt"]
-    assert "Jangan memaksakan visual teknologi" in captured["prompt"]
+    assert "sutradara dan editor storyboard profesional" in captured["prompt"]
+    assert "Screen recording hanya bila benar-benar menjelaskan software" in captured["prompt"]
     assert "drama Korea" in captured["prompt"]
