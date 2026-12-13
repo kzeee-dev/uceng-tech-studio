@@ -4,7 +4,7 @@ import time
 from google import genai
 
 from .config import settings
-from .content_intent import detect_content_mode
+from .content_intent import detect_content_mode, estimate_spoken_duration
 
 
 def _gemini_failure(exc: Exception) -> RuntimeError:
@@ -178,6 +178,9 @@ NASKAH:
         except (TypeError, ValueError):
             duration = 10
         narration = str(scene["narration"]).strip()[:5000]
+        spoken_text = " ".join(turn["line"] for turn in normalized_dialogues) if normalized_dialogues else narration
+        if spoken_text:
+            duration = max(duration, min(300, estimate_spoken_duration(spoken_text) + 3))
         if content_mode == "fictional_screenplay" and not narration and not normalized_dialogues:
             raise RuntimeError("Screenplay scene must contain dialogue or narration.")
         result.append({
