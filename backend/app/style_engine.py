@@ -331,7 +331,9 @@ def _direct_scene(scene: dict[str, Any], profile: dict[str, Any], index: int, to
         shot = 'cinematic_master_shot_and_dialogue_coverage'
         speakers = list(dict.fromkeys(_clean_text(turn.get("speaker"), 100) for turn in scene.get("dialogue_turns", []) if isinstance(turn, dict) and _clean_text(turn.get("speaker"), 100)))
         cast = [item for item in scene.get("character_profiles", []) if isinstance(item, dict) and _clean_text(item.get("name"), 100)]
-        has_multiple_characters = max(len(speakers), len(cast)) > 1
+        # Scene dialogue turns are the strongest signal of active speaking roles.
+        # A global/canonical cast list must not invent an on-screen listener in a solo scene.
+        has_multiple_characters = len(speakers) > 1 if scene.get("dialogue_turns") else len(cast) > 1
         composition = ('Karakter yang hadir saling berinteraksi; two-shot, over-shoulder, shot-reverse-shot, reaksi pendengar, dan ruang subtitle.' if has_multiple_characters else 'Adegan berfokus pada satu karakter; gunakan single, close-up ekspresif, detail insert, dan ruang subtitle. Jangan menciptakan lawan bicara atau reaksi karakter yang tidak hadir.')
         movement = ('motivated cinematic dolly; cut to listening character on responses' if has_multiple_characters else 'restrained motivated push-in; hold on the solo character and meaningful reaction details')
     elif film_topic or _has_any_term(source, ("drakor", "drama korea", "k-drama", "serial korea", "the glory", "film drama")):
@@ -428,7 +430,7 @@ def _direct_asset_brief(scene: dict[str, Any], index: int, content_mode: str = '
         prop_text = "; ".join(_clean_text(item.get("character"), 80) + " membawa/menggunakan " + _clean_text(item.get("props"), 180) for item in scene.get("costume_props", []) if isinstance(item, dict) and item.get("props"))[:500]
         cast_count = len({ _clean_text(item.get("name"), 80).casefold() for item in profiles if isinstance(item, dict) and _clean_text(item.get("name"), 80) })
         speaker_count = len({ _clean_text(turn.get("speaker"), 80).casefold() for turn in scene.get("dialogue_turns", []) if isinstance(turn, dict) and _clean_text(turn.get("speaker"), 80) })
-        has_multiple_characters = max(cast_count, speaker_count) > 1
+        has_multiple_characters = speaker_count > 1 if scene.get("dialogue_turns") else cast_count > 1
         coverage = ("Gunakan master two-shot, over-the-shoulder, shot-reverse-shot, serta reaction close-up untuk karakter yang hadir."
                     if has_multiple_characters else
                     "Gunakan single-character framing, close-up ekspresi, detail insert, dan perubahan blocking; jangan menambahkan lawan bicara atau reaction shot karakter yang tidak hadir.")
