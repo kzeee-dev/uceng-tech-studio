@@ -88,8 +88,8 @@ def recommend_styles(payload: StyleRecommendationRequest):
         rule = DOMAIN_RULES["general"] if "general" in DOMAIN_RULES else DOMAIN_RULES["ai_technology"]
         selected = [(0, "general", [], {
             **rule,
-            "narrative": ["narrative.classic_documentary", "narrative.storytelling", "narrative.eli5"],
-            "visual": ["visual.minimalist", "visual.cinematic_storytelling", "visual.newsroom"],
+            "narrative": ["narrative.classic_documentary", "narrative.parallel_story", "narrative.eli5"],
+            "visual": ["visual.minimalist", "visual.minimalist", "visual.newsroom"],
             "reason": "Tidak ada kata kunci domain yang kuat; rekomendasi memakai pendekatan kreatif umum yang netral dan mudah disesuaikan."
         })]
     recommendations = []
