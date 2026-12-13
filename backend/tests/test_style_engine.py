@@ -390,3 +390,29 @@ def test_channel_identity_defaults_are_not_technology_locked():
     assert IDENTITY_DEFAULTS["default_visual_profile_id"] == "visual.minimalist"
     request = ChannelIdentityRequest()
     assert request.target_audience == "penonton Indonesia"
+
+
+def test_context_recommender_detects_korean_drama_and_selects_cinematic_widescreen():
+    from app.style_recommender import StyleRecommendationRequest, recommend_styles
+
+    result = recommend_styles(StyleRecommendationRequest(
+        topic="Buatkan naskah film drakor berbahasa Indonesia",
+        content_format="youtube_long",
+        intent="story",
+    ))
+    best = result["recommendations"][0]
+    assert best["domain"] == "film_drama"
+    assert best["narrative_style"]["id"] == "narrative.cinematic"
+    assert best["visual_profile"]["id"] == "visual.cinematic_film"
+    assert best["visual_profile"]["aspect_ratio"] == "16:9"
+
+
+def test_context_recommender_detects_horror_and_culinary_topics():
+    from app.style_recommender import StyleRecommendationRequest, recommend_styles
+
+    horror = recommend_styles(StyleRecommendationRequest(topic="Cerita horor rumah angker", intent="story"))
+    food = recommend_styles(StyleRecommendationRequest(topic="Resep masakan rendang dan teknik memasak"))
+    assert horror["recommendations"][0]["domain"] == "horror_fiction"
+    assert horror["recommendations"][0]["visual_profile"]["id"] == "visual.mystery_noir"
+    assert food["recommendations"][0]["domain"] == "culinary"
+    assert food["recommendations"][0]["visual_profile"]["id"] == "visual.warm_emotional"
