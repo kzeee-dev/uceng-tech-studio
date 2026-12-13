@@ -10,6 +10,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from .database import database_connection
+from .content_intent import detect_content_mode
 
 router = APIRouter(tags=["content-style"])
 CATALOG_DIR = Path(__file__).resolve().parent / "style_catalog"
@@ -55,7 +56,9 @@ def get_complete_presets():
 class MuseScene(BaseModel):
     scene_number: int = Field(ge=1, le=30)
     duration_seconds: int = Field(ge=1, le=180)
-    narration: str = Field(min_length=1, max_length=5000)
+    narration: str = Field(default='', max_length=5000)
+    dialogue_turns: list[dict[str, Any]] = Field(default_factory=list, max_length=80)
+    character_actions: str = Field(default='', max_length=3000)
     visual_direction: str = Field(min_length=1, max_length=3000)
     on_screen_text: str = Field(default="", max_length=300)
     camera_motion: str = Field(default="controlled_motion", max_length=120)
@@ -68,7 +71,8 @@ class MusePackRequest(BaseModel):
     topic: str = Field(min_length=3, max_length=500)
     content_format: Literal["youtube_short", "facebook_reel", "youtube_long"]
     duration_seconds: int = Field(ge=15, le=1800)
-    narration_only: str = Field(min_length=20, max_length=50000)
+    narration_only: str = Field(default='', max_length=50000)
+    content_mode: Literal['auto', 'documentary_analysis', 'fictional_screenplay', 'faceless_narrative'] = 'auto'
     narrative_style_id: str
     visual_profile_id: str
     scenes: list[MuseScene] = Field(min_length=1, max_length=30)
