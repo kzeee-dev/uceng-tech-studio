@@ -32,6 +32,24 @@ DOMAIN_RULES = {
         "visual": ["visual.dark_investigation", "visual.newsroom", "visual.minimalist"],
         "reason": "Topik berisi klaim atau risiko perlu struktur pemeriksaan bukti, metode, batasan, dan kesimpulan yang proporsional."
     },
+    "film_drama": {
+        "keywords": ["drakor", "k-drama", "korean drama", "drama korea", "film", "movie", "serial", "series", "sinetron", "romansa", "romantis", "romance", "melodrama", "karakter", "tokoh fiksi", "adegan", "alur cerita"],
+        "narrative": ["narrative.cinematic", "narrative.character_arc", "narrative.emotional"],
+        "visual": ["visual.cinematic_film", "visual.warm_emotional", "visual.mystery_noir"],
+        "reason": "Topik film atau drama fiksi membutuhkan penceritaan sinematik, fokus karakter, blocking adegan, kontinuitas kostum/lokasi, dan komposisi layar lebar; bukan infografik teknologi."
+    },
+    "horror_fiction": {
+        "keywords": ["horor", "horror", "cerita hantu", "rumah angker", "misteri gaib", "supranatural", "thriller", "suspense"],
+        "narrative": ["narrative.horror", "narrative.suspense", "narrative.slow_burn"],
+        "visual": ["visual.mystery_noir", "visual.cinematic_film", "visual.dark_investigation"],
+        "reason": "Cerita horor dan thriller membutuhkan atmosfer, ketegangan bertahap, pencahayaan terarah, dan komposisi sinematik."
+    },
+    "culinary": {
+        "keywords": ["kuliner", "masakan", "resep", "memasak", "makanan", "minuman", "chef", "restoran", "street food", "bahan makanan"],
+        "narrative": ["narrative.cinematic", "narrative.conversational", "narrative.step_by_step"],
+        "visual": ["visual.warm_emotional", "visual.minimalist", "visual.newsroom"],
+        "reason": "Konten kuliner lebih kuat dengan close-up bahan dan proses, detail tekstur, urutan memasak, serta pencahayaan yang menggugah selera."
+    },
     "documentary_history": {
         "keywords": ["sejarah", "sejarahnya", "dulu", "masa lalu", "penemuan", "penemu", "evolusi", "asal usul", "perjalanan", "biografi", "dokumenter"],
         "narrative": ["narrative.historical_documentary", "narrative.tech_documentary", "narrative.classic_documentary"],
@@ -103,6 +121,8 @@ def recommend_styles(payload: StyleRecommendationRequest):
             preferred = "narrative.tech_investigation"
         elif payload.intent == "story" and domain == "documentary_history":
             preferred = "narrative.historical_documentary"
+        elif payload.intent == "story" and domain == "film_drama":
+            preferred = "narrative.cinematic"
         if preferred in narrative_ids:
             narrative_ids.remove(preferred)
             narrative_ids.insert(0, preferred)
