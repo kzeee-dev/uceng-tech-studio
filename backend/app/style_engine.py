@@ -559,7 +559,7 @@ def _scene_prompt_block(scene: dict[str, Any]) -> str:
     parts = [
         f"SCENE {scene['scene_number']} ({scene['duration_seconds']}s)",
         f"NARASI / VOICE-OVER: {scene.get('narration', '') or 'Tidak ada voice-over.'}",
-        "DIALOG ANTARKARAKTER: " + ("\\n".join(
+        "DIALOG ANTARKARAKTER: " + ("\n".join(
             f"{turn.get('speaker', 'TOKOH')}: {turn.get('line', '')} ({turn.get('delivery', '')})"
             for turn in scene.get("dialogue_turns", [])
         ) or "Tidak ada dialog."),
@@ -568,7 +568,7 @@ def _scene_prompt_block(scene: dict[str, Any]) -> str:
     if scene.get("content_mode") == "fictional_screenplay":
         parts.append("PERFORMA DIALOG: Semua dialog diucapkan langsung oleh karakter yang terlihat; tidak ada monolog batin, voice-over, atau narator. Potong ke reaksi pendengar setelah setiap giliran dialog.")
     if scene.get("shot_list"):
-        parts.append("SHOT LIST:\\n" + "\\n".join(
+        parts.append("SHOT LIST:\n" + "\n".join(
             f"- {item.get('shot', 'shot')} | {item.get('framing', '')} | {item.get('subject', '')} | {item.get('purpose', '')}"
             for item in scene.get("shot_list", []) if isinstance(item, dict)
         ))
@@ -585,11 +585,11 @@ def _scene_prompt_block(scene: dict[str, Any]) -> str:
         f"TRANSISI KELUAR: {scene['transition_out']}",
         f"AUDIO: {scene['audio_notes']}",
         f"CATATAN: {scene['generation_note']}",
-        "ARAHAN ASET / SHOT PRODUKSI:\\n" + "\\n".join(_asset_prompt_block(asset) for asset in scene.get("asset_briefs", [])),
+        "ARAHAN ASET / SHOT PRODUKSI:\n" + "\n".join(_asset_prompt_block(asset) for asset in scene.get("asset_briefs", [])),
     ])
     if scene.get("production_warnings"):
         parts.append("PERINGATAN PRODUKSI: " + " ".join(scene["production_warnings"]))
-    return "\\n".join(parts)
+    return "\n".join(parts)
 
 
 @router.post("/api/production/muse-pack")
