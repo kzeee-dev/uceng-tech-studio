@@ -190,6 +190,8 @@ def _screenplay_bibles(scenes: list[dict[str, Any]]) -> dict[str, Any]:
     warnings: list[str] = []
     previous_location_id = ""
     previous_costumes: dict[str, tuple[str, str]] = {}
+    # Character IDs and display names are aliases for one canonical character.
+    character_aliases: dict[str, str] = {}
     for scene in scenes:
         number = scene.get("scene_number", 0)
         for item in scene.get("character_profiles", []) if isinstance(scene.get("character_profiles"), list) else []:
@@ -198,7 +200,12 @@ def _screenplay_bibles(scenes: list[dict[str, Any]]) -> dict[str, Any]:
             name = _clean_text(item.get("name") or item.get("character"), 100)
             if not name:
                 continue
-            key = _clean_text(item.get("character_id") or name, 100).casefold()
+            character_id = _clean_text(item.get("character_id"), 100).casefold()
+            name_key = name.casefold()
+            key = next((character_aliases[alias] for alias in (character_id, name_key) if alias and alias in character_aliases), name_key or character_id)
+            for alias in (character_id, name_key):
+                if alias:
+                    character_aliases[alias] = key
             profile_fields = {
                 "role": _clean_text(item.get("role"), 240),
                 "appearance": _clean_text(item.get("appearance"), 500),
@@ -218,7 +225,8 @@ def _screenplay_bibles(scenes: list[dict[str, Any]]) -> dict[str, Any]:
         for turn in scene.get("dialogue_turns", []):
             name = _clean_text(turn.get("speaker"), 100) if isinstance(turn, dict) else ""
             if name:
-                key = name.casefold()
+                key = character_aliases.get(name.casefold(), name.casefold())
+                character_aliases.setdefault(name.casefold(), key)
                 characters.setdefault(key, {
                     "name": name, "role": "Karakter dialog; peran belum dirinci.",
                     "appearance": "Belum ditetapkan; perlu dikunci sebelum pembuatan aset.",
