@@ -189,7 +189,8 @@ def _screenplay_bibles(scenes: list[dict[str, Any]]) -> dict[str, Any]:
     costumes: dict[str, dict[str, Any]] = {}
     warnings: list[str] = []
     previous_location_id = ""
-    previous_costumes: dict[str, tuple[str, str]] = {}
+    previous_costumes: dict[str, str] = {}
+    prop_ledger: dict[str, dict[str, Any]] = {}
     for scene in scenes:
         number = scene.get("scene_number", 0)
         for item in scene.get("character_profiles", []) if isinstance(scene.get("character_profiles"), list) else []:
@@ -260,10 +261,47 @@ def _screenplay_bibles(scenes: list[dict[str, Any]]) -> dict[str, Any]:
             notes = _clean_text(item.get("continuity_notes"), 500)
             costumes.setdefault(key, {"character": character, "costume": costume or "Belum ditetapkan.", "props": props or "Belum ditetapkan.", "continuity_notes": notes, "scene_details": []})
             costumes[key]["scene_details"].append({"scene_number": number, "costume": costume or "Tidak disebutkan", "props": props or "Tidak disebutkan", "continuity_notes": notes})
-            previous = previous_costumes.get(key)
-            if previous and (costume, props) != previous and not notes:
+            previous_costume = previous_costumes.get(key, "")
+            unspecified = ("", "tidak disebutkan", "belum ditetapkan", "tidak ada", "none", "n/a")
+            if (previous_costume and costume and previous_costume.casefold() not in unspecified
+                    and costume.casefold() not in unspecified and previous_costume.casefold() != costume.casefold()
+                    and not notes):
                 warnings.append(f"Kostum/properti {character} berubah pada Scene {number} tanpa catatan perubahan kontinuitas.")
-            previous_costumes[key] = (costume, props)
+            # An omitted field is unknown, not proof that a costume or prop disappeared.
+            if costume.casefold() not in unspecified:
+                previous_costumes[key] = costume
+
+            # Track explicitly structured props separately from free-text legacy notes.
+            structured_props = item.get("prop_items", [])
+            if isinstance(structured_props, list):
+                for prop in structured_props:
+                    if not isinstance(prop, dict):
+                        continue
+                    prop_name = _clean_text(prop.get("name") or prop.get("prop_name"), 160)
+                    prop_id = _clean_text(prop.get("prop_id") or prop_name, 160).casefold()
+                    if not prop_id:
+                        continue
+                    entry = prop_ledger.setdefault(prop_id, {
+                        "prop_id": prop_id, "name": prop_name or prop_id, "owner": "",
+                        "scene_details": [],
+                    })
+                    owner = _clean_text(prop.get("owner") or prop.get("original_owner"), 100)
+                    custody = _clean_text(prop.get("custody") or prop.get("held_by"), 100)
+                    placement = _clean_text(prop.get("placement") or prop.get("location"), 180)
+                    state = _clean_text(prop.get("state") or prop.get("condition"), 180)
+                    action = _clean_text(prop.get("action"), 240)
+                    prop_notes = _clean_text(prop.get("continuity_notes") or notes, 500)
+                    if owner and not entry["owner"]:
+                        entry["owner"] = owner
+                    prior_details = entry["scene_details"]
+                    prior_custody = next((detail.get("custody") for detail in reversed(prior_details) if detail.get("custody")), "")
+                    entry["scene_details"].append({
+                        "scene_number": number, "character": character, "owner": owner,
+                        "custody": custody, "placement": placement, "state": state,
+                        "action": action, "continuity_notes": prop_notes,
+                    })
+                    if prior_custody and custody and prior_custody.casefold() != custody.casefold() and not prop_notes:
+                        warnings.append(f"Penguasaan properti {entry['name']} berubah dari {prior_custody} ke {custody} pada Scene {number} tanpa catatan serah-terima.")
     for group in (characters, locations):
         for item in group.values():
             item["source_scenes"] = sorted(set(item["source_scenes"]))
@@ -271,6 +309,7 @@ def _screenplay_bibles(scenes: list[dict[str, Any]]) -> dict[str, Any]:
         "character_bible": list(characters.values()),
         "location_bible": list(locations.values()),
         "costume_prop_bible": list(costumes.values()),
+        "prop_continuity_ledger": list(prop_ledger.values()),
         "continuity_warnings": list(dict.fromkeys(warnings)),
     }
 
@@ -587,7 +626,7 @@ def create_muse_pack(payload: MusePackRequest):
         _direct_scene(scene.model_dump(), effective_visual, index, len(ordered_scenes), content_mode, payload.topic)
         for index, scene in enumerate(ordered_scenes)
     ]
-    continuity_bibles = _screenplay_bibles(directed_scenes) if content_mode == "fictional_screenplay" else {"character_bible": [], "location_bible": [], "costume_prop_bible": [], "continuity_warnings": []}
+    continuity_bibles = _screenplay_bibles(directed_scenes) if content_mode == "fictional_screenplay" else {"character_bible": [], "location_bible": [], "costume_prop_bible": [], "prop_continuity_ledger": [], "continuity_warnings": []}
     if content_mode == "fictional_screenplay":
         for scene in directed_scenes:
             scene["content_mode"] = content_mode
@@ -612,7 +651,12 @@ def create_muse_pack(payload: MusePackRequest):
             ) + "\n\nCOSTUME & PROP BIBLE\n" + "\n".join(
                 f"- {item['character']} | kostum: {item['costume']} | properti: {item['props']} | kontinuitas: {item['continuity_notes']} | rincian scene: {item.get('scene_details', [])}"
                 for item in continuity_bibles["costume_prop_bible"]
-            ) + "\n\nCONTINUITY WARNINGS\n" + ("\n".join("- " + warning for warning in continuity_bibles["continuity_warnings"]) or "Tidak ada konflik terdeteksi dari data yang diberikan.") + "\nAturan: data yang berstatus belum ditetapkan wajib dikunci sebelum generate aset; jangan mengarang perubahan wajah, pakaian, properti, lokasi, waktu, atau cahaya. Selesaikan setiap warning sebelum produksi.\n"
+            ) + "\n\nPROP CONTINUITY LEDGER\n" + ("\n".join(
+                f"- {item['name']} | pemilik awal: {item['owner'] or 'belum ditetapkan'} | riwayat: " + "; ".join(
+                    f"Scene {detail['scene_number']}: karakter={detail['character'] or 'tidak disebutkan'}, penguasaan={detail['custody'] or 'tidak disebutkan'}, penempatan={detail['placement'] or 'tidak disebutkan'}, kondisi={detail['state'] or 'tidak disebutkan'}, aksi={detail['action'] or 'tidak disebutkan'}"
+                    for detail in item['scene_details']
+                ) for item in continuity_bibles["prop_continuity_ledger"]
+            ) or "Belum ada properti terstruktur; jangan mengarang kepemilikan atau perpindahan properti.") + "\n\nCONTINUITY WARNINGS\n" + ("\n".join("- " + warning for warning in continuity_bibles["continuity_warnings"]) or "Tidak ada konflik terdeteksi dari data yang diberikan.") + "\nAturan: kostum hanya berubah jika screenplay menyatakan perubahan. Properti harus mempertahankan identitas, pemilik, penguasaan, penempatan, dan kondisi; perpindahan tangan atau perubahan kondisi harus mengikuti aksi/serah-terima yang tertulis. Properti set bersama tidak otomatis menjadi milik karakter. Field yang tidak disebutkan berarti tidak diketahui, bukan berarti benda hilang. Jangan mengarang perubahan wajah, pakaian, properti, lokasi, waktu, atau cahaya. Selesaikan setiap warning sebelum produksi.\n"
         )
     muse_prompt = (
         ("Produksi film drama fiksi berdasarkan screenplay dan dialog. Perankan karakter; jangan mengubah dialog atau menambahkan narator yang menceritakan ulang. Gunakan shot-reverse-shot dan reaksi lawan bicara. "
