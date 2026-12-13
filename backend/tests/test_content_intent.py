@@ -310,3 +310,49 @@ def test_character_bible_merges_id_and_name_aliases_without_duplicate_profiles()
     assert character["appearance"] == "Rambut hitam pendek, jas gelap"
     assert character["source_scenes"] == [1, 2]
     assert result["continuity_warnings"] == []
+
+def test_structured_prop_ledger_tracks_owner_custody_placement_and_handoff():
+    from app.style_engine import _screenplay_bibles
+    scenes = [
+        {"scene_number": 1, "costume_props": [{
+            "character": "MIN-JUN", "costume": "Jas hitam",
+            "prop_items": [{
+                "prop_id": "brown-folder", "name": "Map cokelat",
+                "owner": "MIN-JUN", "custody": "MIN-JUN",
+                "placement": "Di atas meja", "state": "Tertutup",
+                "action": "Meletakkan map di meja",
+            }],
+        }]},
+        {"scene_number": 2, "costume_props": [{
+            "character": "JI-HYUN", "costume": "Mantel krem",
+            "prop_items": [{
+                "prop_id": "brown-folder", "name": "Map cokelat",
+                "owner": "MIN-JUN", "custody": "JI-HYUN",
+                "placement": "Di tangan JI-HYUN", "state": "Terbuka",
+                "action": "Membuka map setelah mengambilnya dari meja",
+                "continuity_notes": "Serah-terima terlihat: JI-HYUN mengambil map yang ditinggalkan MIN-JUN.",
+            }],
+        }]},
+    ]
+    result = _screenplay_bibles(scenes)
+    ledger = result["prop_continuity_ledger"]
+    assert len(ledger) == 1
+    assert ledger[0]["owner"] == "MIN-JUN"
+    assert [detail["custody"] for detail in ledger[0]["scene_details"]] == ["MIN-JUN", "JI-HYUN"]
+    assert ledger[0]["scene_details"][1]["placement"] == "Di tangan JI-HYUN"
+    assert not any("Penguasaan properti" in warning for warning in result["continuity_warnings"])
+
+
+def test_shared_set_prop_text_is_not_assigned_as_character_custody():
+    from app.style_engine import _screenplay_bibles
+    scenes = [
+        {"scene_number": 1, "costume_props": [{
+            "character": "NARA", "costume": "Gaun biru", "props": "Dua cangkir teh di meja",
+        }]},
+        {"scene_number": 2, "costume_props": [{
+            "character": "JUN", "costume": "Jas abu-abu", "props": "Dua cangkir teh masih di meja",
+        }]},
+    ]
+    result = _screenplay_bibles(scenes)
+    assert result["prop_continuity_ledger"] == []
+    assert not any("Penguasaan properti" in warning for warning in result["continuity_warnings"])
