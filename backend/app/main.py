@@ -14,18 +14,25 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, HttpUrl
 
 from .ai import generate_script, generate_ideas, generate_storyboard, generate_publishing_pack
+from .content_intent import detect_content_mode
 from .config import settings
 from .database import initialize_database, database_connection
 from .video_factory import render_video_file
 from .tts import synthesize_voice
 from .whisper_service import whisper_status, transcribe_file
+from .style_engine import router as style_router
+from .style_recommender import router as style_recommendation_router
+from .production_qa import router as production_qa_router
 
 app = FastAPI(title=settings.app_name, version="0.5.0")
+app.include_router(style_router)
+app.include_router(style_recommendation_router)
+app.include_router(production_qa_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
     allow_credentials=True,
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["*"],
 )
 
@@ -123,7 +130,7 @@ def create_script(payload: ScriptRequest):
         )
     except RuntimeError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
-    return {"script": script, "model": settings.gemini_model}
+    return {"script": script, "model": settings.gemini_model, "content_mode": detect_content_mode(payload.topic)}
 
 
 @app.post("/api/scripts", status_code=201)
@@ -161,7 +168,7 @@ def list_scripts():
 
 class TrendIdeaRequest(BaseModel):
     niche: str = Field(min_length=3, max_length=160)
-    audience: str = Field(default="pengguna teknologi Indonesia", min_length=3, max_length=160)
+    audience: str = Field(default="Audiens yang relevan dengan niche yang dipilih", min_length=3, max_length=160)
     count: int = Field(default=6, ge=3, le=10)
 
 
@@ -224,6 +231,7 @@ class StoryboardRequest(BaseModel):
     script_id: int | None = Field(default=None, ge=1)
     title: str = Field(min_length=3, max_length=180)
     script_text: str = Field(min_length=20, max_length=50000)
+    topic: str = Field(default="", max_length=500)
     scene_count: int = Field(default=6, ge=3, le=12)
 
 
@@ -232,7 +240,13 @@ def create_storyboard(payload: StoryboardRequest):
     if not settings.gemini_api_key:
         raise HTTPException(status_code=503, detail="Gemini belum dikonfigurasi di server.")
     try:
-        scenes = generate_storyboard(payload.script_text, payload.scene_count)
+        topic = payload.topic
+        if not topic and payload.script_id:
+            with database_connection() as conn:
+                saved = conn.execute("SELECT topic FROM generated_scripts WHERE id = ?", (payload.script_id,)).fetchone()
+            topic = saved["topic"] if saved else payload.title
+        topic = topic or payload.title
+        scenes = generate_storyboard(payload.script_text, payload.scene_count, topic=topic)
     except RuntimeError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     import json
@@ -244,6 +258,7 @@ def create_storyboard(payload: StoryboardRequest):
         row = conn.execute("SELECT * FROM storyboards WHERE id = ?", (cursor.lastrowid,)).fetchone()
     result = dict(row)
     result["scenes"] = scenes
+    result["content_mode"] = detect_content_mode(topic, payload.script_text)
     return result
 
 
@@ -256,6 +271,11 @@ def list_storyboards():
     for row in rows:
         item = dict(row)
         item["scenes"] = json.loads(item.pop("storyboard_json"))
+        scene_text = " ".join(
+            [str(scene.get("narration", "")) + " " + " ".join(str(turn.get("line", "")) for turn in scene.get("dialogue_turns", []))
+             for scene in item["scenes"]]
+        )
+        item["content_mode"] = detect_content_mode(item.get("title", ""), scene_text)
         items.append(item)
     return {"items": items}
 

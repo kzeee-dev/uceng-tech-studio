@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "catalog_id": "uceng.complete_presets.id",
+  "count": 12,
+  "presets": [
+    {
+      "id": "preset.ai_tech_cinematic",
+      "name": "AI Tech Cinematic",
+      "narrative_style_id": "narrative.tech_documentary",
+      "visual_profile_id": "visual.ai_tech_cinematic",
+      "channel_identity_id": null,
+      "editable": true
+    },
+    {
+      "id": "preset.viral_tech_explainer",
+      "name": "Viral Tech Explainer",
+      "narrative_style_id": "narrative.ai_explainer",
+      "visual_profile_id": "visual.viral_tech",
+      "channel_identity_id": null,
+      "editable": true
+    },
+    {
+      "id": "preset.developer_deep_dive",
+      "name": "Developer Deep Dive",
+      "narrative_style_id": "narrative.developer_deep_dive",
+      "visual_profile_id": "visual.code_tutorial",
+      "channel_identity_id": null,
+      "editable": true
+    },
+    {
+      "id": "preset.tech_investigation",
+      "name": "Tech Investigation",
+      "narrative_style_id": "narrative.tech_investigation",
+      "visual_profile_id": "visual.dark_investigation",
+      "channel_identity_id": null,
+      "editable": true
+    },
+    {
+      "id": "preset.historical_documentary",
+      "name": "Historical Documentary",
+      "narrative_style_id": "narrative.historical_documentary",
+      "visual_profile_id": "visual.historical_archive",
+      "channel_identity_id": null,
+      "editable": true
+    },
+    {
+      "id": "preset.science_explainer",
+      "name": "Science Explainer",
+      "narrative_style_id": "narrative.scientific_documentary",
+      "visual_profile_id": "visual.science_infographic",
+      "channel_identity_id": null,
+      "editable": true
+    },
+    {
+      "id": "preset.emotional_story",
+      "name": "Emotional Story",
+      "narrative_style_id": "narrative.emotional",
+      "visual_profile_id": "visual.warm_emotional",
+      "channel_identity_id": null,
+      "editable": true
+    },
+    {
+      "id": "preset.mystery_noir",
+      "name": "Mystery Noir",
+      "narrative_style_id": "narrative.mystery",
+      "visual_profile_id": "visual.mystery_noir",
+      "channel_identity_id": null,
+      "editable": true
+    },
+    {
+      "id": "preset.business_documentary",
+      "name": "Business Documentary",
+      "narrative_style_id": "narrative.business_doc",
+      "visual_profile_id": "visual.business_premium",
+      "channel_identity_id": null,
+      "editable": true
+    },
+    {
+      "id": "preset.programming_tutorial",
+      "name": "Programming Tutorial",
+      "narrative_style_id": "narrative.programming_tutorial",
+      "visual_profile_id": "visual.screen_tutorial",
+      "channel_identity_id": null,
+      "editable": true
+    },
+    {
+      "id": "preset.newsroom",
+      "name": "Modern Newsroom",
+      "narrative_style_id": "narrative.news_anchor",
+      "visual_profile_id": "visual.newsroom",
+      "channel_identity_id": null,
+      "editable": true
+    },
+    {
+      "id": "preset.nature_documentary",
+      "name": "Nature Documentary",
+      "narrative_style_id": "narrative.nature_documentary",
+      "visual_profile_id": "visual.nature",
+      "channel_identity_id": null,
+      "editable": true
+    }
+  ]
+}

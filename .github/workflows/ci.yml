@@ -1,9 +1,9 @@
 name: CI
 on:
   push:
-    branches: [main]
+    branches: [main, feature/intelligent-content-style-engine, feature/muse-fiction-screenplay-mode, feature/muse-film-production-engine]
   pull_request:
-    branches: [main]
+    branches: [main, feature/intelligent-content-style-engine]
   workflow_dispatch:
 permissions:
   contents: read

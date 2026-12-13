@@ -31,3 +31,31 @@ def test_generate_publishing_pack_parses_platform_metadata(monkeypatch):
     assert result["hashtags"] == payload["hashtags"]
     assert result["platform"] == "youtube"
     assert result["content_format"] == "youtube_short"
+
+
+def test_publishing_pack_prompt_is_cross_niche(monkeypatch):
+    monkeypatch.setattr(ai.settings, "gemini_api_key", "test-key")
+    captured = {}
+    payload = {
+        "title": "Kisah Drama Korea",
+        "description": "Ulasan drama.",
+        "caption": "Drama ini menarik.",
+        "hashtags": ["#Drakor", "#DramaKorea", "#Ulasan"],
+        "tags": ["drakor", "drama Korea", "ulasan", "serial", "hiburan"],
+        "thumbnail_prompt": "Adegan sinematik drama Korea.",
+        "pinned_comment": "Apa pendapatmu?",
+        "cta": "Ikuti ulasan berikutnya."
+    }
+
+    def fake_generate_content(prompt):
+        captured["prompt"] = prompt
+        return SimpleNamespace(text=__import__("json").dumps(payload))
+
+    monkeypatch.setattr(ai, "_generate_content", fake_generate_content)
+    result = ai.generate_publishing_pack(
+        "Naskah ulasan drama Korea.", "youtube", "youtube_long"
+    )
+
+    assert result["title"] == payload["title"]
+    assert "berbagai niche" in captured["prompt"]
+    assert "Jangan mengubah niche naskah menjadi teknologi" in captured["prompt"]
