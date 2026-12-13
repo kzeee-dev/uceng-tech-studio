@@ -85,7 +85,7 @@ class StyleRecommendationRequest(BaseModel):
     topic: str = Field(min_length=3, max_length=500)
     audience: str = Field(default="penonton Indonesia", min_length=3, max_length=200)
     content_format: Literal["youtube_short", "facebook_reel", "youtube_long"] = "youtube_short"
-    intent: Literal["explain", "tutorial", "investigate", "story"] = "explain"
+    intent: Literal["explain", "tutorial", "investigate", "story", "screenplay"] = "explain"
     limit: int = Field(default=3, ge=1, le=5)
 
 
@@ -121,7 +121,7 @@ def recommend_styles(payload: StyleRecommendationRequest):
             preferred = "narrative.tech_investigation"
         elif payload.intent == "story" and domain == "documentary_history":
             preferred = "narrative.historical_documentary"
-        elif payload.intent == "story" and domain == "film_drama":
+        elif payload.intent in {"story", "screenplay"} and domain == "film_drama":
             preferred = "narrative.cinematic"
         if preferred in narrative_ids:
             narrative_ids.remove(preferred)
