@@ -167,7 +167,7 @@ def list_scripts():
 
 class TrendIdeaRequest(BaseModel):
     niche: str = Field(min_length=3, max_length=160)
-    audience: str = Field(default="pengguna teknologi Indonesia", min_length=3, max_length=160)
+    audience: str = Field(default="Audiens yang relevan dengan niche yang dipilih", min_length=3, max_length=160)
     count: int = Field(default=6, ge=3, le=10)
 
 
