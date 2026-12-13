@@ -199,6 +199,11 @@ def _direct_scene(scene: dict[str, Any], profile: dict[str, Any], index: int, to
         shot = "establishing_then_detail"
         composition = "Mulai dengan konteks tempat/periode, lanjut detail artefak; jangan tampilkan rekonstruksi sebagai arsip asli."
         movement = "slow documentary pan or restrained push-in"
+    elif _has_any_term(source, ("drakor", "drama korea", "film", "adegan", "tokoh", "karakter", "dialog", "romantis", "romansa", "perpisahan", "keluarga", "cinta")):
+        visual_kind = "original_cinematic_fictional_scene"
+        shot = "cinematic_wide_to_character_closeup"
+        composition = "Bangun adegan fiksi dengan blocking karakter, ekspresi, dan latar yang mendukung emosi; jaga ruang subtitle tanpa mengubah komposisi menjadi infografik."
+        movement = "motivated slow dolly, restrained tracking, or emotional close-up; match movement to the scene"
     else:
         visual_kind = "contextual_realistic_b_roll_or_explanatory_graphic"
         shot = "medium_contextual_shot"
@@ -269,6 +274,13 @@ def _direct_asset_brief(scene: dict[str, Any], index: int) -> dict[str, Any]:
         brief = "Cari footage dokumenter atau foto arsip berlisensi yang sesuai periode; bila tidak ada, gunakan rekonstruksi ilustratif yang diberi label."
         prompt = "Cari atau susun B-roll dokumenter dengan detail periode, lokasi, benda, dan suasana yang relevan. Jangan mengklaim visual generatif sebagai arsip asli; tandai rekonstruksi secara eksplisit."
         verification = "Verifikasi tanggal, lokasi, identitas objek, lisensi, dan status arsip atau rekonstruksi."
+        priority = "high"
+    elif _has_any_term(source, ("drakor", "drama korea", "film", "adegan", "tokoh", "karakter", "dialog", "romantis", "romansa", "perpisahan", "keluarga", "cinta")):
+        asset_type = "ai_image"
+        reason = "Adegan film/drama fiksi membutuhkan visual sinematik dengan karakter dan lokasi yang konsisten, bukan infografik atau UI teknologi."
+        brief = "Buat still sinematik dari adegan fiksi orisinal. Pertahankan identitas karakter, kostum, properti, lokasi, dan suasana antaradegan."
+        prompt = "Buat still film sinematik widescreen 16:9 untuk adegan fiksi orisinal sesuai narasi. Gunakan karakter rekaan, bukan aktor nyata atau karakter/IP dari drama yang sudah ada; tampilkan ekspresi dan blocking yang sesuai emosi, detail produksi natural, pencahayaan filmik, tanpa teks, logo, watermark, UI, atau elemen infografik. Jaga kontinuitas wajah, rambut, kostum, properti, dan lokasi pada semua adegan."
+        verification = "Pastikan visual menggambarkan adegan fiksi orisinal, bukan foto aktor atau materi berhak cipta yang disamarkan; cek konsistensi karakter dan kesesuaian dengan narasi."
         priority = "high"
     elif explicit_visual:
         asset_type = "diagram"
