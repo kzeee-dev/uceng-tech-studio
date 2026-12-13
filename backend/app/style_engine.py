@@ -182,11 +182,14 @@ def _clean_text(value: Any, limit: int = 500) -> str:
     return " ".join(str(value or "").split())[:limit]
 
 
-def _screenplay_bibles(scenes: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
-    """Aggregate supplied screenplay facts; never invent missing continuity."""
+def _screenplay_bibles(scenes: list[dict[str, Any]]) -> dict[str, Any]:
+    """Aggregate supplied screenplay facts and flag conflicts instead of silently choosing."""
     characters: dict[str, dict[str, Any]] = {}
     locations: dict[str, dict[str, Any]] = {}
     costumes: dict[str, dict[str, Any]] = {}
+    warnings: list[str] = []
+    previous_location_id = ""
+    previous_costumes: dict[str, tuple[str, str]] = {}
     for scene in scenes:
         number = scene.get("scene_number", 0)
         for item in scene.get("character_profiles", []) if isinstance(scene.get("character_profiles"), list) else []:
@@ -196,12 +199,21 @@ def _screenplay_bibles(scenes: list[dict[str, Any]]) -> dict[str, list[dict[str,
             if not name:
                 continue
             key = _clean_text(item.get("character_id") or name, 100).casefold()
-            characters.setdefault(key, {
-                "name": name, "role": _clean_text(item.get("role"), 240),
+            profile_fields = {
+                "role": _clean_text(item.get("role"), 240),
                 "appearance": _clean_text(item.get("appearance"), 500),
                 "voice_and_performance": _clean_text(item.get("voice_and_performance"), 400),
-                "distinctive_details": _clean_text(item.get("distinctive_details"), 400), "source_scenes": [],
-            })
+                "distinctive_details": _clean_text(item.get("distinctive_details"), 400),
+            }
+            if key not in characters:
+                characters[key] = {"name": name, **profile_fields, "source_scenes": []}
+            else:
+                for field, value in profile_fields.items():
+                    existing = characters[key].get(field, "")
+                    if existing and value and existing.casefold() != value.casefold():
+                        warnings.append(f"Kontinuitas karakter {name}: field {field} berbeda pada Scene {number}; periksa apakah perubahan memang disengaja.")
+                    elif value and not existing:
+                        characters[key][field] = value
             characters[key]["source_scenes"].append(number)
         for turn in scene.get("dialogue_turns", []):
             name = _clean_text(turn.get("speaker"), 100) if isinstance(turn, dict) else ""
@@ -218,14 +230,24 @@ def _screenplay_bibles(scenes: list[dict[str, Any]]) -> dict[str, list[dict[str,
         loc = scene.get("location_continuity") if isinstance(scene.get("location_continuity"), dict) else {}
         loc_name = _clean_text(loc.get("name") or loc.get("location_name"), 180)
         loc_key = _clean_text(loc.get("location_id") or loc_name or f"scene-{number}-location", 180).casefold()
-        locations.setdefault(loc_key, {
-            "location_id": loc_key, "name": loc_name or f"Lokasi Scene {number} — belum dikunci",
+        loc_fields = {
+            "name": loc_name or f"Lokasi Scene {number} — belum dikunci",
             "interior_exterior": _clean_text(loc.get("interior_exterior"), 80) or "Belum ditetapkan",
             "time_and_weather": _clean_text(loc.get("time_and_weather"), 180) or "Belum ditetapkan",
             "set_details": _clean_text(loc.get("set_details"), 500) or "Belum ditetapkan; jangan mengarang detail yang mengubah kontinuitas.",
-            "lighting": _clean_text(loc.get("lighting"), 300) or "Ikuti arahan cahaya scene; detail global belum dikunci.", "source_scenes": [],
-        })
+            "lighting": _clean_text(loc.get("lighting"), 300) or "Ikuti arahan cahaya scene; detail global belum dikunci.",
+        }
+        if loc_key not in locations:
+            locations[loc_key] = {"location_id": loc_key, **loc_fields, "source_scenes": []}
+        else:
+            for field, value in loc_fields.items():
+                existing = locations[loc_key].get(field, "")
+                if existing and value and "belum ditetapkan" not in existing.casefold() and existing.casefold() != value.casefold():
+                    warnings.append(f"Kontinuitas lokasi {loc_fields['name']}: detail {field} berubah pada Scene {number} dengan location_id sama.")
         locations[loc_key]["source_scenes"].append(number)
+        if previous_location_id and previous_location_id != loc_key and not _clean_text(loc.get("transition_from_previous") or loc.get("transition_reason"), 300):
+            warnings.append(f"Perpindahan lokasi sebelum Scene {number} belum memiliki transisi/alasan cerita yang eksplisit.")
+        previous_location_id = loc_key
         for item in scene.get("costume_props", []) if isinstance(scene.get("costume_props"), list) else []:
             if not isinstance(item, dict):
                 continue
@@ -233,17 +255,24 @@ def _screenplay_bibles(scenes: list[dict[str, Any]]) -> dict[str, list[dict[str,
             if not character:
                 continue
             key = character.casefold()
-            costumes.setdefault(key, {
-                "character": character,
-                "costume": _clean_text(item.get("costume"), 500) or "Belum ditetapkan; pertahankan kostum dari scene sebelumnya.",
-                "props": _clean_text(item.get("props"), 500) or "Tidak ada properti khusus yang ditetapkan.",
-                "continuity_notes": _clean_text(item.get("continuity_notes"), 500), "source_scenes": [],
-            })
-            costumes[key]["source_scenes"].append(number)
-    for group in (characters, locations, costumes):
+            costume = _clean_text(item.get("costume"), 500)
+            props = _clean_text(item.get("props"), 500)
+            notes = _clean_text(item.get("continuity_notes"), 500)
+            costumes.setdefault(key, {"character": character, "costume": costume or "Belum ditetapkan.", "props": props or "Belum ditetapkan.", "continuity_notes": notes, "scene_details": []})
+            costumes[key]["scene_details"].append({"scene_number": number, "costume": costume or "Tidak disebutkan", "props": props or "Tidak disebutkan", "continuity_notes": notes})
+            previous = previous_costumes.get(key)
+            if previous and (costume, props) != previous and not notes:
+                warnings.append(f"Kostum/properti {character} berubah pada Scene {number} tanpa catatan perubahan kontinuitas.")
+            previous_costumes[key] = (costume, props)
+    for group in (characters, locations):
         for item in group.values():
             item["source_scenes"] = sorted(set(item["source_scenes"]))
-    return {"character_bible": list(characters.values()), "location_bible": list(locations.values()), "costume_prop_bible": list(costumes.values())}
+    return {
+        "character_bible": list(characters.values()),
+        "location_bible": list(locations.values()),
+        "costume_prop_bible": list(costumes.values()),
+        "continuity_warnings": list(dict.fromkeys(warnings)),
+    }
 
 
 def _default_dialogue_shot_list(scene: dict[str, Any]) -> list[dict[str, str]]:
