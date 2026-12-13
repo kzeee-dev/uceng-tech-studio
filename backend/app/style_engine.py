@@ -181,14 +181,15 @@ def _has_any_term(source: str, terms: tuple[str, ...]) -> bool:
 
 
 
-def _direct_scene(scene: dict[str, Any], profile: dict[str, Any], index: int, total: int, content_mode: str = 'faceless_narrative') -> dict[str, Any]:
+def _direct_scene(scene: dict[str, Any], profile: dict[str, Any], index: int, total: int, content_mode: str = 'faceless_narrative', topic: str = '') -> dict[str, Any]:
     source = f"{scene.get('narration', '')} {scene.get('visual_direction', '')} {scene.get('character_actions', '')}".lower()
+    film_topic = _has_any_term((topic or '').lower(), ('drakor', 'drama korea', 'k-drama', 'the glory', 'film drama', 'serial korea'))
     if content_mode == 'fictional_screenplay':
         visual_kind = 'original_cinematic_fictional_scene'
         shot = 'cinematic_master_shot_and_dialogue_coverage'
         composition = 'Karakter saling berinteraksi; gunakan two-shot, over-shoulder, shot-reverse-shot, ekspresi pendengar, dan ruang subtitle. Bukan UI atau infografik.'
         movement = 'motivated cinematic dolly; cut to listening character on responses'
-    elif _has_any_term(source, ("drakor", "drama korea", "k-drama", "serial korea", "the glory", "film drama")):
+    elif film_topic or _has_any_term(source, ("drakor", "drama korea", "k-drama", "serial korea", "the glory", "film drama")):
         visual_kind = "cinematic_film_or_licensed_drama_footage"
         shot = "cinematic_establishing_and_character_coverage"
         composition = "Gunakan cuplikan/still resmi yang haknya tersedia atau B-roll sinematik relevan; bila memakai rekonstruksi, tandai sebagai ilustrasi. Jangan mengubah adegan menjadi screen recording atau infografik."
@@ -254,11 +255,12 @@ def _direct_scene(scene: dict[str, Any], profile: dict[str, Any], index: int, to
 
 
 # CP-21: deterministic visual asset planning for manual production handoff.
-def _direct_asset_brief(scene: dict[str, Any], index: int, content_mode: str = 'faceless_narrative') -> dict[str, Any]:
+def _direct_asset_brief(scene: dict[str, Any], index: int, content_mode: str = 'faceless_narrative', topic: str = '') -> dict[str, Any]:
     source = f"{scene.get('narration', '')} {scene.get('visual_direction', '')} {scene.get('character_actions', '')}".lower()
-    software = content_mode != "fictional_screenplay" and _has_any_term(source, ("kode", "coding", "python", "pemrograman", "programming", "program", "terminal", "aplikasi", "klik", "menu", "pengaturan", "website", "dashboard", "android", "software"))
+    film_topic = _has_any_term((topic or '').lower(), ('drakor', 'drama korea', 'k-drama', 'the glory', 'film drama', 'serial korea'))
+    software = content_mode != "fictional_screenplay" and not film_topic and _has_any_term(source, ("kode", "coding", "python", "pemrograman", "programming", "program", "terminal", "aplikasi", "klik", "menu", "pengaturan", "website", "dashboard", "android", "software"))
     data = _has_any_term(source, ("data", "angka", "persen", "persentase", "grafik", "statistik", "perbandingan", "pertumbuhan", "jumlah"))
-    history = _has_any_term(source, ("sejarah", "dulu", "tahun", "masa", "penemuan", "perjalanan", "abad", "dekade"))
+    history = _has_any_term(source, ("sejarah", "penemuan", "abad", "arsip sejarah", "peristiwa historis"))
     risk = _has_any_term(source, ("bahaya", "risiko", "ancaman", "penipuan", "privasi", "keamanan", "bukti", "serangan", "kebocoran"))
     explicit_visual = _has_any_term(source, ("diagram", "alur", "arsitektur", "proses", "mekanisme", "cara kerja"))
     if content_mode == "fictional_screenplay":
@@ -268,7 +270,7 @@ def _direct_asset_brief(scene: dict[str, Any], index: int, content_mode: str = '
         prompt = "Buat still film fiksi orisinal 16:9. Tampilkan karakter rekaan yang sedang berinteraksi dalam two-shot, over-shoulder atau shot-reverse-shot; jangan hanya menggambarkan orang sendirian atau poster. Jaga wajah, rambut, kostum, lokasi, waktu, properti, dan cahaya konsisten. Tanpa teks, logo, watermark, UI, infografik, aktor nyata, atau karakter/IP yang sudah ada."
         verification = "Pastikan visual menunjukkan adegan yang dimainkan dan mendukung dialog; cek konsistensi pemeran dan jangan meniru aktor atau adegan berhak cipta."
         priority = "high"
-    elif _has_any_term(source, ("drakor", "drama korea", "k-drama", "serial korea", "the glory", "film drama")):
+    elif film_topic or _has_any_term(source, ("drakor", "drama korea", "k-drama", "serial korea", "the glory", "film drama")):
         asset_type = "licensed_footage_or_labeled_reenactment"
         reason = "Analisis film/drama membutuhkan cuplikan berlisensi atau B-roll sinematik; jangan salah memilih rekaman layar."
         brief = "Pilih cuplikan/still resmi yang hak penggunaannya tersedia, atau buat rekonstruksi sinematik orisinal yang diberi label ilustrasi."
@@ -438,11 +440,11 @@ def create_muse_pack(payload: MusePackRequest):
         "Jaga konsistensi objek, lokasi, pencahayaan, dan palet antarscene."
     )
     directed_scenes = [
-        _direct_scene(scene.model_dump(), effective_visual, index, len(ordered_scenes), content_mode)
+        _direct_scene(scene.model_dump(), effective_visual, index, len(ordered_scenes), content_mode, payload.topic)
         for index, scene in enumerate(ordered_scenes)
     ]
     for index, scene in enumerate(directed_scenes):
-        scene["asset_briefs"] = [_direct_asset_brief(scene, index, content_mode)]
+        scene["asset_briefs"] = [_direct_asset_brief(scene, index, content_mode, payload.topic)]
     visual_asset_plan = [asset for scene in directed_scenes for asset in scene["asset_briefs"]]
     scene_blocks = [_scene_prompt_block(scene) for scene in directed_scenes]
     muse_prompt = (
