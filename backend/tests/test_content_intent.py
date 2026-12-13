@@ -311,6 +311,7 @@ def test_character_bible_merges_id_and_name_aliases_without_duplicate_profiles()
     assert character["source_scenes"] == [1, 2]
     assert result["continuity_warnings"] == []
 
+
 def test_structured_prop_ledger_tracks_owner_custody_placement_and_handoff():
     from app.style_engine import _screenplay_bibles
     scenes = [

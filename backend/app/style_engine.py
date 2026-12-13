@@ -277,10 +277,12 @@ def _screenplay_bibles(scenes: list[dict[str, Any]]) -> dict[str, Any]:
             costumes[key]["scene_details"].append({"scene_number": number, "costume": costume or "Tidak disebutkan", "props": props or "Tidak disebutkan", "continuity_notes": notes})
             previous = previous_costumes.get(key)
             unspecified = ("", "tidak disebutkan", "belum ditetapkan", "tidak ada", "none", "n/a")
-            previous_costume = previous[0] if previous else ""
-            if (previous_costume and costume and previous_costume.casefold() not in unspecified
-                    and costume.casefold() not in unspecified and previous_costume.casefold() != costume.casefold()
-                    and not notes):
+            changed = bool(previous) and any(
+                old_value.casefold() not in unspecified and new_value.casefold() not in unspecified
+                and old_value.casefold() != new_value.casefold()
+                for old_value, new_value in zip(previous, (costume, props))
+            )
+            if changed and not notes:
                 warnings.append(f"Kostum/properti {character} berubah pada Scene {number} tanpa catatan perubahan kontinuitas.")
             # An omitted field is unknown, not proof that an item vanished.
             previous_costumes[key] = tuple(
@@ -467,7 +469,7 @@ def _direct_asset_brief(scene: dict[str, Any], index: int, content_mode: str = '
         profiles = scene.get("character_profiles", [])
         cast_text = "; ".join(_clean_text(item.get("name"), 80) + ": " + _clean_text(item.get("appearance"), 180) for item in profiles if isinstance(item, dict))[:700]
         costume_text = "; ".join(_clean_text(item.get("character"), 80) + " memakai " + _clean_text(item.get("costume"), 180) for item in scene.get("costume_props", []) if isinstance(item, dict))[:500]
-        prop_text = "; ".join(_clean_text(item.get("character"), 80) + " membawa/menggunakan " + _clean_text(item.get("props"), 180) for item in scene.get("costume_props", []) if isinstance(item, dict) and item.get("props"))[:500]
+        legacy_prop_text = "; ".join(_clean_text(item.get("character"), 80) + ": " + _clean_text(item.get("props"), 180) for item in scene.get("costume_props", []) if isinstance(item, dict) and item.get("props"))
         structured_prop_text = "; ".join(
             _clean_text(prop.get("name") or prop.get("prop_name"), 120)
             + " [pemilik: " + (_clean_text(prop.get("owner") or prop.get("original_owner"), 80) or "belum ditetapkan")
@@ -478,8 +480,7 @@ def _direct_asset_brief(scene: dict[str, Any], index: int, content_mode: str = '
             for item in scene.get("costume_props", []) if isinstance(item, dict)
             for prop in item.get("prop_items", []) if isinstance(item.get("prop_items"), list) and isinstance(prop, dict)
         )
-        prop_text = "; ".join(part for part in (prop_text, structured_prop_text) if part)[:900]
-        prop_text = "; ".join(part for part in (prop_text, structured_prop_text) if part)[:900]
+        prop_text = "; ".join(part for part in (legacy_prop_text, structured_prop_text) if part)[:900]
         cast_count = len({ _clean_text(item.get("name"), 80).casefold() for item in profiles if isinstance(item, dict) and _clean_text(item.get("name"), 80) })
         speaker_count = len({ _clean_text(turn.get("speaker"), 80).casefold() for turn in scene.get("dialogue_turns", []) if isinstance(turn, dict) and _clean_text(turn.get("speaker"), 80) })
         has_multiple_characters = speaker_count > 1 if scene.get("dialogue_turns") else cast_count > 1
@@ -707,7 +708,8 @@ def create_muse_pack(payload: MusePackRequest):
                     f"Scene {detail['scene_number']}: karakter={detail['character'] or 'tidak disebutkan'}, penguasaan={detail['custody'] or 'tidak disebutkan'}, penempatan={detail['placement'] or 'tidak disebutkan'}, kondisi={detail['state'] or 'tidak disebutkan'}, aksi={detail['action'] or 'tidak disebutkan'}"
                     for detail in item['scene_details']
                 ) for item in continuity_bibles["prop_continuity_ledger"]
-            ) or "Belum ada properti terstruktur; jangan mengarang kepemilikan atau perpindahan properti.") + "\n\nCONTINUITY WARNINGS\n" + ("\n".join("- " + warning for warning in continuity_bibles["continuity_warnings"]) or "Tidak ada konflik terdeteksi dari data yang diberikan.") + "\nAturan: data yang berstatus belum ditetapkan wajib dikunci sebelum generate aset; jangan mengarang perubahan wajah, pakaian, properti, lokasi, waktu, atau cahaya. Selesaikan setiap warning sebelum produksi.\n"
+            ) or "Belum ada properti terstruktur; jangan mengarang kepemilikan atau perpindahan properti.") + "\n\nCONTINUITY WARNINGS\n" + ("\n".join("- " + warning for warning in continuity_bibles["continuity_warnings"]) or "Tidak ada konflik terdeteksi dari data yang diberikan.") + "\nAturan: kostum hanya berubah jika screenplay menyatakan perubahan. Properti harus mempertahankan identitas, pemilik, penguasaan, penempatan, dan kondisi; perpindahan tangan atau perubahan kondisi harus mengikuti aksi/serah-terima yang tertulis. Properti set bersama tidak otomatis menjadi milik karakter. Field yang tidak disebutkan berarti tidak diketahui, bukan berarti benda hilang. Jangan mengarang perubahan wajah, pakaian, properti, lokasi, waktu, atau cahaya. Selesaikan setiap warning sebelum produksi.\n"
+            ) + "\n\nCONTINUITY WARNINGS\n" + ("\n".join("- " + warning for warning in continuity_bibles["continuity_warnings"]) or "Tidak ada konflik terdeteksi dari data yang diberikan.") + "\nAturan: data yang berstatus belum ditetapkan wajib dikunci sebelum generate aset; jangan mengarang perubahan wajah, pakaian, properti, lokasi, waktu, atau cahaya. Selesaikan setiap warning sebelum produksi.\n"
         )
     muse_prompt = (
         ("Produksi film drama fiksi berdasarkan screenplay dan dialog. Perankan karakter; jangan mengubah dialog atau menambahkan narator yang menceritakan ulang. Terapkan shot-reverse-shot hanya ketika dua karakter atau lebih hadir; adegan satu karakter memakai single coverage dan detail ekspresi. "
