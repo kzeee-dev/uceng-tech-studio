@@ -77,3 +77,17 @@ def test_screenplay_visual_director_never_selects_ui_or_archive():
     assert asset["asset_type"] == "ai_image"
     assert "two-shot" in asset["generation_or_capture_prompt"]
     assert "screen_recording" not in asset["asset_type"]
+
+
+
+def test_drama_analysis_visuals_do_not_become_screen_recording_or_archive():
+    scene = {
+        "scene_number": 1,
+        "narration": "Layar gelap gulita membuka analisis drama Korea The Glory.",
+        "visual_direction": "Seoul malam hari dengan tone biru tua.",
+        "character_actions": "",
+    }
+    directed = _direct_scene(scene, {}, 0, 1, "documentary_analysis", "Analisis The Glory")
+    asset = _direct_asset_brief(directed, 0, "documentary_analysis", "Analisis The Glory")
+    assert directed["visual_kind"] == "cinematic_film_or_licensed_drama_footage"
+    assert asset["asset_type"] == "licensed_footage_or_labeled_reenactment"
