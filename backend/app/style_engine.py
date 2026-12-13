@@ -376,8 +376,9 @@ def create_muse_pack(payload: MusePackRequest):
     narrative = _by_id(narratives, payload.narrative_style_id, "Gaya narasi")
     visual = _by_id(visuals, payload.visual_profile_id, "Profil visual")
 
-    if len(payload.narration_only.strip()) < 20:
-        raise HTTPException(status_code=422, detail="Narasi terlalu pendek.")
+    content_mode = detect_content_mode(payload.topic, payload.narration_only) if payload.content_mode == "auto" else payload.content_mode
+    if not payload.narration_only.strip() and not any(scene.dialogue_turns for scene in payload.scenes):
+        raise HTTPException(status_code=422, detail="Production Pack memerlukan narasi atau dialog.")
     ordered_scenes = sorted(payload.scenes, key=lambda scene: scene.scene_number)
     if len({scene.scene_number for scene in ordered_scenes}) != len(ordered_scenes):
         raise HTTPException(status_code=422, detail="Nomor adegan tidak boleh duplikat.")
@@ -411,8 +412,9 @@ def create_muse_pack(payload: MusePackRequest):
 
     canvas = effective_visual["canvas"]
     subtitle = effective_visual["subtitle"]
+    mode_label = {"fictional_screenplay": "FILM DRAMA FIKSI / SCREENPLAY", "documentary_analysis": "DOKUMENTER / ANALISIS", "faceless_narrative": "FACELESS NARATIF"}[content_mode]
     global_instructions = (
-        f"Topik: {payload.topic}. Format: {payload.content_format}. "
+        f"MODE KONTEN: {mode_label}. Topik: {payload.topic}. Format: {payload.content_format}. "
         f"Gaya narasi: {narrative['name']}. {narrative['description']} "
         f"Aturan pembuka: {narrative['writing_rules']['opening']} "
         f"Struktur: {narrative['writing_rules']['story_structure']}. "
@@ -424,17 +426,18 @@ def create_muse_pack(payload: MusePackRequest):
         "Jaga konsistensi objek, lokasi, pencahayaan, dan palet antarscene."
     )
     directed_scenes = [
-        _direct_scene(scene.model_dump(), effective_visual, index, len(ordered_scenes))
+        _direct_scene(scene.model_dump(), effective_visual, index, len(ordered_scenes), content_mode)
         for index, scene in enumerate(ordered_scenes)
     ]
     for index, scene in enumerate(directed_scenes):
-        scene["asset_briefs"] = [_direct_asset_brief(scene, index)]
+        scene["asset_briefs"] = [_direct_asset_brief(scene, index, content_mode)]
     visual_asset_plan = [asset for scene in directed_scenes for asset in scene["asset_briefs"]]
     scene_blocks = [_scene_prompt_block(scene) for scene in directed_scenes]
     muse_prompt = (
-        "Buat video faceless berdasarkan narasi dan arahan adegan berikut. "
-        "Jangan mengubah kata-kata narasi, jangan menambah fakta, dan jangan menghilangkan bagian narasi. "
-        "Ikuti urutan adegan dan pertahankan kesinambungan visual.\n\n"
+        ("Produksi film drama fiksi berdasarkan screenplay dan dialog. Perankan karakter; jangan mengubah dialog atau menambahkan narator yang menceritakan ulang. Gunakan shot-reverse-shot dan reaksi lawan bicara. "
+         if content_mode == "fictional_screenplay" else
+         "Buat video faceless dokumenter/naratif berdasarkan narasi dan arahan adegan. Jangan mengubah narasi atau menambah fakta. ")
+        + "Ikuti urutan adegan dan pertahankan kesinambungan visual.\n\n"
         f"ARAHAN GLOBAL\n{global_instructions}\n\n"
         f"KANVAS: rasio {canvas['aspect_ratio']}; komposisi {canvas['composition']}; safe zone {canvas['safe_zone']}.\n"
         f"SUBTITLE: mode {subtitle['mode']}; font {subtitle['font']}; warna {subtitle['color']}; "
@@ -442,7 +445,8 @@ def create_muse_pack(payload: MusePackRequest):
         f"SCENE-BY-SCENE\n\n" + "\n\n".join(scene_blocks)
     )
     return {
-        "schema_version": 1,
+        "schema_version": 2,
+        "content_mode": content_mode,
         "title": payload.title,
         "topic": payload.topic,
         "content_format": payload.content_format,
@@ -466,7 +470,8 @@ def create_muse_pack(payload: MusePackRequest):
             "Periksa sinkronisasi narasi, ejaan subtitle, kesinambungan visual, serta hak penggunaan aset sebelum ekspor.",
             "Gaya dan struktur meningkatkan konsistensi editorial, bukan menjamin konten viral.",
             "Visual Asset Director hanya membuat brief dan prompt aset; tidak mengunduh, menghasilkan, atau melisensikan aset secara otomatis.",
-            "Rekaman layar harus berasal dari software nyata; grafik wajib memakai data terverifikasi; arsip dan rekonstruksi harus dibedakan."
+            "Rekaman layar hanya untuk tutorial software; grafik wajib memakai data terverifikasi; arsip dan rekonstruksi harus dibedakan.",
+            "Untuk screenplay, periksa dialog antarkarakter, reaksi pendengar, blocking, kontinuitas pemeran, dan durasi dialog; jangan menggantinya dengan voice-over dokumenter."
         ],
     }
 
