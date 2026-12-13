@@ -460,27 +460,40 @@ def _asset_prompt_block(asset: dict[str, Any]) -> str:
 
 
 def _scene_prompt_block(scene: dict[str, Any]) -> str:
-    return (
-        f"SCENE {scene['scene_number']} ({scene['duration_seconds']}s)\n"
-        f"NARASI / VOICE-OVER: {scene.get('narration', '') or 'Tidak ada voice-over.'}\n"
-        f"DIALOG ANTARKARAKTER: " + ("\n".join(f"{turn.get('speaker', 'TOKOH')}: {turn.get('line', '')} ({turn.get('delivery', '')})" for turn in scene.get('dialogue_turns', [])) or "Tidak ada dialog.") + "\n"
-        f"AKSI & BLOCKING: {scene.get('character_actions', '') or 'Sesuai arahan visual.'}\n"
-        + ("PERFORMA DIALOG: Semua dialog diucapkan langsung oleh karakter yang terlihat; tidak ada monolog batin, voice-over, atau narator. Potong ke reaksi pendengar setelah setiap giliran dialog.\n" if scene.get("content_mode") == "fictional_screenplay" else "")
-        + ("SHOT LIST:\n" + "\n".join(f"- {item.get('shot', 'shot')} | {item.get('framing', '')} | {item.get('subject', '')} | {item.get('purpose', '')}" for item in scene.get("shot_list", []) if isinstance(item, dict)) + "\n" if scene.get("shot_list") else "")
-        f"VISUAL AWAL: {scene['visual_direction']}\n"
-        f"JENIS VISUAL: {scene['visual_kind']}\n"
-        f"SHOT: {scene['shot_type']}\n"
-        f"KOMPOSISI: {scene['composition']}\n"
-        f"KAMERA: {scene['camera_direction']} | profil: {scene['camera_profile']}\n"
-        f"LINGKUNGAN: {scene['environment']} | cahaya: {scene['lighting']} | kepadatan: {scene['visual_density']}\n"
-        f"TEKS LAYAR: {scene['on_screen_text'] or 'Tidak perlu teks tambahan'}\n"
-        f"AREA SUBTITLE: {scene['subtitle_safe_area']}\n"
-        f"KESINAMBUNGAN: {scene['continuity']}\n"
-        f"TRANSISI KELUAR: {scene['transition_out']}\n"
-        f"AUDIO: {scene['audio_notes']}\n"
-        f"CATATAN: {scene['generation_note']}\n"
-        f"ARAHAN ASET: {_asset_prompt_block(scene['asset_briefs'][0])}"
-    )
+    parts = [
+        f"SCENE {scene['scene_number']} ({scene['duration_seconds']}s)",
+        f"NARASI / VOICE-OVER: {scene.get('narration', '') or 'Tidak ada voice-over.'}",
+        "DIALOG ANTARKARAKTER: " + ("\\n".join(
+            f"{turn.get('speaker', 'TOKOH')}: {turn.get('line', '')} ({turn.get('delivery', '')})"
+            for turn in scene.get("dialogue_turns", [])
+        ) or "Tidak ada dialog."),
+        f"AKSI & BLOCKING: {scene.get('character_actions', '') or 'Sesuai arahan visual.'}",
+    ]
+    if scene.get("content_mode") == "fictional_screenplay":
+        parts.append("PERFORMA DIALOG: Semua dialog diucapkan langsung oleh karakter yang terlihat; tidak ada monolog batin, voice-over, atau narator. Potong ke reaksi pendengar setelah setiap giliran dialog.")
+    if scene.get("shot_list"):
+        parts.append("SHOT LIST:\\n" + "\\n".join(
+            f"- {item.get('shot', 'shot')} | {item.get('framing', '')} | {item.get('subject', '')} | {item.get('purpose', '')}"
+            for item in scene.get("shot_list", []) if isinstance(item, dict)
+        ))
+    parts.extend([
+        f"VISUAL AWAL: {scene['visual_direction']}",
+        f"JENIS VISUAL: {scene['visual_kind']}",
+        f"SHOT: {scene['shot_type']}",
+        f"KOMPOSISI: {scene['composition']}",
+        f"KAMERA: {scene['camera_direction']} | profil: {scene['camera_profile']}",
+        f"LINGKUNGAN: {scene['environment']} | cahaya: {scene['lighting']} | kepadatan: {scene['visual_density']}",
+        f"TEKS LAYAR: {scene['on_screen_text'] or 'Tidak perlu teks tambahan'}",
+        f"AREA SUBTITLE: {scene['subtitle_safe_area']}",
+        f"KESINAMBUNGAN: {scene['continuity']}",
+        f"TRANSISI KELUAR: {scene['transition_out']}",
+        f"AUDIO: {scene['audio_notes']}",
+        f"CATATAN: {scene['generation_note']}",
+        f"ARAHAN ASET: {_asset_prompt_block(scene['asset_briefs'][0])}",
+    ])
+    if scene.get("production_warnings"):
+        parts.append("PERINGATAN PRODUKSI: " + " ".join(scene["production_warnings"]))
+    return "\\n".join(parts)
 
 
 @router.post("/api/production/muse-pack")
