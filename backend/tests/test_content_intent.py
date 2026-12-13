@@ -158,6 +158,7 @@ def test_muse_pack_builds_screenplay_bibles_and_scene_specific_shot_coverage():
     assert len(scene["shot_list"]) >= 5
     assert "JI-WOO" in scene["asset_briefs"][0]["generation_or_capture_prompt"]
     assert "Kau tidak seharusnya datang" in scene["asset_briefs"][0]["generation_or_capture_prompt"]
+    assert "Dua cangkir teh" in scene["asset_briefs"][0]["generation_or_capture_prompt"]
     assert "CHARACTER BIBLE" in result["muse_prompt"]
     assert "LOCATION BIBLE" in result["muse_prompt"]
     assert "SHOT LIST" in result["muse_prompt"]
@@ -213,3 +214,26 @@ def test_generate_storyboard_preserves_structured_film_continuity_fields(monkeyp
     assert result[0]["location_continuity"]["location_id"] == "apt-night"
     assert result[0]["costume_props"][0]["costume"] == "Blus putih"
     assert result[0]["shot_list"][0]["shot"] == "reverse_close_up"
+
+
+def test_screenplay_pack_flags_unexplained_character_location_and_costume_changes():
+    base_profile = {"character_id": "nara", "name": "NARA", "role": "Pelukis", "appearance": "Rambut hitam panjang", "voice_and_performance": "Lembut", "distinctive_details": "Anting perak"}
+    payload = MusePackRequest(
+        title="Continuity", topic="bikin naskah film drakor", content_format="youtube_long",
+        duration_seconds=120, narration_only="", narrative_style_id="narrative.cinematic",
+        visual_profile_id="visual.cinematic_film", scenes=[
+            MuseScene(scene_number=1, duration_seconds=60, narration="", dialogue_turns=[{"speaker":"NARA","line":"Aku menunggu.","delivery":"lirih"}],
+                visual_direction="INT. Galeri — malam.", character_profiles=[base_profile],
+                location_continuity={"location_id":"gallery","name":"Galeri","interior_exterior":"Interior","time_and_weather":"Malam","set_details":"Meja kayu","lighting":"Hangat"},
+                costume_props=[{"character":"NARA","costume":"Gaun biru","props":"Surat putih"}]),
+            MuseScene(scene_number=2, duration_seconds=60, narration="", dialogue_turns=[{"speaker":"NARA","line":"Aku berubah.","delivery":"tegas"}],
+                visual_direction="EXT. Taman — dini hari.", character_profiles=[{**base_profile,"appearance":"Rambut pirang pendek"}],
+                location_continuity={"location_id":"garden","name":"Taman","interior_exterior":"Eksterior","time_and_weather":"Dini hari","set_details":"Bangku besi","lighting":"Biru"},
+                costume_props=[{"character":"NARA","costume":"Jaket merah","props":"Payung hitam"}]),
+        ],
+    )
+    result = create_muse_pack(payload)
+    warnings = " ".join(result["continuity_warnings"])
+    assert "penampilan berbeda" in warnings
+    assert "Perpindahan lokasi" in warnings
+    assert "Kostum/properti NARA berubah" in warnings
