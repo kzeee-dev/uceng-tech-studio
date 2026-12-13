@@ -350,7 +350,9 @@ def _asset_prompt_block(asset: dict[str, Any]) -> str:
 def _scene_prompt_block(scene: dict[str, Any]) -> str:
     return (
         f"SCENE {scene['scene_number']} ({scene['duration_seconds']}s)\n"
-        f"NARASI (jangan diubah): {scene['narration']}\n"
+        f"NARASI / VOICE-OVER: {scene.get('narration', '') or 'Tidak ada voice-over.'}\n"
+        f"DIALOG ANTARKARAKTER: " + ("\n".join(f"{turn.get('speaker', 'TOKOH')}: {turn.get('line', '')} ({turn.get('delivery', '')})" for turn in scene.get('dialogue_turns', [])) or "Tidak ada dialog.") + "\n"
+        f"AKSI & BLOCKING: {scene.get('character_actions', '') or 'Sesuai arahan visual.'}\n"
         f"VISUAL AWAL: {scene['visual_direction']}\n"
         f"JENIS VISUAL: {scene['visual_kind']}\n"
         f"SHOT: {scene['shot_type']}\n"
