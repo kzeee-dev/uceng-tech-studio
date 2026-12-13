@@ -65,7 +65,7 @@ def _catalog(filename: str, key: str) -> dict[str, dict]:
 
 class StyleRecommendationRequest(BaseModel):
     topic: str = Field(min_length=3, max_length=500)
-    audience: str = Field(default="pengguna teknologi Indonesia", min_length=3, max_length=200)
+    audience: str = Field(default="penonton Indonesia", min_length=3, max_length=200)
     content_format: Literal["youtube_short", "facebook_reel", "youtube_long"] = "youtube_short"
     intent: Literal["explain", "tutorial", "investigate", "story"] = "explain"
     limit: int = Field(default=3, ge=1, le=5)
@@ -85,12 +85,12 @@ def recommend_styles(payload: StyleRecommendationRequest):
         scored.sort(key=lambda row: (-row[0], row[1]))
         selected = scored[:2]
     else:
-        rule = DOMAIN_RULES["ai_technology"]
-        selected = [(0, "general_technology", [], {
+        rule = DOMAIN_RULES["general"] if "general" in DOMAIN_RULES else DOMAIN_RULES["ai_technology"]
+        selected = [(0, "general", [], {
             **rule,
-            "narrative": ["narrative.tech_documentary", "narrative.ai_explainer", "narrative.classic_documentary"],
-            "visual": ["visual.ai_tech_cinematic", "visual.minimalist", "visual.newsroom"],
-            "reason": "Tidak ada kata kunci domain yang kuat; rekomendasi memakai pendekatan teknologi umum yang netral."
+            "narrative": ["narrative.classic_documentary", "narrative.storytelling", "narrative.eli5"],
+            "visual": ["visual.minimalist", "visual.cinematic_storytelling", "visual.newsroom"],
+            "reason": "Tidak ada kata kunci domain yang kuat; rekomendasi memakai pendekatan kreatif umum yang netral dan mudah disesuaikan."
         })]
     recommendations = []
     seen = set()
