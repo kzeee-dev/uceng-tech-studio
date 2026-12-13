@@ -234,6 +234,6 @@ def test_screenplay_pack_flags_unexplained_character_location_and_costume_change
     )
     result = create_muse_pack(payload)
     warnings = " ".join(result["continuity_warnings"])
-    assert "penampilan berbeda" in warnings
+    assert "appearance berbeda" in warnings
     assert "Perpindahan lokasi" in warnings
     assert "Kostum/properti NARA berubah" in warnings
