@@ -478,7 +478,7 @@ def _direct_asset_brief(scene: dict[str, Any], index: int, content_mode: str = '
             for item in scene.get("costume_props", []) if isinstance(item, dict)
             for prop in item.get("prop_items", []) if isinstance(item.get("prop_items"), list) and isinstance(prop, dict)
         )
-        prop_text = "; ".join(part for part in (legacy_prop_text, structured_prop_text) if part)[:900]
+        prop_text = "; ".join(part for part in (prop_text, structured_prop_text) if part)[:900]
         prop_text = "; ".join(part for part in (prop_text, structured_prop_text) if part)[:900]
         cast_count = len({ _clean_text(item.get("name"), 80).casefold() for item in profiles if isinstance(item, dict) and _clean_text(item.get("name"), 80) })
         speaker_count = len({ _clean_text(turn.get("speaker"), 80).casefold() for turn in scene.get("dialogue_turns", []) if isinstance(turn, dict) and _clean_text(turn.get("speaker"), 80) })
