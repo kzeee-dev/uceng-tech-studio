@@ -526,9 +526,17 @@ def _direct_asset_brief(scene: dict[str, Any], index: int, content_mode: str = '
         cast_count = len({ _clean_text(item.get("name"), 80).casefold() for item in profiles if isinstance(item, dict) and _clean_text(item.get("name"), 80) })
         speaker_count = len({ _clean_text(turn.get("speaker"), 80).casefold() for turn in scene.get("dialogue_turns", []) if isinstance(turn, dict) and _clean_text(turn.get("speaker"), 80) })
         has_multiple_characters = speaker_count > 1 if scene.get("dialogue_turns") else cast_count > 1
-        coverage = ("Gunakan master two-shot, over-the-shoulder, shot-reverse-shot, serta reaction close-up untuk karakter yang hadir."
-                    if has_multiple_characters else
-                    "Gunakan single-character framing, close-up ekspresi, detail insert, dan perubahan blocking; jangan menambahkan lawan bicara atau reaction shot karakter yang tidak hadir.")
+        shot_focus = scene.get("asset_shot") if isinstance(scene.get("asset_shot"), dict) else {}
+        if shot_focus:
+            focus_subject = _clean_text(shot_focus.get("subject"), 100) or "subjek yang ditentukan"
+            focus_framing = _clean_text(shot_focus.get("framing"), 160) or "framing sesuai kebutuhan shot"
+            focus_purpose = _clean_text(shot_focus.get("purpose"), 300) or "momen visual sesuai screenplay"
+            coverage = (f"Ini satu aset untuk satu shot saja: {focus_framing}, subjek {focus_subject}, tujuan {focus_purpose}. "
+                        "Jangan membuat montage, split-screen, kolase, atau beberapa sudut kamera dalam satu gambar.")
+        else:
+            coverage = ("Gunakan master two-shot, over-the-shoulder, shot-reverse-shot, serta reaction close-up untuk karakter yang hadir."
+                        if has_multiple_characters else
+                        "Gunakan single-character framing, close-up ekspresi, detail insert, dan perubahan blocking; jangan menambahkan lawan bicara atau reaction shot karakter yang tidak hadir.")
         prompt = ("Buat satu still film fiksi orisinal dengan rasio kanvas proyek untuk SCENE " + str(scene.get("scene_number")) + ". Pilih satu momen representatif dari adegan; still ini bukan pengganti rangkaian shot atau shot-reverse-shot. Adegan spesifik: " + _clean_text(scene.get("visual_direction"), 700) + ". Aksi/blocking: " + actions + ". Lokasi: " + loc_text + ". Pemeran/penampilan: " + (cast_text or "gunakan pemeran rekaan konsisten yang sudah ditetapkan pada continuity bible") + ". Kostum: " + (costume_text or "jangan mengubah kostum yang telah terlihat pada scene sebelumnya") + ". Properti: " + (prop_text or "pertahankan properti yang sudah ditetapkan; jangan menambah objek penting tanpa dasar screenplay") + ". Panduan cakupan dialog untuk produksi video: " + (shot_notes or coverage) + ". " + coverage + " Jangan membuat poster. Tanpa teks, logo, watermark, UI, infografik, aktor nyata, atau karakter/IP yang sudah ada.")
         verification = "Pastikan visual menunjukkan adegan yang dimainkan dan mendukung dialog; cek konsistensi pemeran dan jangan meniru aktor atau adegan berhak cipta."
         priority = "high"
@@ -611,6 +619,29 @@ def _direct_asset_brief(scene: dict[str, Any], index: int, content_mode: str = '
     }
 
 
+def _direct_scene_asset_briefs(scene: dict[str, Any], index: int, content_mode: str, topic: str = '') -> list[dict[str, Any]]:
+    """Create a distinct still brief for every authored/generated screenplay shot."""
+    if content_mode != "fictional_screenplay":
+        return [_direct_asset_brief(scene, index, content_mode, topic)]
+    shots = [item for item in scene.get("shot_list", []) if isinstance(item, dict)]
+    if not shots:
+        return [_direct_asset_brief(scene, index, content_mode, topic)]
+    assets: list[dict[str, Any]] = []
+    for shot_index, shot in enumerate(shots, 1):
+        shot_scene = {**scene, "shot_list": [shot], "asset_shot": shot}
+        asset = _direct_asset_brief(shot_scene, index, content_mode, topic)
+        asset["asset_id"] = f"scene-{scene['scene_number']}-shot-{shot_index:02d}"
+        asset["shot_index"] = shot_index
+        asset["shot_type"] = _clean_text(shot.get("shot"), 100) or "shot"
+        asset["subject_brief"] = (
+            f"{_clean_text(shot.get('framing'), 160) or 'Framing sesuai shot'} — "
+            f"{_clean_text(shot.get('subject'), 100) or 'subjek sesuai screenplay'}. "
+            f"{_clean_text(shot.get('purpose'), 350) or 'Momen visual sesuai screenplay.'}"
+        )
+        assets.append(asset)
+    return assets
+
+
 def _asset_prompt_block(asset: dict[str, Any]) -> str:
     return (
         f"ASSET {asset['asset_id']} | {asset['asset_type']} | prioritas {asset['priority']}\n"
@@ -653,7 +684,7 @@ def _scene_prompt_block(scene: dict[str, Any]) -> str:
         f"TRANSISI KELUAR: {scene['transition_out']}",
         f"AUDIO: {scene['audio_notes']}",
         f"CATATAN: {scene['generation_note']}",
-        f"ARAHAN ASET: {_asset_prompt_block(scene['asset_briefs'][0])}",
+        "ARAHAN ASET PER SHOT:\n" + "\n\n".join(_asset_prompt_block(asset) for asset in scene.get("asset_briefs", [])),
     ])
     if scene.get("production_warnings"):
         parts.append("PERINGATAN PRODUKSI: " + " ".join(scene["production_warnings"]))
@@ -733,7 +764,7 @@ def create_muse_pack(payload: MusePackRequest):
                     turn["delivery"] = "berbisik pelan dan terdengar langsung oleh lawan bicara"
                     scene.setdefault("production_warnings", []).append("Delivery dialog yang semula ditandai sebagai suara batin dinormalisasi menjadi dialog terucap; periksa maksud adegan.")
     for index, scene in enumerate(directed_scenes):
-        scene["asset_briefs"] = [_direct_asset_brief(scene, index, content_mode, payload.topic)]
+        scene["asset_briefs"] = _direct_scene_asset_briefs(scene, index, content_mode, payload.topic)
     visual_asset_plan = [asset for scene in directed_scenes for asset in scene["asset_briefs"]]
     scene_blocks = [_scene_prompt_block(scene) for scene in directed_scenes]
     bible_block = ""

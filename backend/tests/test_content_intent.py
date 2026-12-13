@@ -417,3 +417,49 @@ def test_fictional_screenplay_canvas_uses_selected_cinematic_film_profile():
     )
     result = create_muse_pack(payload)
     assert result["canvas_spec"]["aspect_ratio"] == "16:9"
+
+
+def test_screenplay_asset_plan_creates_one_distinct_asset_per_shot():
+    scene = _direct_scene({
+        "scene_number": 2, "narration": "",
+        "dialogue_turns": [
+            {"speaker":"MIN-JUN","line":"Kau datang."},
+            {"speaker":"JI-HYUN","line":"Aku harus bicara."},
+        ],
+        "character_actions": "Min-jun berdiri dekat jendela; Ji-hyun duduk.",
+        "visual_direction": "INT. Hanok — siang.",
+        "character_profiles": [
+            {"name":"MIN-JUN","appearance":"Rambut hitam, jas abu-abu"},
+            {"name":"JI-HYUN","appearance":"Rambut panjang, mantel krem"},
+        ],
+        "shot_list": [
+            {"shot":"master_two_shot","framing":"wide two-shot","subject":"keduanya","purpose":"Menetapkan jarak dan posisi"},
+            {"shot":"speaker_close_up","framing":"close-up","subject":"MIN-JUN","purpose":"Dialog Min-jun"},
+            {"shot":"listener_reaction","framing":"reaction close-up","subject":"JI-HYUN","purpose":"Reaksi Ji-hyun"},
+        ],
+    }, {}, 0, 1, "fictional_screenplay")
+    assets = _direct_scene_asset_briefs(scene, 0, "fictional_screenplay")
+    assert len(assets) == 3
+    assert [asset["asset_id"] for asset in assets] == [
+        "scene-2-shot-01", "scene-2-shot-02", "scene-2-shot-03"
+    ]
+    assert [asset["shot_type"] for asset in assets] == [
+        "master_two_shot", "speaker_close_up", "listener_reaction"
+    ]
+    assert all("satu shot saja" in asset["generation_or_capture_prompt"] for asset in assets)
+    assert "MIN-JUN" in assets[1]["subject_brief"]
+    assert "JI-HYUN" in assets[2]["subject_brief"]
+
+
+def test_solo_screenplay_asset_plan_does_not_invent_listener_shots():
+    scene = _direct_scene({
+        "scene_number": 6, "narration": "",
+        "dialogue_turns": [{"speaker":"MIN-JUN","line":"Selamat tinggal... masa lalu"}],
+        "character_actions": "Min-jun menggenggam foto Polaroid.",
+        "visual_direction": "EXT. Gerbang Hanok — malam.",
+        "character_profiles": [{"name":"MIN-JUN","appearance":"Jas dan mantel hitam"}],
+    }, {}, 0, 1, "fictional_screenplay")
+    assets = _direct_scene_asset_briefs(scene, 0, "fictional_screenplay")
+    shot_types = [asset["shot_type"] for asset in assets]
+    assert "listener_reaction" not in shot_types
+    assert all("MIN-JUN" in asset["subject_brief"] for asset in assets)
