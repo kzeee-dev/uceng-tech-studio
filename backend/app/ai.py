@@ -69,6 +69,8 @@ ATURAN PRIORITAS TOPIK (WAJIB):
 - Jangan membuka jawaban dengan penolakan, koreksi niche, atau saran mengubah topik. Langsung kerjakan brief.
 - Identitas brand hanya memandu kualitas, kejelasan, profesionalitas, dan konsistensi penyajian; tidak boleh mengalahkan topik, format, atau maksud pengguna.
 
+{mode_instruction}
+
 BRIEF PENGGUNA:
 Topik (pertahankan persis): {topic}
 Format: {content_format}
