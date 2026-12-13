@@ -3,7 +3,7 @@ import json
 
 from app.content_intent import detect_content_mode, estimate_spoken_duration
 from app import ai
-from app.style_engine import _direct_scene, _direct_asset_brief
+from app.style_engine import _direct_scene, _direct_asset_brief, MusePackRequest, MuseScene, create_muse_pack
 
 
 def test_content_intent_distinguishes_fiction_from_analysis():
@@ -91,3 +91,37 @@ def test_drama_analysis_visuals_do_not_become_screen_recording_or_archive():
     asset = _direct_asset_brief(directed, 0, "documentary_analysis", "Analisis The Glory")
     assert directed["visual_kind"] == "cinematic_film_or_licensed_drama_footage"
     assert asset["asset_type"] == "licensed_footage_or_labeled_reenactment"
+
+
+
+def test_muse_pack_exports_screenplay_mode_and_dialogue():
+    payload = MusePackRequest(
+        title="Drama orisinal",
+        topic="bikin naskah film drakor berbahasa indonesia",
+        content_format="youtube_long",
+        duration_seconds=60,
+        narration_only="",
+        narrative_style_id="narrative.cinematic",
+        visual_profile_id="visual.cinematic_film",
+        scenes=[
+            MuseScene(
+                scene_number=1,
+                duration_seconds=60,
+                narration="",
+                dialogue_turns=[
+                    {"speaker": "NARA", "line": "Kenapa kau kembali?", "delivery": "menahan marah"},
+                    {"speaker": "JUN", "line": "Karena ada yang belum selesai.", "delivery": "pelan"},
+                ],
+                character_actions="NARA berdiri dekat jendela; JUN masuk dan berhenti di ambang pintu.",
+                visual_direction="Dua karakter berhadapan di apartemen saat malam.",
+            )
+        ],
+    )
+    result = create_muse_pack(payload)
+    assert result["content_mode"] == "fictional_screenplay"
+    assert result["schema_version"] == 2
+    assert "NARA: Kenapa kau kembali?" in result["muse_prompt"]
+    assert "JUN: Karena ada yang belum selesai." in result["muse_prompt"]
+    assert "Produksi film drama fiksi" in result["muse_prompt"]
+    assert result["scene_directions"][0]["visual_kind"] == "original_cinematic_fictional_scene"
+    assert result["visual_asset_plan"][0]["asset_type"] == "ai_image"
