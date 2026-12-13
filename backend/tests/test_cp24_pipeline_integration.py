@@ -30,7 +30,7 @@ def test_cp24_complete_script_to_muse_assets_and_qa_flow(monkeypatch, tmp_path):
             "on_screen_text": "Periksa izin aplikasi",
         },
     ]
-    monkeypatch.setattr(main, "generate_storyboard", lambda script_text, scene_count: scenes)
+    monkeypatch.setattr(main, "generate_storyboard", lambda script_text, scene_count, topic="": scenes)
 
     with TestClient(main.app) as client:
         health = client.get("/api/health")
