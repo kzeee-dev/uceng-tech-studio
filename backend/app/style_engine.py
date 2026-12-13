@@ -55,7 +55,7 @@ def get_complete_presets():
 
 class MuseScene(BaseModel):
     scene_number: int = Field(ge=1, le=30)
-    duration_seconds: int = Field(ge=1, le=180)
+    duration_seconds: int = Field(ge=1, le=300)
     narration: str = Field(default='', max_length=5000)
     dialogue_turns: list[dict[str, Any]] = Field(default_factory=list, max_length=80)
     character_actions: str = Field(default='', max_length=3000)
