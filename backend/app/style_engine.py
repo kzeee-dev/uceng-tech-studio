@@ -182,6 +182,21 @@ def _clean_text(value: Any, limit: int = 500) -> str:
     return " ".join(str(value or "").split())[:limit]
 
 
+def _profile_conflicts(field: str, previous: str, current: str) -> bool:
+    if field == "role":
+        return previous.casefold() != current.casefold()
+    if field == "appearance":
+        patterns = [r"\b(?:hitam|black|cokelat|brown|pirang|blonde|abu[- ]abu|gray|grey)\b",
+                    r"\b(?:pendek|sebahu|panjang|short|long)\b",
+                    r"\b(?:keriting|lurus|bergelombang|curly|straight|wavy)\b",
+                    r"\b\d{2}\s*(?:tahun|thn|years? old)\b"]
+        for pattern in patterns:
+            left, right = set(re.findall(pattern, previous.casefold())), set(re.findall(pattern, current.casefold()))
+            if left and right and left.isdisjoint(right):
+                return True
+    return False
+
+
 def _screenplay_bibles(scenes: list[dict[str, Any]]) -> dict[str, Any]:
     """Aggregate supplied screenplay facts and flag conflicts instead of silently choosing."""
     characters: dict[str, dict[str, Any]] = {}
@@ -210,8 +225,8 @@ def _screenplay_bibles(scenes: list[dict[str, Any]]) -> dict[str, Any]:
             else:
                 for field, value in profile_fields.items():
                     existing = characters[key].get(field, "")
-                    if existing and value and existing.casefold() != value.casefold():
-                        warnings.append(f"Kontinuitas karakter {name}: field {field} berbeda pada Scene {number}; periksa apakah perubahan memang disengaja.")
+                    if existing and value and _profile_conflicts(field, existing, value):
+                        warnings.append(f"Konflik identitas karakter {name}: field {field} bertentangan pada Scene {number}; periksa profil kanonis.")
                     elif value and not existing:
                         characters[key][field] = value
             characters[key]["source_scenes"].append(number)
@@ -242,8 +257,8 @@ def _screenplay_bibles(scenes: list[dict[str, Any]]) -> dict[str, Any]:
         else:
             for field, value in loc_fields.items():
                 existing = locations[loc_key].get(field, "")
-                if existing and value and "belum ditetapkan" not in existing.casefold() and existing.casefold() != value.casefold():
-                    warnings.append(f"Kontinuitas lokasi {loc_fields['name']}: detail {field} berubah pada Scene {number} dengan location_id sama.")
+                if field == "interior_exterior" and existing and value and existing.casefold() != value.casefold():
+                    warnings.append(f"Konflik lokasi {loc_fields['name']}: interior/eksterior berubah pada Scene {number}.")
         locations[loc_key]["source_scenes"].append(number)
         if previous_location_id and previous_location_id != loc_key and not _clean_text(loc.get("transition_from_previous") or loc.get("transition_reason"), 300):
             warnings.append(f"Perpindahan lokasi sebelum Scene {number} belum memiliki transisi/alasan cerita yang eksplisit.")
@@ -284,8 +299,8 @@ def _default_dialogue_shot_list(scene: dict[str, Any]) -> list[dict[str, str]]:
         speaker = _clean_text(turn.get("speaker"), 100) or "Karakter"
         listener_index = index + 1 if index + 1 < len(turns) else index - 1
         listener = _clean_text(turns[listener_index].get("speaker"), 100) if listener_index >= 0 and isinstance(turns[listener_index], dict) else "lawan bicara"
-        shots.append({"shot": "speaker_ots_or_close_up", "framing": "over-the-shoulder / medium close-up", "subject": speaker, "purpose": f"Tangkap dialog dan ekspresi {speaker}; pertahankan eyeline."})
-        shots.append({"shot": "listener_reaction", "framing": "reaction close-up", "subject": listener, "purpose": f"Tahan reaksi {listener} setelah mendengar dialog; jangan potong sebelum emosi terbaca."})
+        shots.append({"shot": "speaker_ots_or_close_up", "framing": "over-the-shoulder / medium close-up", "subject": speaker, "dialogue_index": index, "purpose": f"Tangkap dialog dan ekspresi {speaker}; pertahankan eyeline."})
+        shots.append({"shot": "listener_reaction", "framing": "reaction close-up", "subject": listener, "dialogue_index": index, "purpose": f"Tahan reaksi {listener} setelah mendengar dialog; mulut pendengar tetap diam."})
     if not turns:
         shots.append({"shot": "action_insert_and_reaction", "framing": "detail insert lalu medium reaction", "purpose": "Perlihatkan aksi penting, objek pemicu, lalu reaksi karakter."})
     return shots
@@ -375,6 +390,56 @@ def _direct_scene(scene: dict[str, Any], profile: dict[str, Any], index: int, to
 
 
 # CP-21: deterministic visual asset planning for manual production handoff.
+def _direct_screenplay_shot_assets(scene: dict[str, Any], index: int) -> list[dict[str, Any]]:
+    """Build one moving-video prompt per master, speaker, listener and authored shot."""
+    turns = scene.get("dialogue_turns", [])
+    coverage = _default_dialogue_shot_list(scene)
+    base_names = {str(item.get("shot", "")).casefold() for item in coverage}
+    shots = coverage + [item for item in scene.get("shot_list", [])
+                        if isinstance(item, dict) and str(item.get("shot", "")).casefold() not in base_names]
+    profiles, costumes = scene.get("character_profiles", []), scene.get("costume_props", [])
+    loc = scene.get("location_continuity", {}) if isinstance(scene.get("location_continuity"), dict) else {}
+    location = _clean_text(loc.get("name") or scene.get("visual_direction"), 300)
+    cast = "; ".join(f"{_clean_text(p.get('name'),80)}: {_clean_text(p.get('appearance'),260)}" for p in profiles if isinstance(p,dict))
+    wardrobe = "; ".join(f"{_clean_text(c.get('character'),80)}: {_clean_text(c.get('costume'),220)}; props: {_clean_text(c.get('props'),180)}" for c in costumes if isinstance(c,dict))
+    actions = _clean_text(scene.get("character_actions"), 900)
+    result = []
+    for n, shot in enumerate(shots, 1):
+        name, subject = _clean_text(shot.get("shot"),100), _clean_text(shot.get("subject"),100)
+        try: di = int(shot.get("dialogue_index", -1))
+        except (TypeError, ValueError): di = -1
+        turn = turns[di] if 0 <= di < len(turns) else None
+        if turn is None and subject:
+            turn = next((t for t in turns if isinstance(t,dict) and _clean_text(t.get("speaker"),100).casefold()==subject.casefold()), None)
+        reaction = "reaction" in name.casefold() or "listener" in name.casefold()
+        if reaction:
+            line = "No new dialogue. The listener stays silent; show eyes, breath and body-language reaction, with no lip movement."
+        elif isinstance(turn,dict):
+            line = f"Exact spoken line by {_clean_text(turn.get('speaker'),100)}: “{str(turn.get('line') or '').strip()}”. Do not paraphrase, truncate, translate or add words."
+        else:
+            line = "No invented dialogue; use this as silent visual coverage."
+        framing, purpose = _clean_text(shot.get("framing"),160), _clean_text(shot.get("purpose"),300)
+        prompt = (
+            f"Generate a MOVING CINEMATIC VIDEO CLIP, not a still image. Scene {scene.get('scene_number')}, shot {n}, original fictional Korean-drama-style production, 16:9. "
+            f"Shot {name}; framing {framing}; subject {subject or 'both established characters'}; purpose {purpose}. "
+            f"Location {location}. Canonical cast: {cast}. Wardrobe and props: {wardrobe}. Blocking: {actions}. "
+            f"Dialogue/performance: {line} Show natural movement and facial acting. The speaking character must visibly speak with accurate mouth movement/lip-sync; the listener must react silently in a separate reverse/reaction shot. "
+            "Preserve identical faces, hair, clothing, props, set geography, eyelines, weather and lighting across adjacent clips. No narrator, voice-over, subtitles, text, logo, UI, watermark, poster or unrelated cutaway. "
+            "Never replace the moving performance with a still image or slideshow. If this tool cannot generate video with character performance/lip-sync, report the limitation instead of downgrading to images."
+        )
+        result.append({
+            "asset_id": f"scene-{scene.get('scene_number')}-shot-{n}", "scene_number": scene.get("scene_number"),
+            "shot_number": n, "shot_name": name, "asset_type": "ai_video", "priority": "high",
+            "reason": "Film fiksi memerlukan klip bergerak per shot untuk akting, dialog dan reaksi.",
+            "subject_brief": f"{framing}: {subject or 'karakter sesuai blocking'} — {purpose}"[:3000],
+            "generation_or_capture_prompt": prompt[:6000], "continuity_group": "continuity:fictional_cast_and_world",
+            "continuity_requirements": "Pertahankan wajah, rambut, wardrobe, properti, geografi set, eyeline, arah gerak, cuaca dan cahaya.",
+            "verification_requirements": "Pastikan klip bergerak; dialog persis dan lip-sync benar; pendengar bereaksi tanpa berbicara; kontinuitas dan hak aset diperiksa.",
+            "asset_status": "needs_creation_or_sourcing", "index": index
+        })
+    return result
+
+
 def _direct_asset_brief(scene: dict[str, Any], index: int, content_mode: str = 'faceless_narrative', topic: str = '') -> dict[str, Any]:
     source = f"{scene.get('narration', '')} {scene.get('visual_direction', '')} {scene.get('character_actions', '')}".lower()
     film_topic = _has_any_term((topic or '').lower(), ('drakor', 'drama korea', 'k-drama', 'the glory', 'film drama', 'serial korea'))
@@ -494,7 +559,7 @@ def _scene_prompt_block(scene: dict[str, Any]) -> str:
     parts = [
         f"SCENE {scene['scene_number']} ({scene['duration_seconds']}s)",
         f"NARASI / VOICE-OVER: {scene.get('narration', '') or 'Tidak ada voice-over.'}",
-        "DIALOG ANTARKARAKTER: " + ("\\n".join(
+        "DIALOG ANTARKARAKTER: " + ("\n".join(
             f"{turn.get('speaker', 'TOKOH')}: {turn.get('line', '')} ({turn.get('delivery', '')})"
             for turn in scene.get("dialogue_turns", [])
         ) or "Tidak ada dialog."),
@@ -503,7 +568,7 @@ def _scene_prompt_block(scene: dict[str, Any]) -> str:
     if scene.get("content_mode") == "fictional_screenplay":
         parts.append("PERFORMA DIALOG: Semua dialog diucapkan langsung oleh karakter yang terlihat; tidak ada monolog batin, voice-over, atau narator. Potong ke reaksi pendengar setelah setiap giliran dialog.")
     if scene.get("shot_list"):
-        parts.append("SHOT LIST:\\n" + "\\n".join(
+        parts.append("SHOT LIST:\n" + "\n".join(
             f"- {item.get('shot', 'shot')} | {item.get('framing', '')} | {item.get('subject', '')} | {item.get('purpose', '')}"
             for item in scene.get("shot_list", []) if isinstance(item, dict)
         ))
@@ -520,11 +585,11 @@ def _scene_prompt_block(scene: dict[str, Any]) -> str:
         f"TRANSISI KELUAR: {scene['transition_out']}",
         f"AUDIO: {scene['audio_notes']}",
         f"CATATAN: {scene['generation_note']}",
-        f"ARAHAN ASET: {_asset_prompt_block(scene['asset_briefs'][0])}",
+        "ARAHAN ASET / SHOT PRODUKSI:\n" + "\n".join(_asset_prompt_block(asset) for asset in scene.get("asset_briefs", [])),
     ])
     if scene.get("production_warnings"):
         parts.append("PERINGATAN PRODUKSI: " + " ".join(scene["production_warnings"]))
-    return "\\n".join(parts)
+    return "\n".join(parts)
 
 
 @router.post("/api/production/muse-pack")
@@ -556,6 +621,8 @@ def create_muse_pack(payload: MusePackRequest):
         effective_visual["subtitle"]["channel_rule"] = subtitle_rule
     if "canvas" in locked_fields and identity.get("default_canvas_ratio"):
         effective_visual["canvas"]["aspect_ratio"] = identity["default_canvas_ratio"]
+    if content_mode == "fictional_screenplay":
+        effective_visual["canvas"]["aspect_ratio"] = visual["canvas"]["aspect_ratio"]
     if "branding" in locked_fields:
         effective_visual.setdefault("branding", {})
         effective_visual["branding"].update({
@@ -597,7 +664,15 @@ def create_muse_pack(payload: MusePackRequest):
                     turn["delivery"] = "berbisik pelan dan terdengar langsung oleh lawan bicara"
                     scene.setdefault("production_warnings", []).append("Delivery dialog yang semula ditandai sebagai suara batin dinormalisasi menjadi dialog terucap; periksa maksud adegan.")
     for index, scene in enumerate(directed_scenes):
-        scene["asset_briefs"] = [_direct_asset_brief(scene, index, content_mode, payload.topic)]
+        if content_mode == "fictional_screenplay":
+            scene["shot_list"] = _default_dialogue_shot_list(scene) + [
+                item for item in scene.get("shot_list", [])
+                if isinstance(item, dict) and str(item.get("shot", "")).casefold()
+                not in {"master_two_shot", "speaker_ots_or_close_up", "listener_reaction"}
+            ]
+            scene["asset_briefs"] = _direct_screenplay_shot_assets(scene, index)
+        else:
+            scene["asset_briefs"] = [_direct_asset_brief(scene, index, content_mode, payload.topic)]
     visual_asset_plan = [asset for scene in directed_scenes for asset in scene["asset_briefs"]]
     scene_blocks = [_scene_prompt_block(scene) for scene in directed_scenes]
     bible_block = ""
@@ -615,12 +690,13 @@ def create_muse_pack(payload: MusePackRequest):
             ) + "\n\nCONTINUITY WARNINGS\n" + ("\n".join("- " + warning for warning in continuity_bibles["continuity_warnings"]) or "Tidak ada konflik terdeteksi dari data yang diberikan.") + "\nAturan: data yang berstatus belum ditetapkan wajib dikunci sebelum generate aset; jangan mengarang perubahan wajah, pakaian, properti, lokasi, waktu, atau cahaya. Selesaikan setiap warning sebelum produksi.\n"
         )
     muse_prompt = (
-        ("Produksi film drama fiksi berdasarkan screenplay dan dialog. Perankan karakter; jangan mengubah dialog atau menambahkan narator yang menceritakan ulang. Gunakan shot-reverse-shot dan reaksi lawan bicara. "
+        ("Produksi film drama fiksi dari klip video bergerak per shot. Perankan karakter; dialog harus diucapkan persis dengan lip-sync dan lawan bicara bereaksi dalam reverse shot. Jangan mengubah, memotong, menceritakan ulang dialog, atau menambahkan narator/voice-over. Jangan mengganti video bergerak dengan still image atau slideshow. Jika video/lip-sync tidak tersedia, laporkan keterbatasan. "
          if content_mode == "fictional_screenplay" else
          "Buat video faceless dokumenter/naratif berdasarkan narasi dan arahan adegan. Jangan mengubah narasi atau menambah fakta. ")
         + "Ikuti urutan adegan dan pertahankan kesinambungan visual.\n\n"
         f"ARAHAN GLOBAL\n{global_instructions}\n\n"
         + bible_block
+        + (("PRODUCTION GATE: BLOCKED — jangan generate aset sebelum continuity warnings diselesaikan.\\n" if continuity_bibles["continuity_warnings"] else "PRODUCTION GATE: continuity awal bersih; tetap lakukan review manual.\\n") if content_mode == "fictional_screenplay" else "")
         + f"KANVAS: rasio {canvas['aspect_ratio']}; komposisi {canvas['composition']}; safe zone {canvas['safe_zone']}.\n"
         + f"SUBTITLE: mode {subtitle['mode']}; font {subtitle['font']}; warna {subtitle['color']}; "
         + f"highlight {subtitle['highlight']}; posisi {subtitle['position']}; maksimal {subtitle['max_lines']} baris.\n"
@@ -646,6 +722,8 @@ def create_muse_pack(payload: MusePackRequest):
         "scene_directions": directed_scenes,
         "visual_asset_plan": visual_asset_plan,
         **continuity_bibles,
+        "production_status": ("blocked_by_continuity_warnings" if content_mode == "fictional_screenplay" and continuity_bibles["continuity_warnings"] else "ready_for_manual_review"),
+        "production_gate": {"blocked": bool(content_mode == "fictional_screenplay" and continuity_bibles["continuity_warnings"]), "reasons": continuity_bibles["continuity_warnings"]},
         "muse_prompt": muse_prompt,
         "limitations": [
             "Muse dipakai secara manual; endpoint ini hanya menyiapkan production pack, bukan mengirim job ke Muse.",
