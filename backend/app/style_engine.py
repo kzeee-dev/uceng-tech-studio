@@ -517,20 +517,26 @@ def _direct_asset_brief(scene: dict[str, Any], index: int, content_mode: str = '
             normalized_name = _clean_text(name, 100).casefold()
             normalized_subject = focus_subject.casefold()
             return not normalized_subject or bool(normalized_name and normalized_name in normalized_subject)
-        focused_profiles = [item for item in profiles if isinstance(item, dict) and matches_focus(item.get("name"))]
-        if not focused_profiles:
-            focused_profiles = [item for item in profiles if isinstance(item, dict)]
+        focused_profiles = [item for item in profiles if isinstance(item, dict) and (matches_focus(item.get("name")) if focus_subject else True)]
         cast_text = "; ".join(_clean_text(item.get("name"), 80) + ": " + _clean_text(item.get("appearance"), 180) for item in focused_profiles)[:700]
         costume_items = [item for item in scene.get("costume_props", []) if isinstance(item, dict)]
-        focused_costumes = [item for item in costume_items if matches_focus(item.get("character") or item.get("character_name"))]
-        if not focused_costumes:
-            focused_costumes = costume_items
+        focused_costumes = [item for item in costume_items if (matches_focus(item.get("character") or item.get("character_name")) if focus_subject else True)]
         costume_text = "; ".join(_clean_text(item.get("character") or item.get("character_name"), 80) + " memakai " + _clean_text(item.get("costume"), 180) for item in focused_costumes)[:500]
         prop_sources = [item for item in scene.get("costume_props", []) if isinstance(item, dict)]
-        focused_prop_sources = [item for item in prop_sources if matches_focus(item.get("character") or item.get("character_name"))]
-        # Keep all legacy prop notes for object/detail shots whose subject is not a character.
-        if not focused_prop_sources:
+        focus_matches_character = any(
+            matches_focus(item.get("character") or item.get("character_name")) for item in prop_sources
+        ) if focus_subject else False
+        def matches_focus_prop(value: Any) -> bool:
+            candidate = _clean_text(value, 300).casefold()
+            target = focus_subject.casefold()
+            return bool(target and candidate and (target in candidate or candidate in target))
+        if not focus_subject:
             focused_prop_sources = prop_sources
+        elif focus_matches_character:
+            focused_prop_sources = [item for item in prop_sources if matches_focus(item.get("character") or item.get("character_name"))]
+        else:
+            # Object/detail shots carry only prop notes that identify the pictured object.
+            focused_prop_sources = [item for item in prop_sources if matches_focus_prop(item.get("props"))]
         legacy_prop_text = "; ".join(
             _clean_text(item.get("character") or item.get("character_name"), 80) + ": " + _clean_text(item.get("props"), 180)
             for item in focused_prop_sources if item.get("props")
@@ -543,7 +549,9 @@ def _direct_asset_brief(scene: dict[str, Any], index: int, content_mode: str = '
                     continue
                 owner = _clean_text(prop.get("owner") or prop.get("original_owner"), 80)
                 is_shared = owner.casefold() in {"shared", "bersama", "set", "properti set"}
-                if matches_focus(character_name) or is_shared or not focus_subject:
+                prop_name = prop.get("name") or prop.get("prop_name")
+                if (not focus_subject or matches_focus(character_name) or is_shared
+                        or (not focus_matches_character and matches_focus_prop(prop_name))):
                     structured_prop_entries.append(prop)
         structured_prop_text = "; ".join(
             _clean_text(prop.get("name") or prop.get("prop_name"), 120)
