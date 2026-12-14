@@ -613,3 +613,26 @@ def test_object_detail_asset_excludes_unrelated_cast_and_props_but_keeps_target_
     assert "MIN-JUN memakai" not in prompt
     assert "JI-HYUN memakai" not in prompt
     assert "Tas kain kanvas" not in prompt
+
+
+def test_object_insert_matches_target_prop_when_subject_includes_hand_and_action():
+    scene = {
+        "scene_number": 6,
+        "narration": "",
+        "dialogue_turns": [{"speaker": "MIN-JUN", "line": "Selamat tinggal... masa lalu."}],
+        "visual_direction": "EXT. Gerbang Hanok — malam.",
+        "character_profiles": [{"name": "MIN-JUN", "appearance": "Jas abu-abu dan mantel hitam"}],
+        "costume_props": [
+            {"character": "MIN-JUN", "costume": "Jas abu-abu dan mantel hitam",
+             "props": "Foto polaroid lama berukuran kecil",
+             "prop_items": [{"name": "Foto polaroid lama berukuran kecil", "owner": "MIN-JUN"}]},
+        ],
+        "shot_list": [
+            {"shot": "polaroid_insert", "framing": "close-up",
+             "subject": "Tangan Min-jun memegang foto polaroid lama",
+             "purpose": "Detail simbol kenangan yang dilepaskan."},
+        ],
+    }
+    asset = _direct_scene_asset_briefs(scene, 0, "fictional_screenplay")[0]
+    prompt = asset["generation_or_capture_prompt"]
+    assert "Foto polaroid lama berukuran kecil" in prompt
