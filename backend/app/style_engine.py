@@ -545,7 +545,12 @@ def _direct_asset_brief(scene: dict[str, Any], index: int, content_mode: str = '
             focus_subject = _clean_text(shot_focus.get("subject"), 100) or "subjek yang ditentukan"
             focus_framing = _clean_text(shot_focus.get("framing"), 160) or "framing sesuai kebutuhan shot"
             focus_purpose = _clean_text(shot_focus.get("purpose"), 300) or "momen visual sesuai screenplay"
+            focus_blocking = _clean_text(shot_focus.get("blocking") or shot_focus.get("action"), 300)
+            if focus_blocking:
+                actions = focus_blocking
             coverage = (f"Ini satu aset untuk satu shot saja: {focus_framing}, subjek {focus_subject}, tujuan {focus_purpose}. "
+                        "Blocking adegan lengkap hanya konteks kontinuitas; tampilkan hanya subjek yang disebut untuk shot ini. "
+                        "Jangan tampilkan karakter lain kecuali framing atau blocking shot ini secara eksplisit menyebut mereka terlihat. "
                         "Jangan membuat montage, split-screen, kolase, atau beberapa sudut kamera dalam satu gambar.")
         else:
             coverage = ("Gunakan master two-shot, over-the-shoulder, shot-reverse-shot, serta reaction close-up untuk karakter yang hadir."

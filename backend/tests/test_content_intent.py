@@ -517,3 +517,28 @@ def test_per_shot_master_prompt_keeps_all_present_characters():
     prompt = asset["generation_or_capture_prompt"]
     assert "MIN-JUN: Setelan abu-abu" in prompt
     assert "JI-HYUN: Mantel krem" in prompt
+
+
+
+def test_single_character_asset_explicitly_limits_visible_cast_to_shot_subject():
+    scene = {
+        "scene_number": 3,
+        "narration": "",
+        "dialogue_turns": [
+            {"speaker": "MIN-JUN", "line": "Aku menunggumu.", "delivery": "pelan"},
+            {"speaker": "JI-HYUN", "line": "Aku tahu.", "delivery": "lirih"},
+        ],
+        "character_actions": "Min-jun berdiri dekat jendela; Ji-hyun duduk di sofa dan menunduk.",
+        "visual_direction": "INT. Ruang keluarga — sore.",
+        "character_profiles": [
+            {"name": "MIN-JUN", "appearance": "Setelan abu-abu"},
+            {"name": "JI-HYUN", "appearance": "Gaun rajut abu-abu"},
+        ],
+        "shot_list": [
+            {"shot": "speaker_close_up", "framing": "close-up", "subject": "MIN-JUN", "purpose": "Tangkap ekspresi Min-jun."},
+        ],
+    }
+    asset = _direct_scene_asset_briefs(scene, 0, "fictional_screenplay")[0]
+    prompt = asset["generation_or_capture_prompt"]
+    assert "tampilkan hanya subjek yang disebut untuk shot ini" in prompt
+    assert "Jangan tampilkan karakter lain" in prompt
