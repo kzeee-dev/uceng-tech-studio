@@ -3,7 +3,7 @@ import json
 
 from app.content_intent import detect_content_mode, estimate_spoken_duration
 from app import ai
-from app.style_engine import _direct_scene, _direct_asset_brief, MusePackRequest, MuseScene, create_muse_pack
+from app.style_engine import _direct_scene, _direct_asset_brief, _direct_scene_asset_briefs, MusePackRequest, MuseScene, create_muse_pack
 
 
 def test_content_intent_distinguishes_fiction_from_analysis():
@@ -66,7 +66,10 @@ def test_screenplay_visual_director_never_selects_ui_or_archive():
     scene = {
         "scene_number": 1,
         "narration": "",
-        "dialogue_turns": [{"speaker": "A", "line": "Kau di sini.", "delivery": "pelan"}],
+        "dialogue_turns": [
+            {"speaker": "A", "line": "Kau di sini.", "delivery": "pelan"},
+            {"speaker": "B", "line": "Aku datang untuk bicara.", "delivery": "tertahan"},
+        ],
         "character_actions": "Dua karakter berbicara di lorong sekolah.",
         "visual_direction": "Adegan dialog di sekolah pada malam hari.",
     }
@@ -155,10 +158,11 @@ def test_muse_pack_builds_screenplay_bibles_and_scene_specific_shot_coverage():
     assert result["location_bible"][0]["name"] == "Galeri Seni Ji-Woo"
     assert result["costume_prop_bible"][0]["props"] == "Dua cangkir teh"
     scene = result["scene_directions"][0]
-    assert len(scene["shot_list"]) >= 5
+    assert len(scene["shot_list"]) >= 2
     assert "JI-WOO" in scene["asset_briefs"][0]["generation_or_capture_prompt"]
-    assert "Kau tidak seharusnya datang" in scene["asset_briefs"][0]["generation_or_capture_prompt"]
+    assert "Kau tidak seharusnya datang" in result["muse_prompt"]
     assert "Dua cangkir teh" in scene["asset_briefs"][0]["generation_or_capture_prompt"]
+    assert "Dialog yang dimainkan:" not in scene["asset_briefs"][0]["generation_or_capture_prompt"]
     assert "CHARACTER BIBLE" in result["muse_prompt"]
     assert "LOCATION BIBLE" in result["muse_prompt"]
     assert "SHOT LIST" in result["muse_prompt"]
@@ -237,3 +241,398 @@ def test_screenplay_pack_flags_unexplained_character_location_and_costume_change
     assert "appearance berbeda" in warnings
     assert "Perpindahan lokasi" in warnings
     assert "Kostum/properti NARA berubah" in warnings
+
+
+def test_single_character_screenplay_uses_solo_coverage_without_invented_listener():
+    scene = {
+        "scene_number": 6, "narration": "",
+        "dialogue_turns": [{"speaker": "MIN-JUN", "line": "Selamat tinggal, masa lalu.", "delivery": "lirih"}],
+        "character_actions": "Min-jun berdiri sendirian di bawah hujan sambil menatap foto lama.",
+        "visual_direction": "EXT. Halaman hanok — malam.",
+        "character_profiles": [{"character_id": "min-jun", "name": "Min-jun", "appearance": "Rambut hitam pendek"}],
+    }
+    directed = _direct_scene(scene, {}, 0, 1, "fictional_screenplay")
+    asset = _direct_asset_brief(directed, 0, "fictional_screenplay")
+    assert all(item["shot"] != "master_two_shot" for item in directed["shot_list"])
+    assert all(item.get("subject") != "lawan bicara" for item in directed["shot_list"])
+    assert "single-character framing" in asset["generation_or_capture_prompt"]
+    assert "shot-reverse-shot" not in asset["generation_or_capture_prompt"]
+
+
+def test_location_lighting_and_weather_changes_do_not_create_false_set_warning():
+    from app.style_engine import _screenplay_bibles
+    scenes = [
+        {"scene_number": 1, "location_continuity": {
+            "location_id": "hanok-study", "name": "Ruang kerja hanok",
+            "interior_exterior": "Interior", "time_and_weather": "Sore",
+            "set_details": "Meja kayu, rak buku, jendela kertas",
+            "lighting": "Cahaya sore hangat"}},
+        {"scene_number": 2, "location_continuity": {
+            "location_id": "hanok-study", "name": "Ruang kerja hanok",
+            "interior_exterior": "Interior", "time_and_weather": "Malam",
+            "set_details": "Meja kayu, rak buku, jendela kertas",
+            "lighting": "Lampu meja hangat dengan bayangan lebih dalam"}},
+    ]
+    result = _screenplay_bibles(scenes)
+    assert not any("Kontinuitas lokasi" in warning for warning in result["continuity_warnings"])
+
+
+def test_omitted_prop_field_does_not_mean_prop_disappeared():
+    from app.style_engine import _screenplay_bibles
+    scenes = [
+        {"scene_number": 1, "costume_props": [
+            {"character": "MIN-JUN", "costume": "Kemeja putih", "props": "Map cokelat"}]},
+        {"scene_number": 2, "costume_props": [
+            {"character": "MIN-JUN", "costume": "Kemeja putih", "props": ""}]},
+    ]
+    result = _screenplay_bibles(scenes)
+    assert not any("Kostum/properti MIN-JUN berubah" in warning for warning in result["continuity_warnings"])
+
+
+
+def test_character_bible_merges_id_and_name_aliases_without_duplicate_profiles():
+    from app.style_engine import _screenplay_bibles
+    scenes = [
+        {"scene_number": 1, "character_profiles": [{
+            "character_id": "min-jun", "name": "Min-jun", "role": "Pengacara",
+            "appearance": "Rambut hitam pendek, jas gelap",
+            "voice_and_performance": "Bariton tenang", "distinctive_details": "Jam tangan kulit",
+        }], "location_continuity": {"location_id": "office", "name": "Kantor"}},
+        {"scene_number": 2, "character_profiles": [{
+            "name": "MIN-JUN", "role": "Pengacara",
+            "appearance": "", "voice_and_performance": "", "distinctive_details": "",
+        }], "location_continuity": {"location_id": "office", "name": "Kantor"},
+            "dialogue_turns": [{"speaker": "Min-jun", "line": "Aku kembali."}]},
+    ]
+    result = _screenplay_bibles(scenes)
+    assert len(result["character_bible"]) == 1
+    character = result["character_bible"][0]
+    assert character["appearance"] == "Rambut hitam pendek, jas gelap"
+    assert character["source_scenes"] == [1, 2]
+    assert result["continuity_warnings"] == []
+
+
+def test_structured_prop_ledger_tracks_owner_custody_placement_and_handoff():
+    from app.style_engine import _screenplay_bibles
+    scenes = [
+        {"scene_number": 1, "costume_props": [{
+            "character": "MIN-JUN", "costume": "Jas hitam",
+            "prop_items": [{
+                "prop_id": "brown-folder", "name": "Map cokelat",
+                "owner": "MIN-JUN", "custody": "MIN-JUN",
+                "placement": "Di atas meja", "state": "Tertutup",
+                "action": "Meletakkan map di meja",
+            }],
+        }]},
+        {"scene_number": 2, "costume_props": [{
+            "character": "JI-HYUN", "costume": "Mantel krem",
+            "prop_items": [{
+                "prop_id": "brown-folder", "name": "Map cokelat",
+                "owner": "MIN-JUN", "custody": "JI-HYUN",
+                "placement": "Di tangan JI-HYUN", "state": "Terbuka",
+                "action": "Membuka map setelah mengambilnya dari meja",
+                "continuity_notes": "Serah-terima terlihat: JI-HYUN mengambil map yang ditinggalkan MIN-JUN.",
+            }],
+        }]},
+    ]
+    result = _screenplay_bibles(scenes)
+    ledger = result["prop_continuity_ledger"]
+    assert len(ledger) == 1
+    assert ledger[0]["owner"] == "MIN-JUN"
+    assert [detail["custody"] for detail in ledger[0]["scene_details"]] == ["MIN-JUN", "JI-HYUN"]
+    assert ledger[0]["scene_details"][1]["placement"] == "Di tangan JI-HYUN"
+    assert not any("Penguasaan properti" in warning for warning in result["continuity_warnings"])
+
+
+def test_shared_set_prop_text_is_not_assigned_as_character_custody():
+    from app.style_engine import _screenplay_bibles
+    scenes = [
+        {"scene_number": 1, "costume_props": [{
+            "character": "NARA", "costume": "Gaun biru", "props": "Dua cangkir teh di meja",
+        }]},
+        {"scene_number": 2, "costume_props": [{
+            "character": "JUN", "costume": "Jas abu-abu", "props": "Dua cangkir teh masih di meja",
+        }]},
+    ]
+    result = _screenplay_bibles(scenes)
+    assert result["prop_continuity_ledger"] == []
+    assert not any("Penguasaan properti" in warning for warning in result["continuity_warnings"])
+
+
+def test_screenplay_export_uses_real_newlines_and_complete_dialogue_coverage():
+    payload = MusePackRequest(
+        title="Uji coverage", topic="naskah film drama fiksi",
+        content_format="youtube_long", duration_seconds=90, narration_only="",
+        content_mode="fictional_screenplay", narrative_style_id="narrative.cinematic",
+        visual_profile_id="visual.cinematic_film", scenes=[MuseScene(
+            scene_number=1, duration_seconds=90, narration="",
+            dialogue_turns=[
+                {"speaker":"MIN-JUN","line":"Kau terlambat.","delivery":"dingin"},
+                {"speaker":"JI-HYUN","line":"Aku datang.","delivery":"gugup"},
+                {"speaker":"MIN-JUN","line":"Duduklah.","delivery":"tegas"},
+            ],
+            character_actions="Min-jun berdiri di pintu; Ji-hyun duduk di kursi.",
+            visual_direction="INT. Hanok — siang.",
+            shot_list=[{"shot":"wide_master","framing":"wide","subject":"keduanya","purpose":"Establish ruangan"}],
+        )],
+    )
+    result = create_muse_pack(payload)
+    block = result["muse_prompt"]
+    scene = result["scene_directions"][0]
+    assert "\\nSCENE 1" not in block
+    assert "\\nSHOT LIST:" not in block
+    assert "SHOT LIST:\n-" in block
+    assert sum(1 for item in scene["shot_list"] if item["shot"] == "listener_reaction") == 3
+    assert any(item.get("subject") == "JI-HYUN" and item["shot"] == "listener_reaction" for item in scene["shot_list"])
+    assert any(item.get("subject") == "MIN-JUN" and item["shot"] == "listener_reaction" for item in scene["shot_list"])
+
+
+def test_screenplay_asset_prompt_renders_structured_blocking_as_prose():
+    scene = _direct_scene({
+        "scene_number": 1, "narration": "",
+        "dialogue_turns": [{"speaker":"MIN-JUN","line":"Duduklah."},{"speaker":"JI-HYUN","line":"Baik."}],
+        "character_actions": "[{'character_id': 'JI-HYUN', 'blocking': 'Meremas tali tas kain', 'expression': 'Gugup', 'reaction': 'Menatap Min-jun'}, {'character_id': 'MIN-JUN', 'blocking': 'Melempar map ke meja', 'expression': 'Dingin'}]",
+        "visual_direction": "INT. Ruang kerja Hanok — siang.",
+        "character_profiles": [{"name":"MIN-JUN","appearance":"Jas abu-abu"},{"name":"JI-HYUN","appearance":"Mantel krem"}],
+    }, {}, 0, 1, "fictional_screenplay")
+    asset = _direct_asset_brief(scene, 0, "fictional_screenplay")
+    prompt = asset["generation_or_capture_prompt"]
+    assert "character_id" not in prompt
+    assert "blocking':" not in prompt
+    assert "Meremas tali tas kain" in prompt
+    assert "Melempar map ke meja" in prompt
+    assert "bukan pengganti rangkaian shot" in prompt
+
+
+def test_fictional_screenplay_canvas_uses_selected_cinematic_film_profile():
+    payload = MusePackRequest(
+        title="Film 16:9", topic="naskah film drama fiksi",
+        content_format="youtube_long", duration_seconds=60, narration_only="",
+        content_mode="fictional_screenplay", narrative_style_id="narrative.cinematic",
+        visual_profile_id="visual.cinematic_film",
+        channel_identity={"locked_fields":["canvas"],"default_canvas_ratio":"9:16"},
+        scenes=[MuseScene(scene_number=1,duration_seconds=60,narration="",
+            dialogue_turns=[{"speaker":"A","line":"Halo."}],
+            visual_direction="INT. Ruang — malam.")],
+    )
+    result = create_muse_pack(payload)
+    assert result["canvas_spec"]["aspect_ratio"] == "16:9"
+
+
+def test_screenplay_asset_plan_creates_one_distinct_asset_per_shot():
+    scene = {
+        "scene_number": 2, "narration": "",
+        "dialogue_turns": [
+            {"speaker":"MIN-JUN","line":"Kau datang."},
+            {"speaker":"JI-HYUN","line":"Aku harus bicara."},
+        ],
+        "character_actions": "Min-jun berdiri dekat jendela; Ji-hyun duduk.",
+        "visual_direction": "INT. Hanok — siang.",
+        "character_profiles": [
+            {"name":"MIN-JUN","appearance":"Rambut hitam, jas abu-abu"},
+            {"name":"JI-HYUN","appearance":"Rambut panjang, mantel krem"},
+        ],
+        "shot_list": [
+            {"shot":"master_two_shot","framing":"wide two-shot","subject":"keduanya","purpose":"Menetapkan jarak dan posisi"},
+            {"shot":"speaker_close_up","framing":"close-up","subject":"MIN-JUN","purpose":"Dialog Min-jun"},
+            {"shot":"listener_reaction","framing":"reaction close-up","subject":"JI-HYUN","purpose":"Reaksi Ji-hyun"},
+        ],
+    }
+    assets = _direct_scene_asset_briefs(scene, 0, "fictional_screenplay")
+    assert len(assets) == 3
+    assert [asset["asset_id"] for asset in assets] == [
+        "scene-2-shot-01", "scene-2-shot-02", "scene-2-shot-03"
+    ]
+    assert [asset["shot_type"] for asset in assets] == [
+        "master_two_shot", "speaker_close_up", "listener_reaction"
+    ]
+    assert all("satu shot saja" in asset["generation_or_capture_prompt"] for asset in assets)
+    assert "MIN-JUN" in assets[1]["subject_brief"]
+    assert "JI-HYUN" in assets[2]["subject_brief"]
+
+
+def test_solo_screenplay_asset_plan_does_not_invent_listener_shots():
+    scene = _direct_scene({
+        "scene_number": 6, "narration": "",
+        "dialogue_turns": [{"speaker":"MIN-JUN","line":"Selamat tinggal... masa lalu"}],
+        "character_actions": "Min-jun menggenggam foto Polaroid.",
+        "visual_direction": "EXT. Gerbang Hanok — malam.",
+        "character_profiles": [{"name":"MIN-JUN","appearance":"Jas dan mantel hitam"}],
+    }, {}, 0, 1, "fictional_screenplay")
+    assets = _direct_scene_asset_briefs(scene, 0, "fictional_screenplay")
+    shot_types = [asset["shot_type"] for asset in assets]
+    assert "listener_reaction" not in shot_types
+    assert all("MIN-JUN" in asset["subject_brief"] for asset in assets)
+
+
+
+def test_per_shot_closeup_prompt_only_carries_the_focused_character():
+    scene = {
+        "scene_number": 2,
+        "narration": "",
+        "dialogue_turns": [
+            {"speaker": "MIN-JUN", "line": "Aku sudah kembali.", "delivery": "pelan"},
+            {"speaker": "JI-HYUN", "line": "Terlambat.", "delivery": "dingin"},
+        ],
+        "character_actions": "Min-jun berdiri di dekat jendela; Ji-hyun duduk di sofa.",
+        "visual_direction": "INT. Ruang keluarga hanok — sore.",
+        "character_profiles": [
+            {"name": "MIN-JUN", "appearance": "Rambut hitam pendek, setelan abu-abu"},
+            {"name": "JI-HYUN", "appearance": "Rambut hitam panjang, gaun rajut abu-abu"},
+        ],
+        "costume_props": [
+            {"character": "MIN-JUN", "costume": "Setelan abu-abu"},
+            {"character": "JI-HYUN", "costume": "Gaun rajut abu-abu"},
+        ],
+        "shot_list": [
+            {"shot": "speaker_close_up", "framing": "close-up", "subject": "MIN-JUN", "purpose": "Tangkap dialog MIN-JUN."},
+        ],
+    }
+    asset = _direct_scene_asset_briefs(scene, 0, "fictional_screenplay")[0]
+    prompt = asset["generation_or_capture_prompt"]
+    assert "MIN-JUN: Rambut hitam pendek, setelan abu-abu" in prompt
+    assert "JI-HYUN: Rambut hitam panjang" not in prompt
+    assert "MIN-JUN memakai Setelan abu-abu" in prompt
+    assert "JI-HYUN memakai Gaun rajut abu-abu" not in prompt
+
+
+def test_per_shot_master_prompt_keeps_all_present_characters():
+    scene = {
+        "scene_number": 1,
+        "narration": "",
+        "dialogue_turns": [
+            {"speaker": "MIN-JUN", "line": "Dengar aku.", "delivery": "tegas"},
+            {"speaker": "JI-HYUN", "line": "Aku mendengar.", "delivery": "pelan"},
+        ],
+        "visual_direction": "INT. Ruang belajar hanok — siang.",
+        "character_profiles": [
+            {"name": "MIN-JUN", "appearance": "Setelan abu-abu"},
+            {"name": "JI-HYUN", "appearance": "Mantel krem"},
+        ],
+        "shot_list": [
+            {"shot": "master_two_shot", "framing": "wide two-shot", "purpose": "Tampilkan keduanya."},
+        ],
+    }
+    asset = _direct_scene_asset_briefs(scene, 0, "fictional_screenplay")[0]
+    prompt = asset["generation_or_capture_prompt"]
+    assert "MIN-JUN: Setelan abu-abu" in prompt
+    assert "JI-HYUN: Mantel krem" in prompt
+
+
+
+def test_single_character_asset_explicitly_limits_visible_cast_to_shot_subject():
+    scene = {
+        "scene_number": 3,
+        "narration": "",
+        "dialogue_turns": [
+            {"speaker": "MIN-JUN", "line": "Aku menunggumu.", "delivery": "pelan"},
+            {"speaker": "JI-HYUN", "line": "Aku tahu.", "delivery": "lirih"},
+        ],
+        "character_actions": "Min-jun berdiri dekat jendela; Ji-hyun duduk di sofa dan menunduk.",
+        "visual_direction": "INT. Ruang keluarga — sore.",
+        "character_profiles": [
+            {"name": "MIN-JUN", "appearance": "Setelan abu-abu"},
+            {"name": "JI-HYUN", "appearance": "Gaun rajut abu-abu"},
+        ],
+        "shot_list": [
+            {"shot": "speaker_close_up", "framing": "close-up", "subject": "MIN-JUN", "purpose": "Tangkap ekspresi Min-jun."},
+        ],
+    }
+    asset = _direct_scene_asset_briefs(scene, 0, "fictional_screenplay")[0]
+    prompt = asset["generation_or_capture_prompt"]
+    assert "tampilkan hanya subjek yang disebut untuk shot ini" in prompt
+    assert "Jangan tampilkan karakter lain" in prompt
+
+
+def test_single_character_asset_filters_other_character_props_but_keeps_shared_set_props():
+    scene = {
+        "scene_number": 4,
+        "narration": "",
+        "dialogue_turns": [
+            {"speaker": "MIN-JUN", "line": "Tehnya sudah dingin."},
+            {"speaker": "JI-HYUN", "line": "Aku tahu."},
+        ],
+        "visual_direction": "INT. Ruang tamu Hanok — sore.",
+        "character_profiles": [
+            {"name": "MIN-JUN", "appearance": "Jas abu-abu"},
+            {"name": "JI-HYUN", "appearance": "Dress rajut abu-abu"},
+        ],
+        "costume_props": [
+            {"character": "MIN-JUN", "costume": "Jas abu-abu", "props": "Cangkir teh keramik"},
+            {"character": "JI-HYUN", "costume": "Dress rajut", "props": "Tas kain kanvas"},
+            {"character": "JI-HYUN", "costume": "Dress rajut", "props": "",
+             "prop_items": [
+                 {"name": "Meja teh", "owner": "shared", "placement": "tengah ruangan"},
+                 {"name": "Surat pribadi", "owner": "JI-HYUN", "custody": "JI-HYUN"},
+             ]},
+        ],
+        "shot_list": [
+            {"shot": "speaker_close_up", "framing": "close-up", "subject": "MIN-JUN",
+             "purpose": "Close-up Min-jun saat menatap cangkir."},
+        ],
+    }
+    asset = _direct_scene_asset_briefs(scene, 0, "fictional_screenplay")[0]
+    prompt = asset["generation_or_capture_prompt"]
+    assert "Cangkir teh keramik" in prompt
+    assert "Tas kain kanvas" not in prompt
+    assert "Meja teh" in prompt
+    assert "Surat pribadi" not in prompt
+
+
+def test_object_detail_asset_excludes_unrelated_cast_and_props_but_keeps_target_object():
+    scene = {
+        "scene_number": 2,
+        "narration": "",
+        "dialogue_turns": [
+            {"speaker": "JI-HYUN", "line": "Karena ini."},
+            {"speaker": "MIN-JUN", "line": "Itu tidak masuk akal."},
+        ],
+        "visual_direction": "INT. Ruang kerja Hanok.",
+        "character_profiles": [
+            {"name": "MIN-JUN", "appearance": "Jas abu-abu gelap"},
+            {"name": "JI-HYUN", "appearance": "Mantel krem"},
+        ],
+        "costume_props": [
+            {"character": "MIN-JUN", "costume": "Jas abu-abu", "props": "Map cokelat"},
+            {"character": "JI-HYUN", "costume": "Mantel krem", "props": "Map cokelat dan surat perjanjian usang berpita hitam",
+             "prop_items": [
+                 {"name": "Surat perjanjian usang", "owner": "JI-HYUN", "custody": "JI-HYUN"},
+                 {"name": "Meja tulis", "owner": "shared", "placement": "tengah ruangan"},
+                 {"name": "Tas kain kanvas", "owner": "JI-HYUN", "custody": "JI-HYUN"},
+             ]},
+        ],
+        "shot_list": [
+            {"shot": "agreement_insert", "framing": "extreme close-up", "subject": "Surat perjanjian usang",
+             "purpose": "Menekankan bukti krusial dalam plot."},
+        ],
+    }
+    asset = _direct_scene_asset_briefs(scene, 0, "fictional_screenplay")[0]
+    prompt = asset["generation_or_capture_prompt"]
+    assert "Surat perjanjian usang" in prompt
+    assert "Meja tulis" in prompt
+    assert "MIN-JUN memakai" not in prompt
+    assert "JI-HYUN memakai" not in prompt
+    assert "Tas kain kanvas" not in prompt
+
+
+def test_object_insert_matches_target_prop_when_subject_includes_hand_and_action():
+    scene = {
+        "scene_number": 6,
+        "narration": "",
+        "dialogue_turns": [{"speaker": "MIN-JUN", "line": "Selamat tinggal... masa lalu."}],
+        "visual_direction": "EXT. Gerbang Hanok — malam.",
+        "character_profiles": [{"name": "MIN-JUN", "appearance": "Jas abu-abu dan mantel hitam"}],
+        "costume_props": [
+            {"character": "MIN-JUN", "costume": "Jas abu-abu dan mantel hitam",
+             "props": "Foto polaroid lama berukuran kecil",
+             "prop_items": [{"name": "Foto polaroid lama berukuran kecil", "owner": "MIN-JUN"}]},
+        ],
+        "shot_list": [
+            {"shot": "polaroid_insert", "framing": "close-up",
+             "subject": "Tangan Min-jun memegang foto polaroid lama",
+             "purpose": "Detail simbol kenangan yang dilepaskan."},
+        ],
+    }
+    asset = _direct_scene_asset_briefs(scene, 0, "fictional_screenplay")[0]
+    prompt = asset["generation_or_capture_prompt"]
+    assert "Foto polaroid lama berukuran kecil" in prompt

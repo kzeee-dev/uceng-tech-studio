@@ -1,0 +1,605 @@
+{
+  "title": "Warisan yang Tertinggal",
+  "topic": "Film drama Korea berbahasa Indonesia tentang dua mantan kekasih yang bertemu kembali setelah tujuh tahun karena rahasia keluarga.",
+  "content_format": "youtube_long",
+  "duration_seconds": 600,
+  "narration_only": "",
+  "content_mode": "fictional_screenplay",
+  "narrative_style_id": "narrative.cinematic",
+  "visual_profile_id": "visual.cinematic_film",
+  "channel_identity": {
+    "channel_name": "Usep Suganda",
+    "brand_voice": "Informatif, profesional, hangat, percaya diri, jelas.",
+    "target_audience": "Penonton Indonesia",
+    "default_canvas_ratio": "9:16",
+    "subtitle_rule": "Subtitle ringkas, kontras tinggi, maksimal dua baris.",
+    "palette": {
+      "primary": "#0B1220",
+      "secondary": "#15243A",
+      "accent": "#00D9FF",
+      "text": "#F4F7FB"
+    },
+    "typography": "Sans-serif modern, tebal untuk kata kunci, mudah dibaca di layar ponsel.",
+    "locked_fields": [
+      "palette",
+      "subtitle_rule",
+      "canvas",
+      "branding",
+      "typography",
+      "brand_voice"
+    ]
+  },
+  "scenes": [
+    {
+      "scene_number": 1,
+      "duration_seconds": 95,
+      "narration": "",
+      "dialogue_turns": [
+        {
+          "speaker": "MIN-JUN",
+          "line": "Kau terlambat sepuluh menit, Ji-hyun. Kebiasaan lamamu tidak pernah berubah.",
+          "delivery": "Datar, dingin, menyindir secara halus tanpa emosi berlebih."
+        },
+        {
+          "speaker": "JI-HYUN",
+          "line": "Maaf. Lalu lintas di pusat kota sangat buruk. Aku tidak menyangka kita akan bertemu di tempat seperti ini, Min-jun.",
+          "delivery": "Gugup, berdiri perlahan, menghindari kontak mata langsung."
+        },
+        {
+          "speaker": "MIN-JUN",
+          "line": "Ini bukan reuni. Nyonya Park memintamu datang karena surat wasiat ayahku menyebut namamu. Hanya itu alasannya.",
+          "delivery": "Tegas, penuh jarak, menekankan status profesional."
+        },
+        {
+          "speaker": "JI-HYUN",
+          "line": "Aku tahu... Aku sudah membaca pesan ibumu. Tapi aku tidak mengira kau yang akan menyerahkan dokumen ini sendiri.",
+          "delivery": "Menelan ludah, suaranya sedikit bergetar saat menatap map."
+        },
+        {
+          "speaker": "MIN-JUN",
+          "line": "Tujuh tahun lalu, kau pergi begitu saja tanpa sepatah kata pun. Sekarang, namamu tiba-kitab tercantum di dokumen pembagian warisan keluarga yang paling dirahasiakan. Jelaskan padaku, apa hubungannya keluargamu dengan utang budi ayahku?",
+          "delivery": "Mendekat, nada suara naik setengah tingkat menahan amarah."
+        }
+      ],
+      "character_actions": "Min-jun masuk dari ambang pintu dan meletakkan map cokelat di meja. Ji-hyun duduk di kursi kayu, meremas tali tas kanvas, lalu berdiri perlahan.",
+      "visual_direction": "INT. Ruang Kerja Kuno Hanok — HARI, mendung tipis. Rak buku kayu jati tua, meja tulis rendah tradisional, jendela kertas beras shoji. Natural soft light dari samping, kontras tinggi, warna sedikit desaturated.",
+      "character_profiles": [
+        {
+          "character_id": "min-jun",
+          "name": "MIN-JUN",
+          "role": "Mantan kekasih Ji-hyun / Arsitek",
+          "appearance": "Usia 30 tahun, rahang tegas, rambut hitam rapi gaya belah tengah modern, jas abu-abu gelap berpotongan rapi, tatapan dingin.",
+          "voice_and_performance": "Suara bariton rendah, artikulasi jelas, tempo lambat terkontrol.",
+          "distinctive_details": "Sering memasukkan tangan ke saku celana saat tegang."
+        },
+        {
+          "character_id": "ji-hyun",
+          "name": "JI-HYUN",
+          "role": "Mantan kekasih Min-jun / Ilustrator",
+          "appearance": "Usia 29 tahun, wajah oval, rambut cokelat sebahu diikat longgar, mantel krem sederhana, mata ekspresif mudah berkaca-kaca.",
+          "voice_and_performance": "Suara lembut, sedikit serak saat gugup, tempo cepat tidak beraturan.",
+          "distinctive_details": "Selalu membawa tas kain kanvas."
+        }
+      ],
+      "location_continuity": {
+        "location_id": "hanok-study",
+        "name": "Ruang Kerja Kuno Hanok",
+        "interior_exterior": "INTERIOR",
+        "time_and_weather": "HARI - Mendung tipis",
+        "set_details": "Rak buku kayu jati tua, meja tulis rendah tradisional, pencahayaan alami dari jendela kertas beras (shoji).",
+        "lighting": "Natural soft light dari samping, kontras tinggi, warna sedikit desaturated."
+      },
+      "costume_props": [
+        {
+          "character": "MIN-JUN",
+          "costume": "Jas kerja abu-abu gelap dengan kemeja putih tanpa dasi.",
+          "props": "Map cokelat tebal berisi dokumen.",
+          "continuity_notes": "Rambut rapi, kancing atas kemeja terbuka."
+        },
+        {
+          "character": "JI-HYUN",
+          "costume": "Mantel panjang warna krem di atas dress rajut abu-abu.",
+          "props": "Tas kain kanvas polos.",
+          "continuity_notes": "Penampilan rapi namun tampak lelah perjalanan."
+        }
+      ],
+      "shot_list": [
+        {
+          "shot": "establishing_wide",
+          "framing": "wide shot",
+          "subject": "MIN-JUN dan JI-HYUN",
+          "purpose": "Menunjukkan jarak emosional dan tata letak ruang."
+        },
+        {
+          "shot": "minjun_medium_close_up",
+          "framing": "medium close-up",
+          "subject": "MIN-JUN",
+          "purpose": "Menangkap ekspresi dingin dan dominasi Min-jun."
+        },
+        {
+          "shot": "jihyun_close_up",
+          "framing": "close-up",
+          "subject": "JI-HYUN",
+          "purpose": "Menyoroti rasa gugup dan gestur tangan yang cemas."
+        },
+        {
+          "shot": "confrontation_two_shot",
+          "framing": "two-shot",
+          "subject": "MIN-JUN dan JI-HYUN",
+          "purpose": "Membangun tensi saat Min-jun melontarkan pertanyaan kunci."
+        }
+      ]
+    },
+    {
+      "scene_number": 2,
+      "duration_seconds": 110,
+      "narration": "",
+      "dialogue_turns": [
+        {
+          "speaker": "JI-HYUN",
+          "line": "Ayahmu... Beliau bukan orang sembarangan di masa lalu, Min-jun. Kau tidak pernah tahu keseluruhan cerita tentang kecelakaan yang merenggut nyawa orang tuaku.",
+          "delivery": "Suara tercekat, duduk kembali dengan kaku di kursi."
+        },
+        {
+          "speaker": "MIN-JUN",
+          "line": "Kecelakaan itu murni musibah di jalan raya. Polisi sudah menyelidikinya. Kenapa sekarang kau membawa-bawa nama ayahku?",
+          "delivery": "Menaikkan sebelah alis, nada tidak percaya bercampur defensif."
+        },
+        {
+          "speaker": "JI-HYUN",
+          "line": "Karena ini. Surat perjanjian pelunasan utang yang ditandatangani ayahmu sehari sebelum kecelakaan itu terjadi. Ayahmu membiayai operasi jantung ibuku, dan sebagai gantinya... tanah tempat keluargamu berdiri sekarang adalah milik keluargaku.",
+          "delivery": "Membuka map, mengeluarkan kertas usang, suara bergetar menahan tangis."
+        },
+        {
+          "speaker": "MIN-JUN",
+          "line": "Itu tidak masuk akal. Keluarga kita memiliki tanah itu secara sah turun-temurun!",
+          "delivery": "Tertegun sejenak, lalu berdiri mendadak dengan nada tinggi."
+        },
+        {
+          "speaker": "JI-HYUN",
+          "line": "Itulah rahasia yang disembunyikan ayahmu selama ini, Min-jun. Beliau merampas hak milik keluargaku demi menyelamatkan perusahaannya yang nyaris bangkrut. Dan malam sebelum orang tuaku menemuinya untuk meminta keadilan... mobil mereka remnya blong.",
+          "delivery": "Menatap tajam penuh luka, air mata mulai menggenang."
+        }
+      ],
+      "character_actions": "Ji-hyun duduk kembali dan mengeluarkan surat perjanjian usang berpita hitam dari map. Min-jun yang semula duduk bangkit mendadak, lalu mundur selangkah.",
+      "visual_direction": "INT. Ruang Kerja Kuno Hanok — BEBERAPA MENIT KEMUDIAN. Lokasi, rak buku, meja, shoji, dan arah cahaya sama persis dengan Scene 1.",
+      "character_profiles": [
+        {
+          "character_id": "min-jun",
+          "name": "MIN-JUN",
+          "role": "Mantan kekasih Ji-hyun / Arsitek",
+          "appearance": "Usia 30 tahun, rahang tegas, rambut hitam rapi gaya belah tengah modern, jas abu-abu gelap berpotongan rapi, tatapan dingin.",
+          "voice_and_performance": "Suara bariton rendah, artikulasi jelas, tempo lambat terkontrol.",
+          "distinctive_details": "Sering memasukkan tangan ke saku celana saat tegang."
+        },
+        {
+          "character_id": "ji-hyun",
+          "name": "JI-HYUN",
+          "role": "Mantan kekasih Min-jun / Ilustrator",
+          "appearance": "Usia 29 tahun, wajah oval, rambut cokelat sebahu diikat longgar, mantel krem sederhana, mata ekspresif mudah berkaca-kaca.",
+          "voice_and_performance": "Suara lembut, sedikit serak saat gugup, tempo cepat tidak beraturan.",
+          "distinctive_details": "Selalu membawa tas kain kanvas."
+        }
+      ],
+      "location_continuity": {
+        "location_id": "hanok-study",
+        "name": "Ruang Kerja Kuno Hanok",
+        "interior_exterior": "INTERIOR",
+        "time_and_weather": "HARI - Mendung tipis, beberapa menit kemudian",
+        "set_details": "Rak buku kayu jati tua, meja tulis rendah tradisional, pencahayaan alami dari jendela kertas beras (shoji).",
+        "lighting": "Natural soft light dari samping, kontras tinggi, warna sedikit desaturated."
+      },
+      "costume_props": [
+        {
+          "character": "MIN-JUN",
+          "costume": "Jas kerja abu-abu gelap dengan kemeja putih tanpa dasi.",
+          "props": "Tanpa properti di tangan, berdiri tegang.",
+          "continuity_notes": "Pakaian tetap konsisten dari Scene 1."
+        },
+        {
+          "character": "JI-HYUN",
+          "costume": "Mantel krem di atas dress rajut abu-abu.",
+          "props": "Map cokelat dan surat perjanjian usang berpita hitam.",
+          "continuity_notes": "Map yang diletakkan Min-jun di meja pada Scene 1 kini dibuka Ji-hyun; surat menjadi bukti utama."
+        }
+      ],
+      "shot_list": [
+        {
+          "shot": "minjun_reaction",
+          "framing": "medium shot",
+          "subject": "MIN-JUN",
+          "purpose": "Menunjukkan ledakan reaksi fisik karakter."
+        },
+        {
+          "shot": "agreement_insert",
+          "framing": "extreme close-up",
+          "subject": "Surat perjanjian usang",
+          "purpose": "Menekankan bukti krusial dalam plot."
+        },
+        {
+          "shot": "jihyun_ots",
+          "framing": "over-the-shoulder",
+          "subject": "JI-HYUN",
+          "purpose": "Menangkap ekspresi ketulusan bercampur rasa sakit."
+        },
+        {
+          "shot": "confrontation_two_shot",
+          "framing": "two-shot",
+          "subject": "MIN-JUN dan JI-HYUN",
+          "purpose": "Memvisualisasikan jarak dan ketegangan ruang di antara mereka."
+        }
+      ]
+    },
+    {
+      "scene_number": 3,
+      "duration_seconds": 120,
+      "narration": "",
+      "dialogue_turns": [
+        {
+          "speaker": "JI-HYUN",
+          "line": "Aku tidak berniat menghancurkan keluargamu. Saat Nyonya Park memberikan dokumen ini semalam, aku bahkan sempat berpikir untuk membakarnya.",
+          "delivery": "Pelan, penuh penyesalan, menatap lurus ke arah kebun bambu."
+        },
+        {
+          "speaker": "MIN-JUN",
+          "line": "Kenapa tidak kau lakukan? Kenapa harus datang ke sini dan melempar semua kebenaran busuk ini tepat di wajahku?",
+          "delivery": "Tanpa menoleh, suara parau menahan rasa sakit yang mendalam."
+        },
+        {
+          "speaker": "JI-HYUN",
+          "line": "Karena aku lelah berlari, Min-jun. Tujuh tahun aku hidup dalam rasa bersalah karena meninggalkanmu demi menjaga rahasia ini dari kakakku. Dan sekarang, setelah ayahmu tiada, aku ingin kelegaan.",
+          "delivery": "Menelan ludah, air mata hampir tumpah, suara bergetar."
+        },
+        {
+          "speaker": "MIN-JUN",
+          "line": "Kelegaan? Kau pikir setelah mendengar semua ini aku bisa tidur nyenyak malam ini? Kau menghancurkan ingatanku tentang ayahku yang hebat.",
+          "delivery": "Menoleh cepat, mata memerah, napas memburu."
+        },
+        {
+          "speaker": "JI-HYUN",
+          "line": "Dan kau pikir aku punya kenangan indah tentang keluargaku yang hancur berkeping-keping? Kita berdua korban dari rahasia mereka, Min-jun.",
+          "delivery": "Suara meninggi, penuh emosi tertahan yang akhirnya pecah."
+        }
+      ],
+      "character_actions": "Ji-hyun berdiri di sebelah Min-jun sambil memegang payung transparan dengan kedua tangan. Min-jun berdiri di bawah teras, tangan di saku mantel hitam, lalu menoleh tajam.",
+      "visual_direction": "EXT. Halaman Utama Hanok — SORE, hujan gerimis. Halaman kerikil basah, teras kayu tradisional, tanaman bambu di latar belakang, pantulan air hujan dan cahaya sore redup.",
+      "character_profiles": [
+        {
+          "character_id": "min-jun",
+          "name": "MIN-JUN",
+          "role": "Mantan kekasih Ji-hyun / Arsitek",
+          "appearance": "Usia 30 tahun, rahang tegas, rambut hitam rapi gaya belah tengah modern, jas abu-abu gelap berpotongan rapi, tatapan dingin.",
+          "voice_and_performance": "Suara bariton rendah, artikulasi jelas, tempo lambat terkontrol.",
+          "distinctive_details": "Sering memasukkan tangan ke saku celana saat tegang."
+        },
+        {
+          "character_id": "ji-hyun",
+          "name": "JI-HYUN",
+          "role": "Mantan kekasih Min-jun / Ilustrator",
+          "appearance": "Usia 29 tahun, wajah oval, rambut cokelat sebahu diikat longgar, mantel krem sederhana, mata ekspresif mudah berkaca-kaca.",
+          "voice_and_performance": "Suara lembut, sedikit serak saat gugup, tempo cepat tidak beraturan.",
+          "distinctive_details": "Selalu membawa tas kain kanvas."
+        }
+      ],
+      "location_continuity": {
+        "location_id": "hanok-courtyard",
+        "name": "Halaman Utama Hanok",
+        "interior_exterior": "EXTERIOR",
+        "time_and_weather": "SORE - Hujan gerimis",
+        "set_details": "Halaman kerikil basah, teras kayu tradisional, tanaman bambu di latar belakang.",
+        "lighting": "Blue-hour lighting, cahaya redup sore hari bercampur pantulan air hujan."
+      },
+      "costume_props": [
+        {
+          "character": "MIN-JUN",
+          "costume": "Mantel hitam panjang menutupi jas abu-abu.",
+          "props": "Tanpa properti, tangan di saku.",
+          "continuity_notes": "Mantel hitam dikenakan untuk cuaca gerimis."
+        },
+        {
+          "character": "JI-HYUN",
+          "costume": "Mantel krem di atas dress rajut abu-abu, bahu basah oleh gerimis.",
+          "props": "Payung transparan.",
+          "continuity_notes": "Payung melindungi kedua karakter dari gerimis; tas kanvas tidak dinyatakan di tangan pada shot ini."
+        }
+      ],
+      "shot_list": [
+        {
+          "shot": "courtyard_wide",
+          "framing": "wide shot",
+          "subject": "MIN-JUN dan JI-HYUN",
+          "purpose": "Menampilkan lanskap halaman basah dan kesunyian suasana."
+        },
+        {
+          "shot": "minjun_close_up",
+          "framing": "medium close-up",
+          "subject": "MIN-JUN",
+          "purpose": "Menyoroti ekspresi dingin yang mulai retak."
+        },
+        {
+          "shot": "jihyun_close_up",
+          "framing": "close-up",
+          "subject": "JI-HYUN",
+          "purpose": "Menangkap kesedihan mendalam di balik tatapannya."
+        },
+        {
+          "shot": "umbrella_two_shot",
+          "framing": "two-shot",
+          "subject": "MIN-JUN dan JI-HYUN di bawah payung",
+          "purpose": "Fokus pada klimaks adu argumen emosional."
+        }
+      ]
+    },
+    {
+      "scene_number": 4,
+      "duration_seconds": 100,
+      "narration": "",
+      "dialogue_turns": [
+        {
+          "speaker": "MIN-JUN",
+          "line": "Apa yang diinginkan Nyonya Park darimu dengan memanggilmu hari ini?",
+          "delivery": "Suara melunak, hampir berbisik, menatap cangkir teh."
+        },
+        {
+          "speaker": "JI-HYUN",
+          "line": "Beliau ingin mengembalikan sertifikat tanah itu secara sukarela. Tanpa syarat. Beliau tahu kebenaran ini sejak lama, dan rasa bersalah itu menggerogoti kesehatannya.",
+          "delivery": "Melihat lurus ke cangkir teh, nada tenang namun getir."
+        },
+        {
+          "speaker": "MIN-JUN",
+          "line": "Ibu tiriku selalu menjadi orang paling suci di rumah ini. Padahal dialah yang paling tahu betapa kerasnya usaha ayahku mempertahankan nama baik keluarga.",
+          "delivery": "Tertawa kecil penuh ironi, senyum pahit di bibirnya."
+        },
+        {
+          "speaker": "JI-HYUN",
+          "line": "Dia menyayangimu, Min-jun. Dia melakukan ini agar kau tidak menanggung dosa yang tidak pernah kau perbuat.",
+          "delivery": "Mengulurkan tangan menyentuh lengan mantel Min-jun dengan ragu."
+        },
+        {
+          "speaker": "MIN-JUN",
+          "line": "Dan bagaimana dengan kita? Apakah tujuh tahun yang kita habiskan bersama sebelum kecelakaan itu... juga bagian dari kebohongan?",
+          "delivery": "Menatap tangan Ji-hyun, lalu mendongak menatap matanya tajam."
+        },
+        {
+          "speaker": "JI-HYUN",
+          "line": "Perasaan kita nyata, Min-jun. Hanya saja, dunia di sekitar kita terlalu rumit untuk diisi oleh dua orang yang terluka.",
+          "delivery": "Menarik tangan perlahan, menunduk sedih."
+        }
+      ],
+      "character_actions": "Min-jun dan Ji-hyun duduk berhadapan di tatami. Dua cangkir teh berada di meja rendah. Ji-hyun mengulurkan tangan menyentuh lengan Min-jun, lalu menariknya perlahan.",
+      "visual_direction": "INT. Ruang Tamu Tradisional Hanok — SORE menjelang senja. Meja rendah teh, tikar jerami tatami, bantal duduk tradisional, aroma kayu basah. Warm indoor lighting dari lampu gantung kertas.",
+      "character_profiles": [
+        {
+          "character_id": "min-jun",
+          "name": "MIN-JUN",
+          "role": "Mantan kekasih Ji-hyun / Arsitek",
+          "appearance": "Usia 30 tahun, rahang tegas, rambut hitam rapi gaya belah tengah modern, jas abu-abu gelap berpotongan rapi, tatapan dingin.",
+          "voice_and_performance": "Suara bariton rendah, artikulasi jelas, tempo lambat terkontrol.",
+          "distinctive_details": "Sering memasukkan tangan ke saku celana saat tegang."
+        },
+        {
+          "character_id": "ji-hyun",
+          "name": "JI-HYUN",
+          "role": "Mantan kekasih Min-jun / Ilustrator",
+          "appearance": "Usia 29 tahun, wajah oval, rambut cokelat sebahu diikat longgar, mantel krem sederhana, mata ekspresif mudah berkaca-kaca.",
+          "voice_and_performance": "Suara lembut, sedikit serak saat gugup, tempo cepat tidak beraturan.",
+          "distinctive_details": "Selalu membawa tas kain kanvas."
+        }
+      ],
+      "location_continuity": {
+        "location_id": "hanok-living",
+        "name": "Ruang Tamu Tradisional Hanok",
+        "interior_exterior": "INTERIOR",
+        "time_and_weather": "SORE - Menjelang senja",
+        "set_details": "Meja rendah teh, tikar jerami tatami, aroma kayu basah, bantal duduk tradisional.",
+        "lighting": "Warm indoor lighting, cahaya kuning lembut dari lampu gantung kertas."
+      },
+      "costume_props": [
+        {
+          "character": "MIN-JUN",
+          "costume": "Jas abu-abu gelap; mantel hitam dilepas di dekat pintu.",
+          "props": "Cangkir teh keramik hangat.",
+          "continuity_notes": "Mantel hitam dilepas saat masuk ke ruang tamu."
+        },
+        {
+          "character": "JI-HYUN",
+          "costume": "Dress rajut abu-abu; mantel krem dilepas.",
+          "props": "Cangkir teh keramik hangat.",
+          "continuity_notes": "Mantel krem dilepas; rambut sedikit dirapikan dari sisa gerimis."
+        }
+      ],
+      "shot_list": [
+        {
+          "shot": "tea_two_shot",
+          "framing": "medium two-shot",
+          "subject": "MIN-JUN dan JI-HYUN",
+          "purpose": "Menampilkan keintiman ruang dan dialog yang lebih tenang."
+        },
+        {
+          "shot": "touch_insert",
+          "framing": "macro shot",
+          "subject": "Tangan Ji-hyun menyentuh lengan Min-jun",
+          "purpose": "Menekankan bahasa tubuh dan kerinduan terpendam."
+        },
+        {
+          "shot": "minjun_vulnerable_close_up",
+          "framing": "close-up",
+          "subject": "MIN-JUN",
+          "purpose": "Menangkap kerentanan emosional saat menanyakan masa lalu."
+        },
+        {
+          "shot": "jihyun_honest_close_up",
+          "framing": "close-up",
+          "subject": "JI-HYUN",
+          "purpose": "Menyoroti kejujuran dan kepedihan jawabannya."
+        }
+      ]
+    },
+    {
+      "scene_number": 5,
+      "duration_seconds": 90,
+      "narration": "",
+      "dialogue_turns": [
+        {
+          "speaker": "JI-HYUN",
+          "line": "Kau tidak perlu mengantarku sampai gerbang. Sopir taksinya sudah menunggu di depan.",
+          "delivery": "Berhenti di pintu geser, suara datar menyembunyikan kesedihan."
+        },
+        {
+          "speaker": "MIN-JUN",
+          "line": "Apakah kita akan bertemu lagi setelah hari ini? Atau kita harus kembali pura-pura tidak saling mengenal seperti tujuh tahun terakhir?",
+          "delivery": "Berhenti tepat di belakangnya, nada suara mendesak."
+        },
+        {
+          "speaker": "JI-HYUN",
+          "line": "Entahlah, Min-jun. Waktu telah merampas banyak hal dari kita. Mungkin beberapa rahasia memang diciptakan untuk tetap terkubur bersama pemiliknya.",
+          "delivery": "Tersenyum tipis, air mata jatuh tanpa suara di pipinya."
+        },
+        {
+          "speaker": "MIN-JUN",
+          "line": "Ji-hyun...",
+          "delivery": "Melangkah maju, mendekatkan wajah, penuh keraguan."
+        },
+        {
+          "speaker": "JI-HYUN",
+          "line": "Jangan katakan apa pun yang membuat kita ingin memutar waktu. Selamat tinggal, Min-jun. Jaga kesehatanmu.",
+          "delivery": "Menggeleng pelan, memberi jarak, melangkah pergi."
+        }
+      ],
+      "character_actions": "Ji-hyun berjalan menuju pintu geser, membalikkan badan lalu menggeleng pelan. Min-jun mengikuti dari belakang, melangkah maju ragu-ragu, lalu berhenti saat Ji-hyun menolak.",
+      "visual_direction": "INT. Lorong Utama Hanok — SENJA. Koridor kayu panjang, pintu geser tradisional, lampu kertas hangdeung menyala, pencahayaan remang-remang kekuningan.",
+      "character_profiles": [
+        {
+          "character_id": "min-jun",
+          "name": "MIN-JUN",
+          "role": "Mantan kekasih Ji-hyun / Arsitek",
+          "appearance": "Usia 30 tahun, rahang tegas, rambut hitam rapi gaya belah tengah modern, jas abu-abu gelap berpotongan rapi, tatapan dingin.",
+          "voice_and_performance": "Suara bariton rendah, artikulasi jelas, tempo lambat terkontrol.",
+          "distinctive_details": "Sering memasukkan tangan ke saku celana saat tegang."
+        },
+        {
+          "character_id": "ji-hyun",
+          "name": "JI-HYUN",
+          "role": "Mantan kekasih Min-jun / Ilustrator",
+          "appearance": "Usia 29 tahun, wajah oval, rambut cokelat sebahu diikat longgar, mantel krem sederhana, mata ekspresif mudah berkaca-kaca.",
+          "voice_and_performance": "Suara lembut, sedikit serak saat gugup, tempo cepat tidak beraturan.",
+          "distinctive_details": "Selalu membawa tas kain kanvas."
+        }
+      ],
+      "location_continuity": {
+        "location_id": "hanok-corridor",
+        "name": "Lorong Utama Hanok",
+        "interior_exterior": "INTERIOR",
+        "time_and_weather": "SENJA - Lampu gantung menyala",
+        "set_details": "Koridor kayu panjang, pintu geser tradisional, lampu kertas hangdeung.",
+        "lighting": "Golden hour indoor, pencahayaan remang-remang kekuningan."
+      },
+      "costume_props": [
+        {
+          "character": "MIN-JUN",
+          "costume": "Jas abu-abu dengan mantel hitam disampirkan di lengan.",
+          "props": "Tanpa properti.",
+          "continuity_notes": "Mantel hitam diambil kembali dari dekat pintu setelah Scene 4."
+        },
+        {
+          "character": "JI-HYUN",
+          "costume": "Dress rajut abu-abu dengan mantel krem yang sudah dipakai kembali.",
+          "props": "Tas kain kanvas.",
+          "continuity_notes": "Mantel krem dipakai kembali; tas kanvas tetap menjadi barang bawaannya."
+        }
+      ],
+      "shot_list": [
+        {
+          "shot": "corridor_departure",
+          "framing": "medium full shot",
+          "subject": "JI-HYUN di depan pintu geser dan MIN-JUN di belakangnya",
+          "purpose": "Menangkap dinamika perpisahan di koridor sempit."
+        },
+        {
+          "shot": "jihyun_tears_close_up",
+          "framing": "close-up",
+          "subject": "JI-HYUN",
+          "purpose": "Menyoroti ekspresi emosional puncak perpisahan."
+        },
+        {
+          "shot": "minjun_loss_close_up",
+          "framing": "medium close-up",
+          "subject": "MIN-JUN",
+          "purpose": "Menampilkan keraguan dan rasa kehilangan."
+        },
+        {
+          "shot": "corridor_wide",
+          "framing": "wide shot",
+          "subject": "MIN-JUN dan JI-HYUN",
+          "purpose": "Memberikan kesan ruang yang memisahkan kedua karakter."
+        }
+      ]
+    },
+    {
+      "scene_number": 6,
+      "duration_seconds": 85,
+      "narration": "",
+      "dialogue_turns": [
+        {
+          "speaker": "MIN-JUN",
+          "line": "Selamat tinggal... masa lalu.",
+          "delivery": "Bergumam sendiri dalam keheningan malam, suara berat dan pasrah."
+        }
+      ],
+      "character_actions": "Min-jun berdiri di bawah naungan atap gerbang, merogoh saku mantel dan mengepalkan foto di dada. Ia menatap nanar ke arah taksi yang menjauh, lalu menutup mata dan menarik napas panjang.",
+      "visual_direction": "EXT. Gerbang Utama Hanok — MALAM setelah hujan reda. Gerbang kayu tradisional besar, jalan setapak beraspal basah, lampu jalan temaram, genangan memantulkan cahaya kuning hangat dan biru malam.",
+      "character_profiles": [
+        {
+          "character_id": "min-jun",
+          "name": "MIN-JUN",
+          "role": "Mantan kekasih Ji-hyun / Arsitek",
+          "appearance": "Usia 30 tahun, rahang tegas, rambut hitam rapi gaya belah tengah modern, jas abu-abu gelap berpotongan rapi, tatapan dingin.",
+          "voice_and_performance": "Suara bariton rendah, artikulasi jelas, tempo lambat terkontrol.",
+          "distinctive_details": "Sering memasukkan tangan ke saku celana saat tegang."
+        }
+      ],
+      "location_continuity": {
+        "location_id": "hanok-gate",
+        "name": "Gerbang Utama Hanok",
+        "interior_exterior": "EXTERIOR",
+        "time_and_weather": "MALAM - Hujan telah reda, jalanan basah",
+        "set_details": "Gerbang kayu tradisional besar, jalan setapak beraspal basah, lampu jalan temaram.",
+        "lighting": "Blue-hour night lighting, lampu jalan kuning hangat memantul di genangan air."
+      },
+      "costume_props": [
+        {
+          "character": "MIN-JUN",
+          "costume": "Mantel hitam panjang di atas jas abu-abu dan kemeja putih.",
+          "props": "Foto polaroid lama berukuran kecil.",
+          "continuity_notes": "Mantel hitam dikenakan kembali; Polaroid muncul sebagai properti simbolis sesuai screenplay."
+        }
+      ],
+      "shot_list": [
+        {
+          "shot": "gate_wide",
+          "framing": "wide shot",
+          "subject": "MIN-JUN di bawah gerbang melihat taksi menjauh",
+          "purpose": "Menunjukkan kesunyian dan resolusi akhir cerita."
+        },
+        {
+          "shot": "polaroid_insert",
+          "framing": "close-up",
+          "subject": "Tangan Min-jun memegang foto polaroid lama",
+          "purpose": "Simbol kenangan masa lalu yang akhirnya dilepaskan."
+        },
+        {
+          "shot": "minjun_release_close_up",
+          "framing": "medium close-up",
+          "subject": "MIN-JUN",
+          "purpose": "Menampilkan ekspresi kelegaan batin setelah tujuh tahun."
+        },
+        {
+          "shot": "hanok_gate_extreme_wide",
+          "framing": "extreme wide shot",
+          "subject": "Gerbang Hanok dan jalanan malam",
+          "purpose": "Menutup film dengan kesan emosional yang mendalam."
+        }
+      ]
+    }
+  ]
+}
