@@ -577,3 +577,39 @@ def test_single_character_asset_filters_other_character_props_but_keeps_shared_s
     assert "Tas kain kanvas" not in prompt
     assert "Meja teh" in prompt
     assert "Surat pribadi" not in prompt
+
+
+def test_object_detail_asset_excludes_unrelated_cast_and_props_but_keeps_target_object():
+    scene = {
+        "scene_number": 2,
+        "narration": "",
+        "dialogue_turns": [
+            {"speaker": "JI-HYUN", "line": "Karena ini."},
+            {"speaker": "MIN-JUN", "line": "Itu tidak masuk akal."},
+        ],
+        "visual_direction": "INT. Ruang kerja Hanok.",
+        "character_profiles": [
+            {"name": "MIN-JUN", "appearance": "Jas abu-abu gelap"},
+            {"name": "JI-HYUN", "appearance": "Mantel krem"},
+        ],
+        "costume_props": [
+            {"character": "MIN-JUN", "costume": "Jas abu-abu", "props": "Map cokelat"},
+            {"character": "JI-HYUN", "costume": "Mantel krem", "props": "Map cokelat dan surat perjanjian usang berpita hitam",
+             "prop_items": [
+                 {"name": "Surat perjanjian usang", "owner": "JI-HYUN", "custody": "JI-HYUN"},
+                 {"name": "Meja tulis", "owner": "shared", "placement": "tengah ruangan"},
+                 {"name": "Tas kain kanvas", "owner": "JI-HYUN", "custody": "JI-HYUN"},
+             ]},
+        ],
+        "shot_list": [
+            {"shot": "agreement_insert", "framing": "extreme close-up", "subject": "Surat perjanjian usang",
+             "purpose": "Menekankan bukti krusial dalam plot."},
+        ],
+    }
+    asset = _direct_scene_asset_briefs(scene, 0, "fictional_screenplay")[0]
+    prompt = asset["generation_or_capture_prompt"]
+    assert "Surat perjanjian usang" in prompt
+    assert "Meja tulis" in prompt
+    assert "MIN-JUN memakai" not in prompt
+    assert "JI-HYUN memakai" not in prompt
+    assert "Tas kain kanvas" not in prompt
