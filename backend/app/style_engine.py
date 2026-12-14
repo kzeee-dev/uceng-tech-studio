@@ -526,7 +526,25 @@ def _direct_asset_brief(scene: dict[str, Any], index: int, content_mode: str = '
         if not focused_costumes:
             focused_costumes = costume_items
         costume_text = "; ".join(_clean_text(item.get("character") or item.get("character_name"), 80) + " memakai " + _clean_text(item.get("costume"), 180) for item in focused_costumes)[:500]
-        legacy_prop_text = "; ".join(_clean_text(item.get("character"), 80) + ": " + _clean_text(item.get("props"), 180) for item in scene.get("costume_props", []) if isinstance(item, dict) and item.get("props"))
+        prop_sources = [item for item in scene.get("costume_props", []) if isinstance(item, dict)]
+        focused_prop_sources = [item for item in prop_sources if matches_focus(item.get("character") or item.get("character_name"))]
+        # Keep all legacy prop notes for object/detail shots whose subject is not a character.
+        if not focused_prop_sources:
+            focused_prop_sources = prop_sources
+        legacy_prop_text = "; ".join(
+            _clean_text(item.get("character") or item.get("character_name"), 80) + ": " + _clean_text(item.get("props"), 180)
+            for item in focused_prop_sources if item.get("props")
+        )
+        structured_prop_entries = []
+        for item in prop_sources:
+            character_name = item.get("character") or item.get("character_name")
+            for prop in item.get("prop_items", []) if isinstance(item.get("prop_items"), list) else []:
+                if not isinstance(prop, dict):
+                    continue
+                owner = _clean_text(prop.get("owner") or prop.get("original_owner"), 80)
+                is_shared = owner.casefold() in {"shared", "bersama", "set", "properti set"}
+                if matches_focus(character_name) or is_shared or not focus_subject:
+                    structured_prop_entries.append(prop)
         structured_prop_text = "; ".join(
             _clean_text(prop.get("name") or prop.get("prop_name"), 120)
             + " [pemilik: " + (_clean_text(prop.get("owner") or prop.get("original_owner"), 80) or "belum ditetapkan")
@@ -534,8 +552,7 @@ def _direct_asset_brief(scene: dict[str, Any], index: int, content_mode: str = '
             + "; penempatan: " + (_clean_text(prop.get("placement") or prop.get("location"), 120) or "belum ditetapkan")
             + "; kondisi: " + (_clean_text(prop.get("state") or prop.get("condition"), 120) or "belum ditetapkan")
             + "; aksi: " + (_clean_text(prop.get("action"), 160) or "tidak disebutkan") + "]"
-            for item in scene.get("costume_props", []) if isinstance(item, dict)
-            for prop in item.get("prop_items", []) if isinstance(item.get("prop_items"), list) and isinstance(prop, dict)
+            for prop in structured_prop_entries
         )
         prop_text = "; ".join(part for part in (legacy_prop_text, structured_prop_text) if part)[:900]
         cast_count = len({ _clean_text(item.get("name"), 80).casefold() for item in profiles if isinstance(item, dict) and _clean_text(item.get("name"), 80) })
