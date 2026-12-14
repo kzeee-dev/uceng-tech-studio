@@ -509,8 +509,23 @@ def _direct_asset_brief(scene: dict[str, Any], index: int, content_mode: str = '
         loc_text = _clean_text(loc.get("name") or scene.get("visual_direction"), 400)
         actions = _readable_scene_actions(scene.get("character_actions"))
         profiles = scene.get("character_profiles", [])
-        cast_text = "; ".join(_clean_text(item.get("name"), 80) + ": " + _clean_text(item.get("appearance"), 180) for item in profiles if isinstance(item, dict))[:700]
-        costume_text = "; ".join(_clean_text(item.get("character"), 80) + " memakai " + _clean_text(item.get("costume"), 180) for item in scene.get("costume_props", []) if isinstance(item, dict))[:500]
+        shot_focus = scene.get("asset_shot") if isinstance(scene.get("asset_shot"), dict) else {}
+        focus_subject = _clean_text(shot_focus.get("subject"), 160)
+        # A single-character shot must not carry every scene character into its image prompt.
+        # Keep all profiles for master/two-shots or when the authored subject cannot be matched.
+        def matches_focus(name: Any) -> bool:
+            normalized_name = _clean_text(name, 100).casefold()
+            normalized_subject = focus_subject.casefold()
+            return not normalized_subject or bool(normalized_name and normalized_name in normalized_subject)
+        focused_profiles = [item for item in profiles if isinstance(item, dict) and matches_focus(item.get("name"))]
+        if not focused_profiles:
+            focused_profiles = [item for item in profiles if isinstance(item, dict)]
+        cast_text = "; ".join(_clean_text(item.get("name"), 80) + ": " + _clean_text(item.get("appearance"), 180) for item in focused_profiles)[:700]
+        costume_items = [item for item in scene.get("costume_props", []) if isinstance(item, dict)]
+        focused_costumes = [item for item in costume_items if matches_focus(item.get("character") or item.get("character_name"))]
+        if not focused_costumes:
+            focused_costumes = costume_items
+        costume_text = "; ".join(_clean_text(item.get("character") or item.get("character_name"), 80) + " memakai " + _clean_text(item.get("costume"), 180) for item in focused_costumes)[:500]
         legacy_prop_text = "; ".join(_clean_text(item.get("character"), 80) + ": " + _clean_text(item.get("props"), 180) for item in scene.get("costume_props", []) if isinstance(item, dict) and item.get("props"))
         structured_prop_text = "; ".join(
             _clean_text(prop.get("name") or prop.get("prop_name"), 120)
@@ -526,7 +541,6 @@ def _direct_asset_brief(scene: dict[str, Any], index: int, content_mode: str = '
         cast_count = len({ _clean_text(item.get("name"), 80).casefold() for item in profiles if isinstance(item, dict) and _clean_text(item.get("name"), 80) })
         speaker_count = len({ _clean_text(turn.get("speaker"), 80).casefold() for turn in scene.get("dialogue_turns", []) if isinstance(turn, dict) and _clean_text(turn.get("speaker"), 80) })
         has_multiple_characters = speaker_count > 1 if scene.get("dialogue_turns") else cast_count > 1
-        shot_focus = scene.get("asset_shot") if isinstance(scene.get("asset_shot"), dict) else {}
         if shot_focus:
             focus_subject = _clean_text(shot_focus.get("subject"), 100) or "subjek yang ditentukan"
             focus_framing = _clean_text(shot_focus.get("framing"), 160) or "framing sesuai kebutuhan shot"

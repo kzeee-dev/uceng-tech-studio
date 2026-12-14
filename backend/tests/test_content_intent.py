@@ -3,7 +3,7 @@ import json
 
 from app.content_intent import detect_content_mode, estimate_spoken_duration
 from app import ai
-from app.style_engine import _direct_scene, _direct_asset_brief, MusePackRequest, MuseScene, create_muse_pack
+from app.style_engine import _direct_scene, _direct_asset_brief, _direct_scene_asset_briefs, MusePackRequest, MuseScene, create_muse_pack
 
 
 def test_content_intent_distinguishes_fiction_from_analysis():
@@ -463,3 +463,57 @@ def test_solo_screenplay_asset_plan_does_not_invent_listener_shots():
     shot_types = [asset["shot_type"] for asset in assets]
     assert "listener_reaction" not in shot_types
     assert all("MIN-JUN" in asset["subject_brief"] for asset in assets)
+
+
+
+def test_per_shot_closeup_prompt_only_carries_the_focused_character():
+    scene = {
+        "scene_number": 2,
+        "narration": "",
+        "dialogue_turns": [
+            {"speaker": "MIN-JUN", "line": "Aku sudah kembali.", "delivery": "pelan"},
+            {"speaker": "JI-HYUN", "line": "Terlambat.", "delivery": "dingin"},
+        ],
+        "character_actions": "Min-jun berdiri di dekat jendela; Ji-hyun duduk di sofa.",
+        "visual_direction": "INT. Ruang keluarga hanok — sore.",
+        "character_profiles": [
+            {"name": "MIN-JUN", "appearance": "Rambut hitam pendek, setelan abu-abu"},
+            {"name": "JI-HYUN", "appearance": "Rambut hitam panjang, gaun rajut abu-abu"},
+        ],
+        "costume_props": [
+            {"character": "MIN-JUN", "costume": "Setelan abu-abu"},
+            {"character": "JI-HYUN", "costume": "Gaun rajut abu-abu"},
+        ],
+        "shot_list": [
+            {"shot": "speaker_close_up", "framing": "close-up", "subject": "MIN-JUN", "purpose": "Tangkap dialog MIN-JUN."},
+        ],
+    }
+    asset = _direct_scene_asset_briefs(scene, 0, "fictional_screenplay")[0]
+    prompt = asset["generation_or_capture_prompt"]
+    assert "MIN-JUN: Rambut hitam pendek, setelan abu-abu" in prompt
+    assert "JI-HYUN: Rambut hitam panjang" not in prompt
+    assert "MIN-JUN memakai Setelan abu-abu" in prompt
+    assert "JI-HYUN memakai Gaun rajut abu-abu" not in prompt
+
+
+def test_per_shot_master_prompt_keeps_all_present_characters():
+    scene = {
+        "scene_number": 1,
+        "narration": "",
+        "dialogue_turns": [
+            {"speaker": "MIN-JUN", "line": "Dengar aku.", "delivery": "tegas"},
+            {"speaker": "JI-HYUN", "line": "Aku mendengar.", "delivery": "pelan"},
+        ],
+        "visual_direction": "INT. Ruang belajar hanok — siang.",
+        "character_profiles": [
+            {"name": "MIN-JUN", "appearance": "Setelan abu-abu"},
+            {"name": "JI-HYUN", "appearance": "Mantel krem"},
+        ],
+        "shot_list": [
+            {"shot": "master_two_shot", "framing": "wide two-shot", "purpose": "Tampilkan keduanya."},
+        ],
+    }
+    asset = _direct_scene_asset_briefs(scene, 0, "fictional_screenplay")[0]
+    prompt = asset["generation_or_capture_prompt"]
+    assert "MIN-JUN: Setelan abu-abu" in prompt
+    assert "JI-HYUN: Mantel krem" in prompt
