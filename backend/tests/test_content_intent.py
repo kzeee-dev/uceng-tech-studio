@@ -542,3 +542,38 @@ def test_single_character_asset_explicitly_limits_visible_cast_to_shot_subject()
     prompt = asset["generation_or_capture_prompt"]
     assert "tampilkan hanya subjek yang disebut untuk shot ini" in prompt
     assert "Jangan tampilkan karakter lain" in prompt
+
+
+def test_single_character_asset_filters_other_character_props_but_keeps_shared_set_props():
+    scene = {
+        "scene_number": 4,
+        "narration": "",
+        "dialogue_turns": [
+            {"speaker": "MIN-JUN", "line": "Tehnya sudah dingin."},
+            {"speaker": "JI-HYUN", "line": "Aku tahu."},
+        ],
+        "visual_direction": "INT. Ruang tamu Hanok — sore.",
+        "character_profiles": [
+            {"name": "MIN-JUN", "appearance": "Jas abu-abu"},
+            {"name": "JI-HYUN", "appearance": "Dress rajut abu-abu"},
+        ],
+        "costume_props": [
+            {"character": "MIN-JUN", "costume": "Jas abu-abu", "props": "Cangkir teh keramik"},
+            {"character": "JI-HYUN", "costume": "Dress rajut", "props": "Tas kain kanvas"},
+            {"character": "JI-HYUN", "costume": "Dress rajut", "props": "",
+             "prop_items": [
+                 {"name": "Meja teh", "owner": "shared", "placement": "tengah ruangan"},
+                 {"name": "Surat pribadi", "owner": "JI-HYUN", "custody": "JI-HYUN"},
+             ]},
+        ],
+        "shot_list": [
+            {"shot": "speaker_close_up", "framing": "close-up", "subject": "MIN-JUN",
+             "purpose": "Close-up Min-jun saat menatap cangkir."},
+        ],
+    }
+    asset = _direct_scene_asset_briefs(scene, 0, "fictional_screenplay")[0]
+    prompt = asset["generation_or_capture_prompt"]
+    assert "Cangkir teh keramik" in prompt
+    assert "Tas kain kanvas" not in prompt
+    assert "Meja teh" in prompt
+    assert "Surat pribadi" not in prompt
