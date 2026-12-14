@@ -715,7 +715,19 @@ def _scene_prompt_block(scene: dict[str, Any]) -> str:
         f"AKSI & BLOCKING: {scene.get('character_actions', '') or 'Sesuai arahan visual.'}",
     ]
     if scene.get("content_mode") == "fictional_screenplay":
-        parts.append("PERFORMA DIALOG: Semua dialog diucapkan langsung oleh karakter yang terlihat; tidak ada monolog batin, voice-over, atau narator. Potong ke reaksi pendengar setelah setiap giliran dialog.")
+        speakers = list(dict.fromkeys(
+            _clean_text(turn.get("speaker"), 100)
+            for turn in scene.get("dialogue_turns", [])
+            if isinstance(turn, dict) and _clean_text(turn.get("speaker"), 100)
+        ))
+        performance = (
+            "Semua dialog diucapkan langsung oleh karakter yang terlihat; tidak ada monolog batin, voice-over, atau narator. "
+            "Gunakan shot-reverse-shot dan reaksi pendengar setelah giliran dialog."
+            if len(speakers) > 1 else
+            "Dialog diucapkan langsung oleh karakter tunggal yang terlihat; tidak ada monolog batin, voice-over, atau narator. "
+            "Pertahankan cakupan solo; jangan memotong ke pendengar, menciptakan lawan bicara, atau menampilkan reaksi karakter yang tidak hadir."
+        )
+        parts.append("PERFORMA DIALOG: " + performance)
     if scene.get("shot_list"):
         parts.append("SHOT LIST:\n" + "\n".join(
             f"- {item.get('shot', 'shot')} | {item.get('framing', '')} | {item.get('subject', '')} | {item.get('purpose', '')}"

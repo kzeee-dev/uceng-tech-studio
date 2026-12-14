@@ -60,3 +60,25 @@ def test_six_scene_korean_drama_regression_fixture_preserves_screenplay_and_cont
     assert "voice_and_performance berbeda" not in warnings
     assert "distinctive_details berbeda" not in warnings
     assert "role berbeda" not in warnings
+
+
+def test_solo_scene_performance_instruction_never_requests_absent_listener_reaction():
+    from app.style_engine import MusePackRequest, create_muse_pack
+
+    payload = MusePackRequest(
+        title="Solo Min-jun", topic="naskah film drama fiksi",
+        content_format="youtube_long", duration_seconds=85, narration_only="",
+        content_mode="fictional_screenplay", narrative_style_id="narrative.cinematic",
+        visual_profile_id="visual.cinematic_film",
+        scenes=[{
+            "scene_number": 1, "duration_seconds": 85, "narration": "",
+            "dialogue_turns": [{"speaker": "MIN-JUN", "line": "Selamat tinggal... masa lalu"}],
+            "character_actions": "Min-jun berdiri sendirian sambil memegang foto lama.",
+            "visual_direction": "EXT. Gerbang hanok — malam setelah hujan.",
+            "character_profiles": [{"character_id": "min-jun", "name": "MIN-JUN", "appearance": "Jas gelap dan mantel hitam"}],
+        }],
+    )
+    result = create_muse_pack(payload)
+    assert "cakupan solo" in result["muse_prompt"]
+    assert "jangan memotong ke pendengar" in result["muse_prompt"]
+    assert "Gunakan shot-reverse-shot dan reaksi pendengar setelah giliran dialog." not in result["muse_prompt"]
