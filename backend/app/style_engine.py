@@ -529,7 +529,13 @@ def _direct_asset_brief(scene: dict[str, Any], index: int, content_mode: str = '
         def matches_focus_prop(value: Any) -> bool:
             candidate = _clean_text(value, 300).casefold()
             target = focus_subject.casefold()
-            return bool(target and candidate and (target in candidate or candidate in target))
+            if not target or not candidate:
+                return False
+            if target in candidate or candidate in target:
+                return True
+            target_terms = set(re.findall(r"[a-z0-9-]+", target))
+            candidate_terms = set(re.findall(r"[a-z0-9-]+", candidate))
+            return len(target_terms & candidate_terms) >= 2
         if not focus_subject:
             focused_prop_sources = prop_sources
         elif focus_matches_character:
